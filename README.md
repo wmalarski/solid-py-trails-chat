@@ -1,0 +1,181 @@
+# Trails Chat
+
+Solid 2 single-page app on Cloudflare Workers, with a private Python chat
+service reached through a service binding.
+
+## Shape
+
+```
+.
+├─ apps/web/                  # the only public origin
+│  ├─ src/client/             # Solid 2 SPA
+│  ├─ src/worker/             # Hono gateway: auth, rate limit, /api/chat
+│  ├─ wrangler.jsonc          # assets + CHAT service binding
+│  └─ vite.config.ts
+├─ services/chat-python/      # private Python Worker (workers_dev: false)
+│  ├─ src/entry.py            # WorkerEntrypoint.fetch
+│  ├─ src/chat.py             # chat orchestration / model call
+│  ├─ src/contracts.py        # Pydantic mirror of the wire contract
+│  └─ wrangler.jsonc
+├─ packages/contracts/        # shared request/event schema + fixtures
+└─ scripts/
+   ├─ dev.mjs                 # runs the Vite app and Python service together
+   └─ deploy.mjs              # ordered deploy: Python first, entry Worker last
+```
+
+### Why one entry Worker
+
+The browser only ever talks to `apps/web`. That Worker serves the Solid assets,
+owns authentication and rate limiting, and proxies `/api/chat` to the Python
+service through the `CHAT` binding. The Python Worker has no route and no
+`workers.dev` hostname, so it cannot be called directly.
+
+The gateway ⇄ Python seam is plain HTTP with JSON and SSE, not RPC. That keeps
+the boundary language-agnostic: a future Rust, JS, or Python service can replace
+either side without changing the contract.
+
+### Adding another JS worker
+
+1. Create `services/<name>/` with its own `package.json` and `wrangler.jsonc`.
+   pnpm picks it up automatically through the `services/*` workspace glob.
+2. Deploy it on its own. Each Worker is a separate deployment.
+3. Add a service binding to `apps/web/wrangler.jsonc`:
+
+   ```jsonc
+   "services": [
+     { "binding": "CHAT", "service": "chat-python" },
+     { "binding": "SEARCH", "service": "search-js" }
+   ]
+   ```
+
+4. Route it from a Hono handler in `apps/web/src/worker/index.ts`, and add its
+   request/response schemas to `packages/contracts`.
+
+Keep services single-purpose. If a feature needs durable state or background
+work, put that in its own Worker (Durable Object, Queue consumer, Workflow) and
+call it through a binding or queue rather than growing the gateway.
+
+## Prerequisites
+
+- Node.js 22+ and pnpm
+- [uv](https://docs.astral.sh/uv/getting-started/installation/) for the Python
+  service
+- A Cloudflare account, with `pnpm exec wrangler login`
+
+## Setup
+
+```bash
+pnpm install
+uv sync --project services/chat-python
+```
+
+## Development
+
+```bash
+pnpm dev
+```
+
+This starts two processes:
+
+- `vite` for the Solid client and the gateway Worker (`http://127.0.0.1:5173`)
+- `uv run pywrangler dev` for the Python Worker (`http://127.0.0.1:8788`)
+
+The Vite plugin does not support Python entrypoints, so the Python service runs
+in its own command. Both are needed: the gateway resolves the `CHAT` service
+binding to the locally running `chat-python` Worker. If the binding cannot find
+the service, make sure the Python process is up before sending a chat request.
+
+Python Workers cold-start in Pyodide, so the first request after a restart is
+noticeably slower than later ones.
+
+Useful individual commands:
+
+```bash
+pnpm dev:web
+pnpm dev:chat
+```
+
+## Deploy
+
+```bash
+pnpm deploy
+```
+
+Order matters: the Python service is deployed before the entry Worker so the
+`CHAT` binding target already exists. Under the hood this runs:
+
+1. `pnpm --filter @app/web build`
+2. `uv run --project services/chat-python pywrangler deploy`
+3. `wrangler deploy` in `apps/web`
+
+`@cloudflare/vite-plugin` is pinned to the stable v1 line. v2 is still beta and
+replaces `wrangler.jsonc` with `cloudflare.config.ts` plus the `cf deploy` CLI;
+revisit when it reaches general availability.
+
+The gateway's `wrangler deploy` automatically uses the build output configuration
+that `vite build` writes, so do not deploy the source config directly.
+
+## Secrets and configuration
+
+Secrets belong to the Worker that uses them:
+
+```bash
+# LLM keys, once the Python service calls a provider
+pnpm exec wrangler secret put MODEL_API_KEY -c services/chat-python/wrangler.jsonc
+
+# Session/auth secrets for the public gateway
+pnpm exec wrangler secret put AUTH_SECRET -c apps/web/wrangler.jsonc
+```
+
+For local development, put them in `.dev.vars` beside the relevant
+`wrangler.jsonc`. Only declare a binding or secret on the service that needs it.
+
+Workers AI needs no key: declare the `AI` binding on `services/chat-python` when
+you implement the model call.
+
+## Wire contract
+
+`packages/contracts` is the single source of truth:
+
+- `src/chat.ts` — Valibot schemas and inferred TypeScript types
+- `schema/chat.schema.json` — language-neutral JSON Schema
+- `fixtures/` — shared examples for tests on both sides
+- `services/chat-python/src/contracts.py` — Pydantic mirror
+
+When a request or event changes, update the TypeScript schemas, the JSON Schema,
+and the Pydantic models together, and add a fixture that both test suites can
+load. Generating the Python models from the JSON Schema is the next step if the
+contract starts growing.
+
+Current SSE event shapes:
+
+```jsonc
+{ "type": "delta", "text": "partial answer" }
+{ "type": "done" }
+{ "type": "error", "message": "what went wrong" }
+```
+
+## Python Worker constraints
+
+Python Workers run CPython through Pyodide inside a V8 isolate. That means:
+
+- Pure-Python, PyEmscripten-wheel, and Pyodide-bundled packages work. Packages
+  with arbitrary native extensions may not.
+- Memory and CPU limits are the Workers limits, and Pyodide itself takes a slice
+  of memory. Keep model calls and retrieval on Cloudflare services (Workers AI,
+  Vectorize, AI Search) rather than pulling heavy ML libraries into the Worker.
+- Package installation and bundling go through `pywrangler`, not plain
+  `wrangler`.
+- If a dependency truly cannot run in Pyodide, keep the `CHAT` boundary and move
+  the implementation to a Container or an external service. The rest of the app
+  does not change.
+
+## What is still a stub
+
+- `services/chat-python/src/chat.py` returns one SSE `error` event. Replace it
+  with a Workers AI streaming call.
+- The gateway has no auth, validation, or rate limiting yet.
+- No conversation persistence. Add D1/Vectorize/AI Search behind the service
+  that owns the data.
+- No tests. The fixtures in `packages/contracts/fixtures` are there for the
+  first contract test on each side.

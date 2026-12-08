@@ -1,0 +1,14 @@
+[project]
+name = "chat-python"
+version = "0.1.0"
+description = "Private Python chat service, invoked through a service binding."
+requires-python = ">=3.13"
+dependencies = [
+    "pydantic",
+]
+
+[dependency-groups]
+dev = [
+    "workers-py",
+    "workers-runtime-sdk",
+]

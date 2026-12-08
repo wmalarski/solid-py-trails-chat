@@ -1,0 +1,21 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "trails-web",
+  "compatibility_date": "2026-12-08",
+  "main": "./src/worker/index.ts",
+  "assets": {
+    "binding": "ASSETS",
+    "directory": "./dist/client",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "services": [
+    {
+      "binding": "CHAT",
+      "service": "chat-python"
+    }
+  ],
+  "observability": {
+    "enabled": true
+  }
+}

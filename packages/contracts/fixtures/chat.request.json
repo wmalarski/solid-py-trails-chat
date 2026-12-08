@@ -1,0 +1,5 @@
+{
+  "messages": [
+    { "role": "user", "content": "Which trail is best for a rainy day?" }
+  ]
+}
