@@ -8,6 +8,9 @@ import {
 } from "../src/worker/chat.mocks";
 import { expect, test } from "./fixtures";
 
+// Every test is held to the Web Vitals budget from `./performance.ts`; the
+// automatic fixture in `./fixtures.ts` asserts it after each test body.
+
 const replyText = defaultChatEvents
   .flatMap((event) => (event.type === "delta" ? [event.text] : []))
   .join("");

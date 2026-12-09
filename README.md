@@ -245,6 +245,38 @@ test("posts the conversation", async ({ msw, page }) => {
 });
 ```
 
+#### Web Vitals budgets
+
+Every test is measured. An automatic fixture installs a buffered
+`PerformanceObserver` before the app boots and records:
+
+| Metric | Default budget |
+| ------ | -------------- |
+| TTFB   | 800 ms         |
+| FCP    | 1800 ms        |
+| LCP    | 2500 ms        |
+| CLS    | 0.1            |
+| INP    | 200 ms         |
+
+When the test body finishes, the fixture reads the metrics and fails the test if
+any measured value is over budget. The values are also attached to the report
+as `web-vitals.json` and listed in a `web-vitals` annotation. `globalSetup`
+loads the page once first, so Vite's on-demand compilation is not charged to the
+first test.
+
+The default budget applies to every test. Override one or more metrics for a
+describe block or a single test; unlisted metrics keep the default:
+
+```ts
+test.use({
+  performanceBudget: { lcp: 2_000 },
+});
+```
+
+A metric that was not observed, such as INP in a test with no interaction, is
+skipped. These budgets guard a development build on localhost; they are not a
+substitute for field measurements.
+
 Install the browser once per machine (and on CI) before the first run:
 
 ```bash

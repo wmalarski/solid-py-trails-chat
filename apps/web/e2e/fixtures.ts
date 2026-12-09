@@ -1,7 +1,19 @@
-import { expect, test as base, type Request as PlaywrightRequest } from "@playwright/test";
+import {
+  expect,
+  test as base,
+  type Page,
+  type Request as PlaywrightRequest,
+} from "@playwright/test";
 import { Buffer } from "node:buffer";
 import { getResponse, type RequestHandler } from "msw";
 import { chatHandlers } from "../src/worker/chat.mocks";
+import {
+  defaultPerformanceBudget,
+  installWebVitals,
+  type PerformanceBudget,
+  type WebVitalName,
+  type WebVitals,
+} from "./performance";
 
 /** Headers that describe the connection or body framing and cannot be replayed as-is. */
 const CONNECTION_HEADERS = [
@@ -29,6 +41,14 @@ type MswOptions = {
   handlers: RequestHandler[];
 };
 
+type PerformanceOptions = {
+  /**
+   * Maximum value for each Web Vital. Partial overrides merge over
+   * `defaultPerformanceBudget`, so a test can tighten one metric.
+   */
+  performanceBudget: PerformanceBudget;
+};
+
 /**
  * The MSW handlers are the fixture: the same `chat.mocks.ts` routes back the
  * Vitest suite, the Storybook stories, and these browser tests.
@@ -41,7 +61,9 @@ type MswOptions = {
  * delivered in one piece. Assert on the finished transcript rather than on
  * intermediate streaming states.
  */
-export const test = base.extend<MswOptions & { msw: MswFixture }>({
+export const test = base.extend<
+  MswOptions & { msw: MswFixture } & PerformanceOptions & { webVitals: void }
+>({
   handlers: [[...chatHandlers], { option: true }],
 
   // Automatic so a test that never touches `msw` still gets the default routes.
@@ -77,9 +99,80 @@ export const test = base.extend<MswOptions & { msw: MswFixture }>({
     },
     { auto: true },
   ],
+
+  performanceBudget: [{}, { option: true }],
+
+  // Automatic so every test is measured and held to its budget.
+  webVitals: [
+    async ({ page, performanceBudget }, use) => {
+      const budget = { ...defaultPerformanceBudget, ...performanceBudget };
+
+      await page.addInitScript(installWebVitals);
+
+      await use();
+
+      await settleWebVitals(page);
+
+      const vitals = await page.evaluate(() => window.__webVitals ?? {});
+      const info = test.info();
+
+      await info.attach("web-vitals.json", {
+        body: JSON.stringify(vitals, null, 2),
+        contentType: "application/json",
+      });
+
+      info.annotations.push({
+        type: "web-vitals",
+        description: formatVitals(vitals),
+      });
+
+      const overruns = findBudgetOverruns(vitals, budget);
+
+      expect(
+        overruns,
+        `Web Vitals exceeded the budget for "${info.title}":\n${overruns.join("\n")}`,
+      ).toEqual([]);
+    },
+    { auto: true },
+  ],
 });
 
 export { expect };
+
+/**
+ * Lets pending font swaps and paint callbacks run before the metrics are read,
+ * so LCP reflects the last rendered frame rather than an earlier one.
+ */
+const settleWebVitals = async (page: Page) => {
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    await new Promise<void>((resolve) => {
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+    });
+  });
+};
+
+const findBudgetOverruns = (vitals: WebVitals, budget: PerformanceBudget) =>
+  (Object.entries(budget) as Array<[WebVitalName, number | undefined]>).flatMap(([name, limit]) => {
+    const value = vitals[name];
+
+    if (value === undefined || limit === undefined || value <= limit) {
+      return [];
+    }
+
+    return [`- ${name}: ${formatValue(name, value)} (budget ${formatLimit(name, limit)})`];
+  });
+
+const formatVitals = (vitals: WebVitals) =>
+  (Object.entries(vitals) as Array<[WebVitalName, number]>)
+    .map(([name, value]) => `${name}=${formatValue(name, value)}`)
+    .join(", ");
+
+const formatValue = (name: WebVitalName, value: number) =>
+  name === "cls" ? value.toFixed(3) : `${value.toFixed(0)}ms`;
+
+const formatLimit = (name: WebVitalName, limit: number) =>
+  name === "cls" ? limit.toFixed(3) : `${limit}ms`;
 
 /** Rebuilds the browser request as a `Request` that MSW handlers can resolve. */
 const toRequest = (request: PlaywrightRequest): Request => {
