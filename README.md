@@ -11,6 +11,7 @@ service reached through a service binding. The JavaScript toolchain runs on
 ├─ apps/web/                  # the only public origin
 │  ├─ src/client/             # Solid 2 SPA (views + collocated stories)
 │  ├─ src/worker/             # Hono gateway: auth, rate limit, /api/chat
+│  │  └─ chat.mocks.ts        # MSW handlers for tests and Storybook
 │  ├─ wrangler.jsonc          # assets + CHAT service binding
 │  └─ vite.config.ts
 ├─ apps/storybook/            # Storybook runtime for @app/ui and the web app
@@ -106,7 +107,8 @@ pnpm dev:storybook
 pnpm exec vp check
 
 # Run the workspace test suite
-pnpm exec vp test
+pnpm test
+# or: pnpm exec vp test
 
 # Build the Solid client and the gateway Worker
 pnpm --filter @app/web build
@@ -141,9 +143,24 @@ Each story file uses CSF 3 and imports its component relatively, so it stays
 valid when the component moves. `@storybook/addon-docs` is enabled with
 autodocs, so every component gets a Docs page built from Solid component-meta
 docgen. The preview toolbar switches between the dark tokens the app ships and
-the light tokens; Docs pages always preview in light. A story can stub the
-backend where the app talks to it, so `ChatView` renders against a fake SSE
-response instead of the Worker (see `chat-view.stories.tsx`).
+the light tokens; Docs pages always preview in light.
+
+The preview runs [MSW](https://mswjs.io/) through `msw-storybook-addon`. It
+starts the generated service worker from `apps/storybook/public`, and a story
+declares the Worker routes it needs under `parameters.msw`:
+
+```tsx
+parameters: {
+  msw: { handlers: [chatHandler()] },
+}
+```
+
+Handlers live beside the Worker routes in
+`apps/web/src/worker/chat.mocks.ts`, so a story and a test exercise the same
+`/api/chat` SSE stream without booting the gateway Worker. Storybook's
+`staticDirs` serves `apps/storybook/public` in dev and copies it into
+`storybook-static` on build; rerun `pnpm --filter @app/storybook exec msw init
+public --save` after upgrading MSW to refresh the worker script.
 
 `packages/ui` and `apps/web` each depend on Storybook for types only; their
 own `check` scripts type-check the collocated stories. `apps/storybook` holds
@@ -152,6 +169,27 @@ stories, so the Cloudflare Vite plugin stays out of the preview.
 
 To document a new component, add `<name>.stories.tsx` next to it with the
 `UI/<Name>` title.
+
+## Testing
+
+`vp test` runs Vitest from the workspace root. The shared setup file in
+`apps/web/src/test/setup.ts` starts MSW's Node.js server with the handlers from
+`apps/web/src/worker/chat.mocks.ts`, fails on unhandled requests, and resets
+story-specific overrides after every test:
+
+```ts
+import { afterAll, afterEach, beforeAll } from "vite-plus/test";
+import { server } from "./server";
+
+beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
+afterEach(() => server.resetHandlers());
+afterAll(() => server.close());
+```
+
+A test overrides behavior with `server.use(...)` and asserts against the real
+client. `chat-client.test.ts` covers both the streamed reply and the Worker
+error path. Keep new mock handlers in `apps/web/src/worker/*.mocks.ts` rather
+than stubbing `fetch` in individual tests or stories.
 
 ## Deploy
 
@@ -272,5 +310,3 @@ Python Workers run CPython through Pyodide inside a V8 isolate. That means:
 - The gateway has no auth, validation, or rate limiting yet.
 - No conversation persistence. Add D1/Vectorize/AI Search behind the service
   that owns the data.
-- No tests. The fixtures in `packages/contracts/fixtures` are there for the
-  first contract test on each side.

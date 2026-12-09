@@ -14,5 +14,8 @@ export default defineMain({
     "../../../packages/ui/src/**/*.stories.@(ts|tsx)",
     "../../web/src/**/*.stories.@(ts|tsx)",
   ],
-  addons: ["@storybook/addon-docs"],
+  // `msw init` keeps `mockServiceWorker.js` here; it is served at the preview root
+  // in dev and copied into `storybook-static` by the production build.
+  staticDirs: ["../public"],
+  addons: ["@storybook/addon-docs", "msw-storybook-addon"],
 });

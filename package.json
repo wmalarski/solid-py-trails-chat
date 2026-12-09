@@ -10,6 +10,7 @@
     "build": "pnpm --filter @app/web build",
     "build:storybook": "pnpm --filter @app/storybook build",
     "check": "pnpm -r check",
+    "test": "vp test",
     "deploy": "node scripts/deploy.mjs",
     "prepare": "vp config"
   },
