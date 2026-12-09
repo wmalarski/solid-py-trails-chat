@@ -30,6 +30,21 @@ release. Add a tool name to select part of the graph. For example, run
 
 <!--VITE PLUS END-->
 
+## Verification
+
+Run these before considering a change complete (or run `pnpm verify` for all
+three):
+
+- `vp check` — format, lint, and type check.
+- `pnpm knip` — find unused files, dependencies, and exports. Fix the findings;
+  add a documented exception to `knip.jsonc` only when the usage is real but
+  not statically visible (for example a tool loaded by path).
+- `pnpm test` — or `vp test`.
+
+Keep `knip.jsonc` in sync with the workspace: new package scripts, entry
+points, or tooling that Knip cannot detect should be represented there rather
+than left as unexplained output.
+
 ## Solid 2.0
 
 This project uses Solid 2.0 (`solid-js` 2.x with `@solidjs/web`). Components run once;

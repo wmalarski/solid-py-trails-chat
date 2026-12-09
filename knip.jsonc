@@ -1,0 +1,20 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
+  // Python Workers are launched through the system `uv` binary.
+  "ignoreBinaries": ["uv"],
+  // Root-level convenience dependency for the `pnpm exec wrangler ...` commands
+  // documented in the README; the deploy script resolves apps/web's copy.
+  "ignoreDependencies": ["wrangler"],
+  "workspaces": {
+    "apps/web": {
+      // Ships the agent skills and diagnostics helpers documented in AGENTS.md,
+      // so it is imported only by instructions and future diagnostic tests.
+      "ignoreDependencies": ["@solidjs/diagnostics"],
+    },
+    "packages/ui": {
+      // Not imported directly: it enables Knip's Tailwind compiler, which reads
+      // the `@import` statements in the generated `src/styles.css`.
+      "ignoreDependencies": ["tailwindcss"],
+    },
+  },
+}

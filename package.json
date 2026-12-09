@@ -10,12 +10,15 @@
     "build": "pnpm --filter @app/web build",
     "build:storybook": "pnpm --filter @app/storybook build",
     "check": "pnpm -r check",
+    "knip": "knip",
+    "verify": "vp check && pnpm test && pnpm knip",
     "test": "vp test",
     "deploy": "node scripts/deploy.mjs",
     "prepare": "vp config"
   },
   "devDependencies": {
     "eslint-plugin-solid": "^0.20.1",
+    "knip": "^6.54.0",
     "vite-plus": "catalog:",
     "wrangler": "^4.172.0"
   },

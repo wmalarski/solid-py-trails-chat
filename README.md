@@ -106,16 +106,24 @@ pnpm dev:storybook
 # Format, lint, and type check the workspace
 pnpm exec vp check
 
+# Find unused files, dependencies, and exports
+pnpm knip
+
 # Run the workspace test suite
 pnpm test
 # or: pnpm exec vp test
+
+# Run check, tests, and Knip together
+pnpm verify
 
 # Build the Solid client and the gateway Worker
 pnpm --filter @app/web build
 ```
 
 Vite+ owns the JS toolchain: Vite/Rolldown for dev and build, Vitest for
-tests, Oxlint and Oxfmt for lint/format, and Vite Task for staged files. The
+tests, Oxlint and Oxfmt for lint/format, and Vite Task for staged files. Knip
+checks for unused files, dependencies, and exports; its configuration lives in
+`knip.jsonc` and its deliberate exceptions are documented there. The
 `vite` import stays available as an alias of `@voidzero-dev/vite-plus-core`
 through the pnpm catalog and overrides in `pnpm-workspace.yaml`. A pre-commit
 hook runs `vp staged`, and `pnpm install` installs that hook through the
