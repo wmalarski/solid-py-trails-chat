@@ -1,13 +1,14 @@
 import { chatErrorHandler, chatHandler } from "../../worker/chat.mocks";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 
-import { I18nContextProvider } from "../integrations/i18n";
 import { ChatView } from "./chat-view";
 
 /**
  * `ChatView` talks to `/api/chat` through the Hono client. MSW intercepts that
  * request in the browser, so stories exercise the real client without booting
  * the gateway Worker.
+ *
+ * `useI18n()` is satisfied by the `withI18n` preview decorator.
  */
 const meta = {
   title: "Web/Chat View",
@@ -16,11 +17,9 @@ const meta = {
     msw: { handlers: [chatHandler()] },
   },
   render: () => (
-    <I18nContextProvider>
-      <main class="mx-auto w-full max-w-2xl py-4">
-        <ChatView />
-      </main>
-    </I18nContextProvider>
+    <main class="mx-auto w-full max-w-2xl py-4">
+      <ChatView />
+    </main>
   ),
 } satisfies Meta<typeof ChatView>;
 

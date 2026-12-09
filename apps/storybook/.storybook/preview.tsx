@@ -1,6 +1,8 @@
 import { mswLoader } from "msw-storybook-addon/csf3";
 import { createDecorator, type Preview } from "storybook-solidjs-vite";
 
+import { withI18n } from "../../web/src/client/integrations/storybook/i18n-decorator";
+
 import "./preview.css";
 
 /**
@@ -22,7 +24,7 @@ const withTheme = createDecorator((Story, context) => {
 const preview: Preview = {
   // One Docs page per component, built from the Solid component-meta docgen.
   tags: ["autodocs"],
-  decorators: [withTheme],
+  decorators: [withTheme, withI18n],
   // Each story can declare handlers under `parameters.msw`; the loader starts
   // the service worker and resets story handlers between stories.
   loaders: [mswLoader()],
