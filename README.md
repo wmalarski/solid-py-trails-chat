@@ -11,7 +11,8 @@ service reached through a service binding. The JavaScript toolchain runs on
 ├─ apps/web/                  # the only public origin
 │  ├─ src/client/             # Solid 2 SPA (views + collocated stories)
 │  ├─ src/worker/             # Hono gateway: auth, rate limit, /api/chat
-│  │  └─ chat.mocks.ts        # MSW handlers for tests and Storybook
+│  │  └─ chat.mocks.ts        # MSW handlers for tests, Storybook, and e2e
+│  ├─ e2e/                    # Playwright specs + MSW-backed fixtures
 │  ├─ wrangler.jsonc          # assets + CHAT service binding
 │  └─ vite.config.ts
 ├─ apps/storybook/            # Storybook runtime for @app/ui and the web app
@@ -113,6 +114,9 @@ pnpm knip
 pnpm test
 # or: pnpm exec vp test
 
+# Run the Playwright browser tests against the dev server
+pnpm test:e2e
+
 # Run check, tests, and Knip together
 pnpm verify
 
@@ -198,6 +202,54 @@ A test overrides behavior with `server.use(...)` and asserts against the real
 client. `chat-client.test.ts` covers both the streamed reply and the Worker
 error path. Keep new mock handlers in `apps/web/src/worker/*.mocks.ts` rather
 than stubbing `fetch` in individual tests or stories.
+
+### End-to-end tests
+
+`pnpm test:e2e` runs Playwright in Chromium. The config starts the web dev
+server (`pnpm dev` in `apps/web`) unless one is already listening; the gateway
+Worker runs, but the Python service does not need to be up because every
+`/api/chat` request is mocked.
+
+The fixtures in `apps/web/e2e/fixtures.ts` reuse the same MSW handlers. Instead
+of starting MSW's service worker in the app, an automatic fixture intercepts
+the browser context and resolves each request with MSW's `getResponse`, then
+continues unmatched requests to the dev server. Specs import `test` from the
+fixtures and otherwise write normal Playwright tests:
+
+```ts
+import { expect, test } from "./fixtures";
+
+test("renders the mocked reply", async ({ page }) => {
+  await page.goto("/");
+  // ...
+});
+```
+
+Playwright fulfills each route with a complete body, so a streamed MSW response
+reaches the page in one piece. Assert on the final transcript, not on
+intermediate streaming states.
+
+`handlers` is a fixture option, so a spec can replace the whole list:
+
+```ts
+test.describe("when the gateway fails", () => {
+  test.use({ handlers: [chatErrorHandler()] });
+});
+```
+
+For behavior scoped to one test, use the `msw` fixture like `server.use(...)`:
+
+```ts
+test("posts the conversation", async ({ msw, page }) => {
+  msw.use(http.post(CHAT_ENDPOINT, () => chatEventStream(defaultChatEvents)));
+});
+```
+
+Install the browser once per machine (and on CI) before the first run:
+
+```bash
+pnpm exec playwright install --with-deps chromium
+```
 
 ## Deploy
 

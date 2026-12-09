@@ -13,6 +13,7 @@
     "knip": "knip",
     "verify": "vp check && pnpm test && pnpm knip",
     "test": "vp test",
+    "test:e2e": "pnpm --filter @app/web test:e2e",
     "deploy": "node scripts/deploy.mjs",
     "prepare": "vp config"
   },

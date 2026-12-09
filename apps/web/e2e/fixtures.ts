@@ -1,0 +1,110 @@
+import { expect, test as base, type Request as PlaywrightRequest } from "@playwright/test";
+import { Buffer } from "node:buffer";
+import { getResponse, type RequestHandler } from "msw";
+import { chatHandlers } from "../src/worker/chat.mocks";
+
+/** Headers that describe the connection or body framing and cannot be replayed as-is. */
+const CONNECTION_HEADERS = [
+  "connection",
+  "content-encoding",
+  "content-length",
+  "host",
+  "keep-alive",
+  "transfer-encoding",
+];
+
+type MswFixture = {
+  /**
+   * Adds handlers for the rest of the current test. The last call wins, just
+   * like `server.use(...)` in Vitest and Storybook.
+   */
+  use: (...handlers: RequestHandler[]) => void;
+};
+
+type MswOptions = {
+  /**
+   * Handlers active for the whole test. Override them per describe block or
+   * per test with `test.use({ handlers: [...] })`.
+   */
+  handlers: RequestHandler[];
+};
+
+/**
+ * The MSW handlers are the fixture: the same `chat.mocks.ts` routes back the
+ * Vitest suite, the Storybook stories, and these browser tests.
+ *
+ * Playwright owns the request interception instead of MSW's service worker, so
+ * the app needs no test-only bootstrap. Each intercepted request is resolved
+ * with MSW's `getResponse`, and unmatched requests continue to the dev server.
+ *
+ * Playwright fulfills a route with a complete body, so streamed responses are
+ * delivered in one piece. Assert on the finished transcript rather than on
+ * intermediate streaming states.
+ */
+export const test = base.extend<MswOptions & { msw: MswFixture }>({
+  handlers: [[...chatHandlers], { option: true }],
+
+  // Automatic so a test that never touches `msw` still gets the default routes.
+  msw: [
+    async ({ context, handlers }, use) => {
+      // Copy so `msw.use(...)` does not mutate the array a `test.use` caller owns.
+      const active = [...handlers];
+
+      await context.route("**/*", async (route) => {
+        const response = await getResponse(active, toRequest(route.request()));
+
+        if (!response) {
+          await route.continue();
+          return;
+        }
+
+        const headers = withoutConnectionHeaders(response.headers);
+        const body = await response.arrayBuffer();
+
+        await route.fulfill({
+          status: response.status,
+          headers,
+          // 204 and 304 responses must not carry a body.
+          body: body.byteLength === 0 ? undefined : Buffer.from(body),
+        });
+      });
+
+      await use({
+        use: (...next) => {
+          active.unshift(...next);
+        },
+      });
+    },
+    { auto: true },
+  ],
+});
+
+export { expect };
+
+/** Rebuilds the browser request as a `Request` that MSW handlers can resolve. */
+const toRequest = (request: PlaywrightRequest): Request => {
+  const headers = new Headers(request.headers());
+  for (const name of CONNECTION_HEADERS) {
+    headers.delete(name);
+  }
+
+  const body = request.postDataBuffer();
+
+  return new Request(request.url(), {
+    method: request.method(),
+    headers,
+    // Copy into a plain `Uint8Array`: Node's `Buffer` type does not satisfy the
+    // DOM `BodyInit` union under `skipLibCheck`.
+    body: body && body.byteLength > 0 ? new Uint8Array(body) : undefined,
+  });
+};
+
+const withoutConnectionHeaders = (headers: Headers) => {
+  const result = Object.fromEntries(headers);
+
+  for (const name of CONNECTION_HEADERS) {
+    delete result[name];
+  }
+
+  return result;
+};

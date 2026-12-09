@@ -1,6 +1,9 @@
 node_modules/
 dist/
 storybook-static/
+playwright-report/
+test-results/
+blob-report/
 .wrangler/
 .venv/
 __pycache__/
