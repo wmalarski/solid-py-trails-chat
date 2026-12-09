@@ -19,6 +19,7 @@ service reached through a service binding. The JavaScript toolchain runs on
 │  ├─ src/contracts.py        # Pydantic mirror of the wire contract
 │  └─ wrangler.jsonc
 ├─ packages/contracts/        # shared request/event schema + fixtures
+├─ packages/ui/               # shared Solid UI component library (@app/ui)
 └─ scripts/
    ├─ dev.mjs                 # runs the Vite app and Python service together
    └─ deploy.mjs              # ordered deploy: Python first, entry Worker last
@@ -151,6 +152,26 @@ For local development, put them in `.dev.vars` beside the relevant
 
 Workers AI needs no key: declare the `AI` binding on `services/chat-python` when
 you implement the model call.
+
+## UI components
+
+`packages/ui` (`@app/ui`) is the shared component library, built from
+[Solid UI](https://www.solid-ui.com/docs) — copy-owned Solid 2 components on
+Tailwind CSS 4 and UI SDK. Components are imported from explicit subpaths such
+as `@app/ui/button` and `@app/ui/card`, and the theme from
+`@app/ui/styles.css`.
+
+```bash
+# Add another component
+cd packages/ui
+pnpm dlx solidui-cli@latest add dialog
+```
+
+The CLI writes source into `packages/ui/src/components/ui`. Add a `./dialog`
+entry to the `exports` map in `packages/ui/package.json` and use it as
+`@app/ui/dialog`. Tailwind scans the package through the `@source` directive in
+`apps/web/src/client/styles.css`; the `@ui` alias is wired in the app's Vite and
+TypeScript configs. See `packages/ui/README.md` for details.
 
 ## Wire contract
 

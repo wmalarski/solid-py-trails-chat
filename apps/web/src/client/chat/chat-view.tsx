@@ -1,4 +1,19 @@
 import type { ChatMessage } from "@app/contracts";
+import { Alert, AlertDescription, AlertTitle } from "@app/ui/alert";
+import { Badge } from "@app/ui/badge";
+import { Button } from "@app/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@app/ui/card";
+import { cn } from "@app/ui/cn";
+import { Input } from "@app/ui/input";
+import { Label } from "@app/ui/label";
+import { Spinner } from "@app/ui/spinner";
 import { For, Show, createSignal } from "solid-js";
 import { streamChat } from "./chat-client";
 
@@ -44,31 +59,77 @@ export const ChatView = () => {
   };
 
   return (
-    <section class="chat">
-      <ol class="chat__messages">
-        <For each={messages()}>
+    <Card class="w-full">
+      <CardHeader>
+        <CardTitle>Trail assistant</CardTitle>
+        <CardDescription>Ask about a trail, a route, or the best season to hike.</CardDescription>
+      </CardHeader>
+
+      <CardContent class="flex flex-col gap-4">
+        <Show when={messages().length === 0}>
+          <p class="text-sm text-muted-foreground">
+            No messages yet. Ask about a trail to get started.
+          </p>
+        </Show>
+
+        <ol class="flex max-h-[55dvh] min-h-64 flex-col gap-3 overflow-y-auto pr-1">
+          <For each={messages()}>
+            {(message) => (
+              <li
+                class={cn("flex flex-col", message.role === "user" ? "items-end" : "items-start")}
+              >
+                <div
+                  class={cn(
+                    "max-w-[85%] rounded-xl border px-4 py-3",
+                    message.role === "user"
+                      ? "border-primary/30 bg-primary text-primary-foreground"
+                      : "bg-muted text-foreground",
+                  )}
+                >
+                  <Badge
+                    variant="ghost"
+                    class="mb-2 px-0 text-[0.65rem] tracking-wider uppercase opacity-70"
+                  >
+                    {message.role}
+                  </Badge>
+                  <p class="whitespace-pre-wrap text-sm">{message.content || "…"}</p>
+                </div>
+              </li>
+            )}
+          </For>
+        </ol>
+
+        <Show when={error()}>
           {(message) => (
-            <li class={`bubble bubble--${message.role}`}>
-              <span class="bubble__role">{message.role}</span>
-              <p>{message.content || "…"}</p>
-            </li>
+            <Alert variant="destructive">
+              <AlertTitle>Request failed</AlertTitle>
+              <AlertDescription>{message()}</AlertDescription>
+            </Alert>
           )}
-        </For>
-      </ol>
+        </Show>
+      </CardContent>
 
-      <Show when={error()}>{(message) => <p class="chat__error">{message()}</p>}</Show>
-
-      <form class="chat__composer" onSubmit={send}>
-        <input
-          value={draft()}
-          onInput={(event) => setDraft(event.currentTarget.value)}
-          placeholder="Ask about a trail…"
-          autocomplete="off"
-        />
-        <button type="submit" disabled={pending()}>
-          {pending() ? "Sending…" : "Send"}
-        </button>
-      </form>
-    </section>
+      <CardFooter>
+        <form class="flex w-full items-end gap-2" onSubmit={send}>
+          <Label for="chat-draft" class="sr-only">
+            Message
+          </Label>
+          <Input
+            id="chat-draft"
+            class="flex-1"
+            value={draft()}
+            onInput={(event) => setDraft(event.currentTarget.value)}
+            placeholder="Ask about a trail…"
+            autocomplete="off"
+          />
+          <Button type="submit" disabled={pending()}>
+            <Show when={pending()}>
+              <Spinner data-icon="inline-start" />
+            </Show>
+            {pending() ? "Sending…" : "Send"}
+          </Button>
+        </form>
+      </CardFooter>
+    </Card>
   );
 };
