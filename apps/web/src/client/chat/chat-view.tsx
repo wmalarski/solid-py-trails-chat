@@ -1,4 +1,4 @@
-import type { ChatMessage } from "@app/contracts";
+import type { ChatMessage, ChatRequest } from "@app/contracts";
 import { Alert, AlertDescription, AlertTitle } from "@app/ui/alert";
 import { Badge } from "@app/ui/badge";
 import { Button } from "@app/ui/button";
@@ -14,52 +14,109 @@ import { cn } from "@app/ui/cn";
 import { Input } from "@app/ui/input";
 import { Label } from "@app/ui/label";
 import { Spinner } from "@app/ui/spinner";
-import { For, Show, createSignal } from "solid-js";
+import { For, Show, createProjection, createSignal, onCleanup } from "solid-js";
 import { useI18n } from "../integrations/i18n";
 import { useHonoClientContext } from "../integrations/hono-client/hono-client-context";
-import { streamChat } from "./chat-client";
+import { streamChatEvents } from "./chat-client";
+
+/** A transcript row. The `id` keeps `<For>` rows stable while a reply streams. */
+type ChatEntry = ChatMessage & { id: number };
+
+/** Everything the screen derives from the last submitted question. */
+type ChatState = {
+  entries: ChatEntry[];
+  /** True from submit until the stream closes; drives the send button. */
+  streaming: boolean;
+  /** The failure to show, if the last answer did not finish cleanly. */
+  error: { message: string | null } | null;
+};
+
+type Ask = { id: number; text: string };
 
 export const ChatView = () => {
   const { t } = useI18n();
   const honoClient = useHonoClientContext();
-  const [messages, setMessages] = createSignal<ChatMessage[]>([]);
   const [draft, setDraft] = createSignal("");
-  const [pending, setPending] = createSignal(false);
-  const [error, setError] = createSignal<string | null>(null);
+  const [ask, setAsk] = createSignal<Ask | null>(null);
 
-  const send = async (event: SubmitEvent) => {
+  let nextEntryId = 0;
+  let nextAskId = 0;
+
+  /**
+   * The conversation is one async projection: `ask()` is the only input, and
+   * each yield commits the transcript written so far. A new question re-runs
+   * the generator, which supersedes an answer that is still streaming.
+   */
+  const chat = createProjection<ChatState>(
+    async function* (state) {
+      // Every reactive input is read before the first await (and first yield).
+      const submission = ask();
+      if (!submission) {
+        return;
+      }
+
+      state.error = null;
+      state.streaming = true;
+      state.entries.push({ id: nextEntryId++, role: "user", content: submission.text });
+      state.entries.push({ id: nextEntryId++, role: "assistant", content: "" });
+
+      // Registered before the stream starts: a re-run or unmount aborts the
+      // request instead of letting the generator finish for a reader that is gone.
+      const controller = new AbortController();
+      onCleanup(() => controller.abort());
+
+      yield; // show the question and an empty reply before the first chunk
+
+      const request: ChatRequest = {
+        messages: state.entries
+          .slice(0, -1) // drop the empty reply placeholder
+          .filter((entry) => entry.content.length > 0) // skip failed, empty answers
+          .map(({ role, content }) => ({ role, content })),
+      };
+
+      try {
+        for await (const event of streamChatEvents(honoClient, request, controller.signal)) {
+          if (event.type === "delta") {
+            const reply = state.entries[state.entries.length - 1];
+            if (reply) {
+              reply.content += event.text;
+            }
+            yield; // commit one chunk
+          } else if (event.type === "error") {
+            state.error = { message: event.message };
+          }
+        }
+      } catch (cause) {
+        // An abort we asked for is not a failure the user should see.
+        if (!controller.signal.aborted) {
+          state.error = { message: cause instanceof Error ? cause.message : null };
+        }
+      }
+
+      if (state.error) {
+        // Do not leave a permanently empty "…" bubble behind a failed answer.
+        const reply = state.entries[state.entries.length - 1];
+        if (reply?.role === "assistant" && reply.content.length === 0) {
+          state.entries.pop();
+        }
+      }
+
+      state.streaming = false;
+    },
+    { entries: [], streaming: false, error: null },
+    { key: "id", seedLoadingValue: true },
+  );
+
+  const send = (event: SubmitEvent) => {
     event.preventDefault();
 
     const content = draft().trim();
-    if (content.length === 0 || pending()) {
+    if (content.length === 0 || chat.streaming) {
       return;
     }
 
-    const history: ChatMessage[] = [...messages(), { role: "user", content }];
     setDraft("");
-    setError(null);
-    setPending(true);
-    setMessages([...history, { role: "assistant", content: "" }]);
-
-    try {
-      await streamChat(honoClient, { messages: history }, (chatEvent) => {
-        if (chatEvent.type === "delta") {
-          setMessages((current) =>
-            current.map((message, index) =>
-              index === current.length - 1
-                ? { ...message, content: message.content + chatEvent.text }
-                : message,
-            ),
-          );
-        } else if (chatEvent.type === "error") {
-          setError(chatEvent.message);
-        }
-      });
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : t("chat.error.fallback"));
-    } finally {
-      setPending(false);
-    }
+    setAsk({ id: nextAskId++, text: content });
   };
 
   return (
@@ -70,20 +127,18 @@ export const ChatView = () => {
       </CardHeader>
 
       <CardContent class="flex flex-col gap-4">
-        <Show when={messages().length === 0}>
+        <Show when={chat.entries.length === 0}>
           <p class="text-sm text-muted-foreground">{t("chat.empty")}</p>
         </Show>
 
         <ol class="flex max-h-[55dvh] min-h-64 flex-col gap-3 overflow-y-auto pr-1">
-          <For each={messages()}>
-            {(message) => (
-              <li
-                class={cn("flex flex-col", message.role === "user" ? "items-end" : "items-start")}
-              >
+          <For each={chat.entries}>
+            {(entry) => (
+              <li class={cn("flex flex-col", entry.role === "user" ? "items-end" : "items-start")}>
                 <div
                   class={cn(
                     "max-w-[85%] rounded-xl border px-4 py-3",
-                    message.role === "user"
+                    entry.role === "user"
                       ? "border-primary/30 bg-primary text-primary-foreground"
                       : "bg-muted text-foreground",
                   )}
@@ -92,20 +147,20 @@ export const ChatView = () => {
                     variant="ghost"
                     class="mb-2 px-0 text-[0.65rem] tracking-wider uppercase opacity-70"
                   >
-                    {t(message.role === "user" ? "chat.role.user" : "chat.role.assistant")}
+                    {t(entry.role === "user" ? "chat.role.user" : "chat.role.assistant")}
                   </Badge>
-                  <p class="whitespace-pre-wrap text-sm">{message.content || "…"}</p>
+                  <p class="whitespace-pre-wrap text-sm">{entry.content || "…"}</p>
                 </div>
               </li>
             )}
           </For>
         </ol>
 
-        <Show when={error()}>
-          {(message) => (
+        <Show when={chat.error}>
+          {(error) => (
             <Alert variant="destructive">
               <AlertTitle>{t("chat.error.title")}</AlertTitle>
-              <AlertDescription>{message()}</AlertDescription>
+              <AlertDescription>{error().message ?? t("chat.error.fallback")}</AlertDescription>
             </Alert>
           )}
         </Show>
@@ -124,11 +179,11 @@ export const ChatView = () => {
             placeholder={t("chat.input.placeholder")}
             autocomplete="off"
           />
-          <Button type="submit" disabled={pending()}>
-            <Show when={pending()}>
+          <Button type="submit" disabled={chat.streaming}>
+            <Show when={chat.streaming}>
               <Spinner data-icon="inline-start" />
             </Show>
-            {pending() ? t("chat.sending") : t("chat.send")}
+            {chat.streaming ? t("chat.sending") : t("chat.send")}
           </Button>
         </form>
       </CardFooter>

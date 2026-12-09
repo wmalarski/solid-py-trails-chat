@@ -2,17 +2,20 @@ import { parseChatEvent, type ChatEvent, type ChatRequest } from "@app/contracts
 import type { HonoClient } from "../integrations/hono-client/create-client";
 
 /**
- * POSTs a chat request and consumes the server-sent event stream.
+ * POSTs a chat request and yields every server-sent event as it arrives.
  *
  * The wire format is one JSON object per `data:` line. Keep the parser and the
  * Python emitter aligned with `packages/contracts/schema/chat.schema.json`.
+ *
+ * Returning an async iterable lets a reactive computation consume the stream
+ * directly (`createProjection`), so a superseded run closes the iterator and
+ * the `finally` below releases the response body.
  */
-export const streamChat = async (
+export async function* streamChatEvents(
   client: HonoClient,
   request: ChatRequest,
-  onEvent: (event: ChatEvent) => void,
   signal?: AbortSignal,
-) => {
+): AsyncGenerator<ChatEvent> {
   const response = await client.api.chat.$post({ json: request }, { init: { signal } });
 
   if (!response.ok) {
@@ -26,36 +29,54 @@ export const streamChat = async (
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = "";
 
-  for (;;) {
-    const { value, done } = await reader.read();
-    if (done) {
-      break;
-    }
-
-    buffer += value;
-
-    let boundary = buffer.indexOf("\n\n");
-    while (boundary !== -1) {
-      const frame = buffer.slice(0, boundary);
-      buffer = buffer.slice(boundary + 2);
-
-      for (const line of frame.split("\n")) {
-        if (!line.startsWith("data:")) {
-          continue;
-        }
-
-        const data = line.slice("data:".length).trim();
-        if (data.length === 0) {
-          continue;
-        }
-
-        const event = parseChatEvent(JSON.parse(data) as unknown);
-        if (event) {
-          onEvent(event);
-        }
+  try {
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) {
+        break;
       }
 
-      boundary = buffer.indexOf("\n\n");
+      buffer += value;
+
+      let boundary = buffer.indexOf("\n\n");
+      while (boundary !== -1) {
+        const frame = buffer.slice(0, boundary);
+        buffer = buffer.slice(boundary + 2);
+
+        for (const line of frame.split("\n")) {
+          if (!line.startsWith("data:")) {
+            continue;
+          }
+
+          const data = line.slice("data:".length).trim();
+          if (data.length === 0) {
+            continue;
+          }
+
+          const event = parseChatEvent(JSON.parse(data) as unknown);
+          if (event) {
+            yield event;
+          }
+        }
+
+        boundary = buffer.indexOf("\n\n");
+      }
     }
+  } finally {
+    // Also runs when the consumer stops early (a new question supersedes the
+    // run), so a reply nobody reads does not keep the connection open.
+    await reader.cancel().catch(() => {});
+  }
+}
+
+/** Callback form of {@link streamChatEvents}, kept for callers that just collect events. */
+export const streamChat = async (
+  client: HonoClient,
+  request: ChatRequest,
+  onEvent: (event: ChatEvent) => void,
+  signal?: AbortSignal,
+) => {
+  for await (const event of streamChatEvents(client, request, signal)) {
+    onEvent(event);
   }
 };
