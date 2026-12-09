@@ -1,4 +1,5 @@
 import { I18nContextProvider, useI18n } from "./integrations/i18n";
+import { HonoClientContextProvider } from "./integrations/hono-client/hono-client-context";
 import { ChatView } from "./chat/chat-view";
 import "./styles.css";
 
@@ -19,7 +20,9 @@ function AppShell() {
 export default function App() {
   return (
     <I18nContextProvider>
-      <AppShell />
+      <HonoClientContextProvider>
+        <AppShell />
+      </HonoClientContextProvider>
     </I18nContextProvider>
   );
 }

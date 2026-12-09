@@ -16,10 +16,12 @@ import { Label } from "@app/ui/label";
 import { Spinner } from "@app/ui/spinner";
 import { For, Show, createSignal } from "solid-js";
 import { useI18n } from "../integrations/i18n";
+import { useHonoClientContext } from "../integrations/hono-client/hono-client-context";
 import { streamChat } from "./chat-client";
 
 export const ChatView = () => {
   const { t } = useI18n();
+  const honoClient = useHonoClientContext();
   const [messages, setMessages] = createSignal<ChatMessage[]>([]);
   const [draft, setDraft] = createSignal("");
   const [pending, setPending] = createSignal(false);
@@ -40,7 +42,7 @@ export const ChatView = () => {
     setMessages([...history, { role: "assistant", content: "" }]);
 
     try {
-      await streamChat({ messages: history }, (chatEvent) => {
+      await streamChat(honoClient, { messages: history }, (chatEvent) => {
         if (chatEvent.type === "delta") {
           setMessages((current) =>
             current.map((message, index) =>

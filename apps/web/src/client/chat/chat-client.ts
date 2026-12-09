@@ -1,4 +1,5 @@
 import { parseChatEvent, type ChatEvent, type ChatRequest } from "@app/contracts";
+import type { HonoClient } from "../integrations/hono-client/create-client";
 
 /**
  * POSTs a chat request and consumes the server-sent event stream.
@@ -7,16 +8,12 @@ import { parseChatEvent, type ChatEvent, type ChatRequest } from "@app/contracts
  * Python emitter aligned with `packages/contracts/schema/chat.schema.json`.
  */
 export const streamChat = async (
+  client: HonoClient,
   request: ChatRequest,
   onEvent: (event: ChatEvent) => void,
   signal?: AbortSignal,
 ) => {
-  const response = await fetch("/api/chat", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(request),
-    signal,
-  });
+  const response = await client.api.chat.$post({ json: request }, { init: { signal } });
 
   if (!response.ok) {
     throw new Error(`Chat request failed (${response.status}).`);
