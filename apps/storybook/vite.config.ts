@@ -1,0 +1,26 @@
+import { fileURLToPath } from "node:url";
+import solid from "@solidjs/vite-plugin";
+import tailwindcss from "@tailwindcss/vite";
+import { defineConfig } from "vite-plus";
+
+const fromRoot = (path: string) => fileURLToPath(new URL(path, import.meta.url));
+
+export default defineConfig({
+  // Storybook loads this file itself (builder-vite); the Cloudflare plugin
+  // stays in `apps/web` so the preview runs as a plain Vite app.
+  plugins: [solid({ extensions: [".jsx", ".tsx"] }), tailwindcss()],
+  resolve: {
+    alias: {
+      // `@app/ui/*` resolves through the package exports; `@ui/*` is the
+      // intra-package alias the Solid UI CLI writes into component sources.
+      "@ui": fromRoot("../../packages/ui/src"),
+    },
+  },
+  build: {
+    target: "esnext",
+  },
+  server: {
+    host: "127.0.0.1",
+    port: 6006,
+  },
+});

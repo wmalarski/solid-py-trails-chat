@@ -94,3 +94,11 @@ silence the diagnostic; update the package when the fix ships.
 ```bash
 pnpm --filter @app/ui check
 ```
+
+## Stories
+
+Each component has a collocated story, `<name>.stories.tsx`, in
+`src/components/ui`. Storybook lives in the `apps/storybook` workspace app and
+picks the files up from here; run `pnpm dev:storybook` from the repo root to
+browse them. The stories are part of this package's type check, and Storybook
+is a dev dependency used for types only.

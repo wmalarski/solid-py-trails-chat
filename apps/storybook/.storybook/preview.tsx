@@ -1,0 +1,51 @@
+import { createDecorator, type Preview } from "storybook-solidjs-vite";
+
+import "./preview.css";
+
+/**
+ * Mirrors `apps/web/src/client/document.tsx`: the theme tokens switch on the
+ * `dark` class, and the toolbar picks which one to preview.
+ */
+const withTheme = createDecorator((Story, context) => {
+  // Docs renders each story on the light docs page, so preview it in the light
+  // theme there; the toolbar chooses the canvas theme.
+  const dark = context.viewMode !== "docs" && context.globals.theme !== "light";
+  const root = document.documentElement;
+
+  root.classList.toggle("dark", dark);
+  root.style.colorScheme = dark ? "dark" : "light";
+
+  return Story();
+});
+
+const preview: Preview = {
+  // One Docs page per component, built from the Solid component-meta docgen.
+  tags: ["autodocs"],
+  decorators: [withTheme],
+  initialGlobals: { theme: "dark" },
+  globalTypes: {
+    theme: {
+      description: "Theme tokens",
+      toolbar: {
+        title: "Theme",
+        icon: "mirror",
+        items: [
+          { value: "dark", title: "Dark" },
+          { value: "light", title: "Light" },
+        ],
+        dynamicTitle: true,
+      },
+    },
+  },
+  parameters: {
+    layout: "padded",
+    controls: { expanded: true },
+    options: {
+      storySort: {
+        order: ["UI", "Web"],
+      },
+    },
+  },
+};
+
+export default preview;

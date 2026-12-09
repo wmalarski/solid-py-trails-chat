@@ -120,7 +120,7 @@ export const ChatView = () => {
             id="chat-draft"
             class="flex-1"
             value={draft()}
-            onInput={(event) => setDraft(event.currentTarget.value)}
+            onValueChange={setDraft}
             placeholder={t("chat.input.placeholder")}
             autocomplete="off"
           />

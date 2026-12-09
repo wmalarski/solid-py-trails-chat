@@ -6,7 +6,9 @@
     "dev": "node scripts/dev.mjs",
     "dev:web": "pnpm --filter @app/web dev",
     "dev:chat": "uv run --project services/chat-python pywrangler dev",
+    "dev:storybook": "pnpm --filter @app/storybook dev",
     "build": "pnpm --filter @app/web build",
+    "build:storybook": "pnpm --filter @app/storybook build",
     "check": "pnpm -r check",
     "deploy": "node scripts/deploy.mjs",
     "prepare": "vp config"

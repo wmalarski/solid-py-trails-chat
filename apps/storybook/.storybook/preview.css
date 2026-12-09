@@ -1,0 +1,19 @@
+/*
+ * The preview canvas is a plain document, not the app document, so it needs
+ * the same stylesheet. `@source` makes Tailwind generate the utilities used by
+ * both the UI package and the web app.
+ */
+@layer ui-sdk;
+
+@import "tailwindcss";
+@import "@app/ui/styles.css";
+
+@source "../../../packages/ui/src";
+@source "../../../apps/web/src";
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}

@@ -9,10 +9,12 @@ service reached through a service binding. The JavaScript toolchain runs on
 ```
 .
 ├─ apps/web/                  # the only public origin
-│  ├─ src/client/             # Solid 2 SPA
+│  ├─ src/client/             # Solid 2 SPA (views + collocated stories)
 │  ├─ src/worker/             # Hono gateway: auth, rate limit, /api/chat
 │  ├─ wrangler.jsonc          # assets + CHAT service binding
 │  └─ vite.config.ts
+├─ apps/storybook/            # Storybook runtime for @app/ui and the web app
+│  └─ .storybook/             # main/preview config + preview stylesheet
 ├─ services/chat-python/      # private Python Worker (workers_dev: false)
 │  ├─ src/entry.py            # WorkerEntrypoint.fetch
 │  ├─ src/chat.py             # chat orchestration / model call
@@ -20,6 +22,7 @@ service reached through a service binding. The JavaScript toolchain runs on
 │  └─ wrangler.jsonc
 ├─ packages/contracts/        # shared request/event schema + fixtures
 ├─ packages/ui/               # shared Solid UI component library (@app/ui)
+│  └─ src/components/ui/      # component source + collocated stories
 └─ scripts/
    ├─ dev.mjs                 # runs the Vite app and Python service together
    └─ deploy.mjs              # ordered deploy: Python first, entry Worker last
@@ -97,6 +100,7 @@ Useful individual commands:
 ```bash
 pnpm dev:web
 pnpm dev:chat
+pnpm dev:storybook
 
 # Format, lint, and type check the workspace
 pnpm exec vp check
@@ -114,6 +118,40 @@ tests, Oxlint and Oxfmt for lint/format, and Vite Task for staged files. The
 through the pnpm catalog and overrides in `pnpm-workspace.yaml`. A pre-commit
 hook runs `vp staged`, and `pnpm install` installs that hook through the
 `prepare` script.
+
+## Storybook
+
+`apps/storybook` is a separate workspace app that documents `packages/ui` and
+the web app. It exists as its own app so the Cloudflare Vite plugin and Worker
+environment stay out of the preview; it has its own `vite.config.ts` with the
+Solid and Tailwind plugins and the `@ui` alias.
+
+```bash
+pnpm dev:storybook      # http://127.0.0.1:6006
+pnpm build:storybook    # static build in apps/storybook/storybook-static
+```
+
+Stories live beside the components they document:
+
+- `packages/ui/src/components/ui/*.stories.tsx` — one file per `@app/ui`
+  component
+- `apps/web/src/client/**/*.stories.tsx` — app-level views such as `ChatView`
+
+Each story file uses CSF 3 and imports its component relatively, so it stays
+valid when the component moves. `@storybook/addon-docs` is enabled with
+autodocs, so every component gets a Docs page built from Solid component-meta
+docgen. The preview toolbar switches between the dark tokens the app ships and
+the light tokens; Docs pages always preview in light. A story can stub the
+backend where the app talks to it, so `ChatView` renders against a fake SSE
+response instead of the Worker (see `chat-view.stories.tsx`).
+
+`packages/ui` and `apps/web` each depend on Storybook for types only; their
+own `check` scripts type-check the collocated stories. `apps/storybook` holds
+the runtime (config, dependencies, preview stylesheet) and only runs the
+stories, so the Cloudflare Vite plugin stays out of the preview.
+
+To document a new component, add `<name>.stories.tsx` next to it with the
+`UI/<Name>` title.
 
 ## Deploy
 

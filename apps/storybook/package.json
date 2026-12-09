@@ -1,0 +1,26 @@
+{
+  "name": "@app/storybook",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "storybook dev -p 6006",
+    "build": "storybook build",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@app/ui": "workspace:*",
+    "@solidjs/web": "2.0.5",
+    "solid-js": "2.0.5"
+  },
+  "devDependencies": {
+    "@solidjs/vite-plugin": "^3.0.1",
+    "@storybook/addon-docs": "^11.0.3",
+    "@tailwindcss/vite": "^4.3.5",
+    "storybook": "^11.0.3",
+    "storybook-solidjs-vite": "^11.0.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "~7.0.2",
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}

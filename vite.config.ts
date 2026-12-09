@@ -12,7 +12,11 @@ export default defineConfig({
     rules: { "vite-plus/prefer-vite-plus-imports": "error" },
     overrides: [
       {
-        files: ["apps/web/src/**/*.{ts,tsx}", "packages/ui/src/**/*.{ts,tsx}"],
+        files: [
+          "apps/web/src/**/*.{ts,tsx}",
+          "apps/storybook/.storybook/**/*.{ts,tsx}",
+          "packages/ui/src/**/*.{ts,tsx}",
+        ],
         rules: solidV2.rules,
       },
     ],
