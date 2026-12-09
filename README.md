@@ -64,7 +64,7 @@ call it through a binding or queue rather than growing the gateway.
 
 ## Prerequisites
 
-- Node.js `^22.18.0 || ^24.11.0 || >=26.0.0` and pnpm
+- Node.js `^22.22.1 || ^24.11.0 || >=26.0.0` and pnpm
 - Vite+ is installed as a project dependency; run it as `pnpm exec vp`
 - [uv](https://docs.astral.sh/uv/getting-started/installation/) for the Python
   service
@@ -104,8 +104,11 @@ pnpm dev:web
 pnpm dev:chat
 pnpm dev:storybook
 
-# Format, lint, and type check the workspace
+# Format, lint, and type check the JS/TS workspace
 pnpm exec vp check
+
+# Format check, lint, and type check the Python worker
+pnpm check:py
 
 # Find unused files, dependencies, and exports
 pnpm knip
@@ -132,6 +135,23 @@ checks for unused files, dependencies, and exports; its configuration lives in
 through the pnpm catalog and overrides in `pnpm-workspace.yaml`. A pre-commit
 hook runs `vp staged`, and `pnpm install` installs that hook through the
 `prepare` script.
+
+The Python worker follows the same shape with
+[Ruff](https://docs.astral.sh/ruff/) for formatting and linting and
+[ty](https://docs.astral.sh/ty/) for type checking, both run through `uv` so
+their versions come from `services/chat-python/uv.lock`:
+
+```bash
+pnpm fmt:py     # format in place
+pnpm lint:py    # lint only
+pnpm fix:py     # apply lint fixes, then format
+pnpm check:py   # format check + lint + type check
+```
+
+Ruff (`[tool.ruff]`) and ty (`[tool.ty]`) settings live in
+`services/chat-python/pyproject.toml`. `pnpm verify` runs `pnpm check:py` after
+`vp check`, and the pre-commit hook sends staged `.py` files to Ruff while
+Vite+ handles the rest.
 
 ## Storybook
 

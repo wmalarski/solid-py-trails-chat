@@ -10,7 +10,7 @@ class Default(WorkerEntrypoint):
         url = urlparse(request.url)
 
         if url.path == "/health":
-            return Response.json({"ok": True})
+            return Response.from_json({"ok": True})
 
         if url.path == "/chat":
             if request.method != "POST":

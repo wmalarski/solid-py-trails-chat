@@ -32,10 +32,12 @@ release. Add a tool name to select part of the graph. For example, run
 
 ## Verification
 
-Run these before considering a change complete (or run `pnpm verify` for all
-three):
+Run these before considering a change complete (or run `pnpm verify` for all of
+them):
 
-- `vp check` — format, lint, and type check.
+- `vp check` — format, lint, and type check the JS/TS workspace.
+- `pnpm check:py` — Ruff format check, Ruff lint, and ty type check for
+  `services/chat-python`. Use `pnpm fix:py` to apply formatting and lint fixes.
 - `pnpm knip` — find unused files, dependencies, and exports. Fix the findings;
   add a documented exception to `knip.jsonc` only when the usage is real but
   not statically visible (for example a tool loaded by path).
