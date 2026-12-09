@@ -1,7 +1,8 @@
 # Trails Chat
 
 Solid 2 single-page app on Cloudflare Workers, with a private Python chat
-service reached through a service binding.
+service reached through a service binding. The JavaScript toolchain runs on
+[Vite+](https://viteplus.dev).
 
 ## Shape
 
@@ -57,7 +58,8 @@ call it through a binding or queue rather than growing the gateway.
 
 ## Prerequisites
 
-- Node.js 22+ and pnpm
+- Node.js `^22.18.0 || ^24.11.0 || >=26.0.0` and pnpm
+- Vite+ is installed as a project dependency; run it as `pnpm exec vp`
 - [uv](https://docs.astral.sh/uv/getting-started/installation/) for the Python
   service
 - A Cloudflare account, with `pnpm exec wrangler login`
@@ -77,7 +79,8 @@ pnpm dev
 
 This starts two processes:
 
-- `vite` for the Solid client and the gateway Worker (`http://127.0.0.1:5173`)
+- `vp dev` (Vite+) for the Solid client and the gateway Worker
+  (`http://127.0.0.1:5173`)
 - `uv run pywrangler dev` for the Python Worker (`http://127.0.0.1:8788`)
 
 The Vite plugin does not support Python entrypoints, so the Python service runs
@@ -93,7 +96,23 @@ Useful individual commands:
 ```bash
 pnpm dev:web
 pnpm dev:chat
+
+# Format, lint, and type check the workspace
+pnpm exec vp check
+
+# Run the workspace test suite
+pnpm exec vp test
+
+# Build the Solid client and the gateway Worker
+pnpm --filter @app/web build
 ```
+
+Vite+ owns the JS toolchain: Vite/Rolldown for dev and build, Vitest for
+tests, Oxlint and Oxfmt for lint/format, and Vite Task for staged files. The
+`vite` import stays available as an alias of `@voidzero-dev/vite-plus-core`
+through the pnpm catalog and overrides in `pnpm-workspace.yaml`. A pre-commit
+hook runs `vp staged`, and `pnpm install` installs that hook through the
+`prepare` script.
 
 ## Deploy
 
@@ -104,7 +123,7 @@ pnpm deploy
 Order matters: the Python service is deployed before the entry Worker so the
 `CHAT` binding target already exists. Under the hood this runs:
 
-1. `pnpm --filter @app/web build`
+1. `pnpm --filter @app/web build` (runs `tsc --noEmit` and `vp build`)
 2. `uv run --project services/chat-python pywrangler deploy`
 3. `wrangler deploy` in `apps/web`
 

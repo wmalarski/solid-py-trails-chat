@@ -2,19 +2,21 @@
   "name": "solid-py-trails-chat",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@12.5.1",
-  "engines": {
-    "node": ">=22"
-  },
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "dev:web": "pnpm --filter @app/web dev",
     "dev:chat": "uv run --project services/chat-python pywrangler dev",
     "build": "pnpm --filter @app/web build",
     "check": "pnpm -r check",
-    "deploy": "node scripts/deploy.mjs"
+    "deploy": "node scripts/deploy.mjs",
+    "prepare": "vp config"
   },
   "devDependencies": {
+    "vite-plus": "catalog:",
     "wrangler": "^4.172.0"
-  }
+  },
+  "engines": {
+    "node": "^22.18.0 || ^24.11.0 || >=26.0.0"
+  },
+  "packageManager": "pnpm@12.5.1"
 }
