@@ -1,14 +1,25 @@
+import { I18nContextProvider, useI18n } from "./integrations/i18n";
 import { ChatView } from "./chat/chat-view";
 import "./styles.css";
 
-export default function App() {
+function AppShell() {
+  const { t } = useI18n();
+
   return (
     <main class="mx-auto flex min-h-dvh w-full max-w-3xl flex-col gap-8 px-4 py-12 sm:py-16">
       <header class="flex flex-col gap-2">
-        <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">Trails Chat</h1>
-        <p class="text-muted-foreground">Solid 2 on the edge, Python behind a service binding.</p>
+        <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">{t("app.title")}</h1>
+        <p class="text-muted-foreground">{t("app.tagline")}</p>
       </header>
       <ChatView />
     </main>
+  );
+}
+
+export default function App() {
+  return (
+    <I18nContextProvider>
+      <AppShell />
+    </I18nContextProvider>
   );
 }

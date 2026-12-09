@@ -173,6 +173,23 @@ entry to the `exports` map in `packages/ui/package.json` and use it as
 `apps/web/src/client/styles.css`; the `@ui` alias is wired in the app's Vite and
 TypeScript configs. See `packages/ui/README.md` for details.
 
+## Internationalization
+
+Copy lives in `apps/web/src/client/integrations/i18n/index.tsx`. The
+`I18nContextProvider` wraps the app in `app.tsx`, and components read
+translations through `useI18n()`:
+
+```tsx
+const { t, locale, setLocale } = useI18n();
+
+<h1>{t("app.title")}</h1>;
+```
+
+The dictionary is nested and flattened at read time with
+[`@solid-primitives/i18n`](https://primitives.solidjs.community/package/i18n);
+`t` accepts `{{placeholder}}` arguments through `resolveTemplate`. Add a locale
+by extending `Locale` and the `dictionaries` map, then call `setLocale`.
+
 ## Wire contract
 
 `packages/contracts` is the single source of truth:

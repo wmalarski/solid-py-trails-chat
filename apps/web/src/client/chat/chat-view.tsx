@@ -15,9 +15,11 @@ import { Input } from "@app/ui/input";
 import { Label } from "@app/ui/label";
 import { Spinner } from "@app/ui/spinner";
 import { For, Show, createSignal } from "solid-js";
+import { useI18n } from "../integrations/i18n";
 import { streamChat } from "./chat-client";
 
 export const ChatView = () => {
+  const { t } = useI18n();
   const [messages, setMessages] = createSignal<ChatMessage[]>([]);
   const [draft, setDraft] = createSignal("");
   const [pending, setPending] = createSignal(false);
@@ -52,7 +54,7 @@ export const ChatView = () => {
         }
       });
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Chat request failed.");
+      setError(cause instanceof Error ? cause.message : t("chat.error.fallback"));
     } finally {
       setPending(false);
     }
@@ -61,15 +63,13 @@ export const ChatView = () => {
   return (
     <Card class="w-full">
       <CardHeader>
-        <CardTitle>Trail assistant</CardTitle>
-        <CardDescription>Ask about a trail, a route, or the best season to hike.</CardDescription>
+        <CardTitle>{t("chat.title")}</CardTitle>
+        <CardDescription>{t("chat.description")}</CardDescription>
       </CardHeader>
 
       <CardContent class="flex flex-col gap-4">
         <Show when={messages().length === 0}>
-          <p class="text-sm text-muted-foreground">
-            No messages yet. Ask about a trail to get started.
-          </p>
+          <p class="text-sm text-muted-foreground">{t("chat.empty")}</p>
         </Show>
 
         <ol class="flex max-h-[55dvh] min-h-64 flex-col gap-3 overflow-y-auto pr-1">
@@ -90,7 +90,7 @@ export const ChatView = () => {
                     variant="ghost"
                     class="mb-2 px-0 text-[0.65rem] tracking-wider uppercase opacity-70"
                   >
-                    {message.role}
+                    {t(message.role === "user" ? "chat.role.user" : "chat.role.assistant")}
                   </Badge>
                   <p class="whitespace-pre-wrap text-sm">{message.content || "…"}</p>
                 </div>
@@ -102,7 +102,7 @@ export const ChatView = () => {
         <Show when={error()}>
           {(message) => (
             <Alert variant="destructive">
-              <AlertTitle>Request failed</AlertTitle>
+              <AlertTitle>{t("chat.error.title")}</AlertTitle>
               <AlertDescription>{message()}</AlertDescription>
             </Alert>
           )}
@@ -112,21 +112,21 @@ export const ChatView = () => {
       <CardFooter>
         <form class="flex w-full items-end gap-2" onSubmit={send}>
           <Label for="chat-draft" class="sr-only">
-            Message
+            {t("chat.input.label")}
           </Label>
           <Input
             id="chat-draft"
             class="flex-1"
             value={draft()}
             onInput={(event) => setDraft(event.currentTarget.value)}
-            placeholder="Ask about a trail…"
+            placeholder={t("chat.input.placeholder")}
             autocomplete="off"
           />
           <Button type="submit" disabled={pending()}>
             <Show when={pending()}>
               <Spinner data-icon="inline-start" />
             </Show>
-            {pending() ? "Sending…" : "Send"}
+            {pending() ? t("chat.sending") : t("chat.send")}
           </Button>
         </form>
       </CardFooter>

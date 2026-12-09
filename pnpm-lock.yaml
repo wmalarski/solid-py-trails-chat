@@ -196,6 +196,9 @@ importers:
       '@app/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      '@solid-primitives/i18n':
+        specifier: 3.0.0-next.6
+        version: 3.0.0-next.6(@solidjs/web@2.0.5(solid-js@2.0.5))(solid-js@2.0.5)
       '@solidjs/web':
         specifier: 2.0.5
         version: 2.0.5(solid-js@2.0.5)
@@ -1025,6 +1028,12 @@ packages:
   '@sindresorhus/is@7.2.0':
     resolution: {integrity: sha512-P1Cz1dWaFfR4IR+U13mqqiGsLFf1KbayybWwdd2vfctdV6hDpUkgCY0nKOLLTMSoRd/jJNjtbqzf13K8DCCXQw==}
     engines: {node: '>=18'}
+
+  '@solid-primitives/i18n@3.0.0-next.6':
+    resolution: {integrity: sha512-ufKb3IOwXgoG3FHpiAc/ttqe3DUM/HUa42nyhgLaRhpHCdXb74tgF8AGxpOGgZ6NXaah73tX2MrYl17BNgM/VQ==}
+    peerDependencies:
+      '@solidjs/web': ^2.0.0-rc.14
+      solid-js: ^2.0.0-rc.14
 
   '@solidjs/compiler-darwin-arm64@2.0.4':
     resolution: {integrity: sha512-RRhqp7t0qA2kVfD9oPDSO/KJzc9H0hdJJbboxOrZj2GHrhrjd2+zCZertHrgikenQPZOX+TnjfF5nquRR1daQw==}
@@ -2776,6 +2785,11 @@ snapshots:
   '@poppinss/exception@1.2.3': {}
 
   '@sindresorhus/is@7.2.0': {}
+
+  '@solid-primitives/i18n@3.0.0-next.6(@solidjs/web@2.0.5(solid-js@2.0.5))(solid-js@2.0.5)':
+    dependencies:
+      '@solidjs/web': 2.0.5(solid-js@2.0.5)
+      solid-js: 2.0.5
 
   '@solidjs/compiler-darwin-arm64@2.0.4':
     optional: true
