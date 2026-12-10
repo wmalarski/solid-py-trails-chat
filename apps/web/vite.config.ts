@@ -21,6 +21,9 @@ export default defineConfig({
   },
   build: {
     target: "esnext",
+    // MapLibre is a single lazy chunk (~1.1 MB minified); the warning would only
+    // repeat what the explicit dynamic import already records.
+    chunkSizeWarningLimit: 1200,
   },
   server: {
     host: "127.0.0.1",

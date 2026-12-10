@@ -33,6 +33,33 @@ const enDict = {
     send: "Send",
     sending: "Sending…",
   },
+  map: {
+    title: "Trail map",
+    description: "Waymarked routes in the Polish Tatras. Drag to pan, scroll or pinch to zoom.",
+    loading: "Loading map…",
+    error: "The map could not be loaded.",
+    attribution: "Trail data © OpenStreetMap contributors",
+    routes: "Marked routes: {{count}}",
+    popup: {
+      fallbackName: "Hiking route",
+      marking: "{{colour}} marking",
+    },
+    legend: {
+      title: "Route marking",
+      red: "Red",
+      blue: "Blue",
+      green: "Green",
+      yellow: "Yellow",
+      black: "Black",
+      unmarked: "Unmarked",
+    },
+    network: {
+      local: "Local route",
+      regional: "Regional route",
+      national: "National route",
+      international: "International route",
+    },
+  },
 };
 
 type Locale = "en";

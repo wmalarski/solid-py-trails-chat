@@ -14,6 +14,7 @@ service reached through a service binding. The JavaScript toolchain runs on
 │  ├─ src/client/             # views, styles, integrations, collocated stories
 │  ├─ src/worker/             # Hono gateway: auth, rate limit, /api/chat
 │  │  └─ chat.mocks.ts        # MSW handlers for tests, Storybook, and e2e
+│  ├─ public/data/            # demo OSM trail extract for the map pane
 │  ├─ e2e/                    # Playwright specs + MSW-backed fixtures
 │  ├─ wrangler.jsonc          # assets + CHAT service binding
 │  └─ vite.config.ts
@@ -55,6 +56,19 @@ styles, integrations, and their stories live under `src/client/`.
 generated client entry — the Worker keeps serving it as assets. Setting
 `ssr: true` switches the same `App` and `Document` to streaming SSR, which
 would mean serving Solid's handler from the Worker instead.
+
+### Map pane
+
+The right-hand pane is a MapLibre GL JS map. It renders OpenFreeMap vector tiles
+(the Liberty style) with a Mapterhorn hillshade, and draws the marked hiking
+routes from a committed OSM demo extract. `maplibre-gl` is imported lazily in
+`onSettled`, so the first chat render does not pay for the map bundle.
+
+`apps/web/public/data/trails-demo.geojson` is a small `route=hiking` extract
+around the Polish Tatras; its README records the source and ODbL license. The
+production layer will replace it with a regional PMTiles archive built from the
+same Geofabrik extract that feeds the router, so the drawn and routed geometries
+stay identical. Routing is not wired up yet.
 
 ### Adding another JS worker
 
