@@ -1,3 +1,5 @@
+import { Badge } from "@app/ui/badge";
+import { Card, CardDescription, CardHeader, CardTitle } from "@app/ui/card";
 import { render } from "@solidjs/web";
 import type { Map as MapLibreMap, MapLayerMouseEvent, Popup as MapLibrePopup } from "maplibre-gl";
 import { Show } from "solid-js";
@@ -96,15 +98,21 @@ export const addTrailLayers = (map: MapLibreMap, data: TrailCollection, attribut
 
 /** Popup contents, rendered into MapLibre's DOM rather than the app tree. */
 const TrailPopup = (props: { name: string; network: string | null; marking: string | null }) => (
-  <div class="flex flex-col gap-0.5 text-slate-900">
-    <strong>{props.name}</strong>
-    <Show when={props.network}>
-      {(network) => <span class="text-xs text-slate-600">{network()}</span>}
-    </Show>
+  <Card size="sm" class="w-56 gap-1 rounded-none bg-transparent py-0 ring-0">
+    <CardHeader class="gap-1 px-0">
+      <CardTitle class="pe-4 text-sm">{props.name}</CardTitle>
+      <Show when={props.network}>
+        {(network) => (
+          <Badge variant="secondary" class="w-fit">
+            {network()}
+          </Badge>
+        )}
+      </Show>
+    </CardHeader>
     <Show when={props.marking}>
-      {(marking) => <span class="text-xs text-slate-600">{marking()}</span>}
+      {(marking) => <CardDescription class="text-xs">{marking()}</CardDescription>}
     </Show>
-  </div>
+  </Card>
 );
 
 /**

@@ -84,10 +84,12 @@ overrides in the app stylesheet instead.
 ## Known upstream warning
 
 `@ui-sdk/solid@0.1.0-beta.24` triggers Solid's `RUN_WITH_ANCESTOR_OWNER`
-development diagnostic for components such as `Button` and `Input`. It is fixed
-on UI SDK's `main` ([vercel-labs/ui#2011](https://github.com/vercel-labs/ui/issues/2011))
-and will go away when the next `@ui-sdk/solid` release is installed. Do not
-silence the diagnostic; update the package when the fix ships.
+development diagnostic for components such as `Button`, `Input`, and
+`Separator`. The fix is in `@ui-sdk/solid@0.1.0-beta.25`
+([vercel-labs/ui#2011](https://github.com/vercel-labs/ui/issues/2011)), which is
+still inside the workspace's `minimumReleaseAge` window; update both
+`@ui-sdk/core` and `@ui-sdk/solid` together once it is eligible. Do not silence
+the diagnostic.
 
 ## Checks
 

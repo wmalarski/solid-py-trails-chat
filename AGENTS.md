@@ -47,6 +47,27 @@ Keep `knip.jsonc` in sync with the workspace: new package scripts, entry
 points, or tooling that Knip cannot detect should be represented there rather
 than left as unexplained output.
 
+## UI
+
+Always implement UI with the shared design system in `packages/ui`. Import
+components from their explicit subpaths (`@app/ui/button`, `@app/ui/card`,
+`@app/ui/badge`, `@app/ui/alert`, `@app/ui/spinner`, and so on) and compose them
+with layout utilities. Do not hand-roll panels, buttons, inputs, badges, alerts,
+or overlays when a design system component already exists.
+
+When the design system is missing a component, add it from
+[Solid UI](https://www.solid-ui.com/docs/components/) rather than writing an
+ad-hoc version:
+
+```bash
+cd packages/ui
+pnpm dlx solidui-cli@latest add <component>
+```
+
+Then expose it as an explicit subpath in `packages/ui/package.json`, add a
+collocated story, and update `packages/ui/README.md` when the component needs
+new setup. See `packages/ui/README.md` for the full workflow.
+
 ## Solid 2.0
 
 This project uses Solid 2.0 (`solid-js` 2.x with `@solidjs/web`). Components run once;

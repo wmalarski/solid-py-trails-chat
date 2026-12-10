@@ -1,3 +1,4 @@
+import { Card } from "@app/ui/card";
 import { cn } from "@app/ui/cn";
 import { Errored, Loading } from "solid-js";
 import { useI18n } from "../integrations/i18n";
@@ -14,8 +15,8 @@ export const TrailMap = (props: { class?: string }) => {
 
   return (
     <div class={cn("flex h-full w-full flex-col gap-2", props.class)}>
-      <div
-        class="relative min-h-0 flex-1 overflow-hidden rounded-xl border border-border bg-muted"
+      <Card
+        class="relative min-h-0 flex-1 gap-0 overflow-hidden py-0"
         role="region"
         aria-label={t("map.title")}
       >
@@ -26,7 +27,7 @@ export const TrailMap = (props: { class?: string }) => {
         </Errored>
 
         <TrailMapHeader />
-      </div>
+      </Card>
 
       <TrailMapFooter />
     </div>

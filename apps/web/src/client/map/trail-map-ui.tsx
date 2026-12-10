@@ -1,4 +1,9 @@
+import { Alert, AlertDescription, AlertTitle } from "@app/ui/alert";
+import { Badge } from "@app/ui/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@app/ui/card";
 import { cn } from "@app/ui/cn";
+import { Separator } from "@app/ui/separator";
+import { Spinner } from "@app/ui/spinner";
 import { For, Show } from "solid-js";
 import { useI18n } from "../integrations/i18n";
 import { LEGEND_SWATCHES, type MapStatus, ROUTE_COLOURS, legendLabel } from "./trail-map-model";
@@ -9,10 +14,15 @@ export const TrailMapHeader = () => {
 
   return (
     <div class="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-3 p-3">
-      <div class="max-w-64 rounded-lg border border-border/60 bg-background/85 px-3 py-2 shadow-sm backdrop-blur">
-        <p class="text-sm font-medium">{t("map.title")}</p>
-        <p class="text-xs text-muted-foreground">{t("map.description")}</p>
-      </div>
+      <Card
+        size="sm"
+        class="w-64 max-w-full gap-1 bg-card/85 py-2 shadow-sm ring-border/60 backdrop-blur"
+      >
+        <CardHeader class="px-3">
+          <CardTitle class="text-sm">{t("map.title")}</CardTitle>
+          <CardDescription class="text-xs">{t("map.description")}</CardDescription>
+        </CardHeader>
+      </Card>
     </div>
   );
 };
@@ -24,12 +34,25 @@ export const TrailMapStatus = (props: { status: MapStatus }) => {
   return (
     <Show when={props.status !== "ready"}>
       <div
-        class="absolute inset-0 grid place-items-center bg-background/70 backdrop-blur-sm"
+        class="absolute inset-0 grid place-items-center bg-background/70 p-6 backdrop-blur-sm"
         aria-live="polite"
       >
-        <p class="text-sm text-muted-foreground">
-          {props.status === "error" ? t("map.error") : t("map.loading")}
-        </p>
+        <Show
+          when={props.status === "error"}
+          fallback={
+            <Card size="sm" class="flex-row items-center gap-2 py-3 shadow-sm">
+              <CardContent class="flex items-center gap-2 text-sm text-muted-foreground">
+                <Spinner class="size-4" />
+                <span>{t("map.loading")}</span>
+              </CardContent>
+            </Card>
+          }
+        >
+          <Alert variant="destructive" class="max-w-md shadow-sm">
+            <AlertTitle>{t("map.error.title")}</AlertTitle>
+            <AlertDescription>{t("map.error.fallback")}</AlertDescription>
+          </Alert>
+        </Show>
       </div>
     </Show>
   );
@@ -40,43 +63,57 @@ export const TrailMapLegend = (props: { routeCount: number }) => {
   const { t } = useI18n();
 
   return (
-    <div class="pointer-events-none absolute bottom-3 left-3 rounded-lg border border-border/60 bg-background/85 px-2 py-1.5 shadow-sm backdrop-blur sm:px-3 sm:py-2">
-      <p class="hidden text-[0.65rem] font-medium tracking-wider text-muted-foreground uppercase sm:block">
-        {t("map.legend.title")}
-      </p>
-      <div class="flex flex-wrap items-center gap-x-2 gap-y-1 sm:mt-1 sm:gap-x-3">
-        <For each={ROUTE_COLOURS}>
-          {(colour) => {
-            const label = () => legendLabel(t, colour);
+    <Card
+      size="sm"
+      class="pointer-events-none absolute bottom-3 left-3 gap-1 bg-card/85 py-1.5 shadow-sm ring-border/60 backdrop-blur sm:py-2"
+    >
+      <CardContent class="flex flex-col gap-1 px-2 sm:px-3">
+        <p class="hidden text-[0.65rem] font-medium tracking-wider text-muted-foreground uppercase sm:block">
+          {t("map.legend.title")}
+        </p>
+        <ul class="flex flex-wrap items-center gap-1 sm:gap-1.5">
+          <For each={ROUTE_COLOURS}>
+            {(colour) => {
+              const label = () => legendLabel(t, colour);
 
-            return (
-              <span class="flex items-center gap-1.5 text-xs" title={label()} aria-label={label()}>
-                <span class={cn("size-2.5 rounded-full", LEGEND_SWATCHES[colour])} />
-                <span class="hidden sm:inline">{label()}</span>
-              </span>
-            );
-          }}
-        </For>
-        <span
-          class="flex items-center gap-1.5 text-xs"
-          title={t("map.legend.unmarked")}
-          aria-label={t("map.legend.unmarked")}
-        >
-          <span class="size-2.5 rounded-full bg-[#c084fc]" />
-          <span class="hidden sm:inline">{t("map.legend.unmarked")}</span>
-        </span>
-      </div>
-      <p class="mt-1 hidden text-[0.65rem] text-muted-foreground sm:block">
-        {t("map.routes", { count: props.routeCount })}
-      </p>
-    </div>
+              return (
+                <Badge
+                  as="li"
+                  variant="outline"
+                  class="gap-1 bg-background/60 px-1.5 font-normal"
+                  title={label()}
+                  aria-label={label()}
+                >
+                  <span class={cn("size-2.5 rounded-full", LEGEND_SWATCHES[colour])} />
+                  <span class="hidden sm:inline">{label()}</span>
+                </Badge>
+              );
+            }}
+          </For>
+          <Badge
+            as="li"
+            variant="outline"
+            class="gap-1 bg-background/60 px-1.5 font-normal"
+            title={t("map.legend.unmarked")}
+            aria-label={t("map.legend.unmarked")}
+          >
+            <span class="size-2.5 rounded-full bg-[#c084fc]" />
+            <span class="hidden sm:inline">{t("map.legend.unmarked")}</span>
+          </Badge>
+        </ul>
+        <Separator />
+        <p class="text-[0.65rem] text-muted-foreground">
+          {t("map.routes", { count: props.routeCount })}
+        </p>
+      </CardContent>
+    </Card>
   );
 };
 
 /** Attribution caption for the data and tiles behind the map. */
 export const TrailMapFooter = () => (
-  <p class="shrink-0 px-1 text-xs leading-relaxed text-muted-foreground">
-    Data ©{" "}
+  <footer class="flex shrink-0 flex-wrap items-center gap-x-1 px-1 text-xs leading-relaxed text-muted-foreground">
+    <span>Data ©</span>
     <a
       class="underline underline-offset-2 hover:text-foreground"
       href="https://www.openstreetmap.org/copyright"
@@ -84,8 +121,8 @@ export const TrailMapFooter = () => (
       rel="noreferrer"
     >
       OpenStreetMap contributors
-    </a>{" "}
-    · Basemap{" "}
+    </a>
+    <span>· Basemap</span>
     <a
       class="underline underline-offset-2 hover:text-foreground"
       href="https://openfreemap.org"
@@ -93,17 +130,20 @@ export const TrailMapFooter = () => (
       rel="noreferrer"
     >
       OpenFreeMap
-    </a>{" "}
-    (©{" "}
-    <a
-      class="underline underline-offset-2 hover:text-foreground"
-      href="https://www.openmaptiles.org"
-      target="_blank"
-      rel="noreferrer"
-    >
-      OpenMapTiles
     </a>
-    ) · Terrain ©{" "}
+    <span>
+      (©{" "}
+      <a
+        class="underline underline-offset-2 hover:text-foreground"
+        href="https://www.openmaptiles.org"
+        target="_blank"
+        rel="noreferrer"
+      >
+        OpenMapTiles
+      </a>
+      )
+    </span>
+    <span>· Terrain ©</span>
     <a
       class="underline underline-offset-2 hover:text-foreground"
       href="https://mapterhorn.com/attribution"
@@ -112,5 +152,5 @@ export const TrailMapFooter = () => (
     >
       Mapterhorn
     </a>
-  </p>
+  </footer>
 );

@@ -19,13 +19,44 @@
   }
 }
 
-/* The popup close button inherits the app's light-on-dark text, so it would be
-   invisible on MapLibre's white popup. */
+/* MapLibre's popup is its own surface outside the component tree, so map it
+   onto the same theme tokens as the design system cards and popovers. */
+.maplibregl-popup-content {
+  color: var(--popover-foreground);
+  background: var(--popover);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.maplibregl-popup-anchor-top .maplibregl-popup-tip,
+.maplibregl-popup-anchor-top-left .maplibregl-popup-tip,
+.maplibregl-popup-anchor-top-right .maplibregl-popup-tip {
+  border-bottom-color: var(--popover);
+}
+
+.maplibregl-popup-anchor-bottom .maplibregl-popup-tip,
+.maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip,
+.maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip {
+  border-top-color: var(--popover);
+}
+
+.maplibregl-popup-anchor-left .maplibregl-popup-tip {
+  border-right-color: var(--popover);
+}
+
+.maplibregl-popup-anchor-right .maplibregl-popup-tip {
+  border-left-color: var(--popover);
+}
+
 .maplibregl-popup-close-button {
   width: 1.5rem;
   height: 1.5rem;
   padding: 0;
-  color: #334155;
+  color: var(--popover-foreground);
   font-size: 1.1rem;
   line-height: 1;
+}
+
+.maplibregl-popup-close-button:hover {
+  background-color: var(--muted);
 }
