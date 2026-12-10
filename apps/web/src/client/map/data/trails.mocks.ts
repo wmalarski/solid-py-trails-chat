@@ -1,6 +1,7 @@
 import { delay, http, HttpResponse, passthrough, type AnyHandler } from "msw";
 
-import trailsGeoJson from "../../../public/data/trails-demo.geojson?raw";
+import trailsGeoJson from "../../../../public/data/trails-demo.geojson?raw";
+import { TRAILS_URL } from "./trails";
 
 /**
  * MSW handlers for the demo trail collection that `TrailMap` fetches.
@@ -10,7 +11,7 @@ import trailsGeoJson from "../../../public/data/trails-demo.geojson?raw";
  * copy under `apps/storybook/public`. Override the handler to preview the
  * loading, error, and empty states that the component handles internally.
  */
-const TRAILS_ENDPOINT = "*/data/trails-demo.geojson";
+const TRAILS_ENDPOINT = `*${TRAILS_URL}`;
 
 const geojsonResponse = (body: string) =>
   new HttpResponse(body, {

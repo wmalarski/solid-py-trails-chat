@@ -5,7 +5,7 @@ import {
   trailErrorHandler,
   trailHandlers,
   trailLoadingHandler,
-} from "./trail-map.mocks";
+} from "./data/trails.mocks";
 import { TrailMap } from "./trail-map";
 
 /**

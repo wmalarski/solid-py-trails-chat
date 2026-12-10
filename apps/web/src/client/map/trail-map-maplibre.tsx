@@ -2,10 +2,10 @@ import { render } from "@solidjs/web";
 import type { Map as MapLibreMap, MapLayerMouseEvent, Popup as MapLibrePopup } from "maplibre-gl";
 import { Show } from "solid-js";
 import type { useI18n } from "../integrations/i18n";
+import type { TrailCollection } from "./data/trails";
 import {
   ROUTE_COLOUR_EXPRESSION,
   TERRAIN_URL,
-  type TrailCollection,
   isRouteColour,
   legendLabel,
   networkLabel,

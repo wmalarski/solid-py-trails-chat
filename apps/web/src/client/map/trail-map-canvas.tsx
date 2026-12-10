@@ -1,38 +1,15 @@
 import type { Map as MapLibreMap } from "maplibre-gl";
 import mapLibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
-import { Show, createEffect, createMemo, createSignal, lazyModule, onCleanup } from "solid-js";
+import { Show, createEffect, createMemo, createSignal, lazyModule } from "solid-js";
 import { useI18n } from "../integrations/i18n";
+import { loadTrails, trailBounds } from "./data/trails";
 import { addTerrainLayer, addTrailLayers, bindTrailInteractions } from "./trail-map-maplibre";
-import {
-  INITIAL_CENTER,
-  type MapStatus,
-  STYLE_URL,
-  TRAILS_URL,
-  type TrailCollection,
-  trailBounds,
-} from "./trail-map-model";
+import { INITIAL_CENTER, type MapStatus, STYLE_URL } from "./trail-map-model";
 import { TrailMapLegend, TrailMapStatus } from "./trail-map-ui";
 
 /** MapLibre is a stable vendor dependency, so keep it in its own cached chunk. */
 const loadMapLibre = lazyModule(() => import("maplibre-gl"));
-const TRAILS_TIMEOUT_MS = 15_000;
 const MAP_LOAD_TIMEOUT_MS = 15_000;
-
-/** Loads the demo collection, aborting on unmount or when the request stalls. */
-const loadTrails = async (): Promise<TrailCollection> => {
-  const controller = new AbortController();
-  onCleanup(() => controller.abort());
-
-  const response = await fetch(TRAILS_URL, {
-    signal: AbortSignal.any([controller.signal, AbortSignal.timeout(TRAILS_TIMEOUT_MS)]),
-  });
-
-  if (!response.ok) {
-    throw new Error(`Trail data request failed (${response.status}).`);
-  }
-
-  return response.json() as Promise<TrailCollection>;
-};
 
 /**
  * The map pane. It owns the two independent async resources and creates the
