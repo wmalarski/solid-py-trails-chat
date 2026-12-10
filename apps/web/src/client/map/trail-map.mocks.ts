@@ -35,7 +35,7 @@ export const trailErrorHandler = (status = 500) =>
 
 /**
  * Holds the response open so the loading overlay stays visible. `TrailMap`'s
- * 15-second watchdog eventually switches it to the error state.
+ * 15-second request timeout eventually switches it to the error state.
  */
 export const trailLoadingHandler = () =>
   http.get(TRAILS_ENDPOINT, async () => {
