@@ -1,7 +1,7 @@
-import { I18nContextProvider, useI18n } from "./integrations/i18n";
-import { HonoClientContextProvider } from "./integrations/hono-client/hono-client-context";
-import { ChatView } from "./chat/chat-view";
-import "./styles.css";
+import { I18nContextProvider, useI18n } from "./client/integrations/i18n";
+import { HonoClientContextProvider } from "./client/integrations/hono-client/hono-client-context";
+import { ChatView } from "./client/chat/chat-view";
+import "./client/styles.css";
 
 function AppShell() {
   const { t } = useI18n();

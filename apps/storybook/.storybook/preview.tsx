@@ -6,7 +6,7 @@ import { withI18n } from "../../web/src/client/integrations/storybook/i18n-decor
 import "./preview.css";
 
 /**
- * Mirrors `apps/web/src/client/document.tsx`: the theme tokens switch on the
+ * Mirrors `apps/web/src/Document.tsx`: the theme tokens switch on the
  * `dark` class, and the toolbar picks which one to preview.
  */
 const withTheme = createDecorator((Story, context) => {

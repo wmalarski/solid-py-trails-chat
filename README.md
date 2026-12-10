@@ -9,7 +9,9 @@ service reached through a service binding. The JavaScript toolchain runs on
 ```
 .
 ├─ apps/web/                  # the only public origin
-│  ├─ src/client/             # Solid 2 SPA (views + collocated stories)
+│  ├─ src/App.tsx             # Solid 2 root component (start mode)
+│  ├─ src/Document.tsx        # HTML document shell (start mode)
+│  ├─ src/client/             # views, styles, integrations, collocated stories
 │  ├─ src/worker/             # Hono gateway: auth, rate limit, /api/chat
 │  │  └─ chat.mocks.ts        # MSW handlers for tests, Storybook, and e2e
 │  ├─ e2e/                    # Playwright specs + MSW-backed fixtures
@@ -40,6 +42,19 @@ service through the `CHAT` binding. The Python Worker has no route and no
 The gateway ⇄ Python seam is plain HTTP with JSON and SSE, not RPC. That keeps
 the boundary language-agnostic: a future Rust, JS, or Python service can replace
 either side without changing the contract.
+
+### Start mode
+
+The app uses the Solid Vite plugin's start mode (`solid({ start: true })`):
+there is no `index.html` and no `render()` call. The plugin finds the
+conventional `src/App.tsx` (root component) and `src/Document.tsx` (HTML
+shell), then generates the document and the client entry around them. Views,
+styles, integrations, and their stories live under `src/client/`.
+
+`ssr` stays off, so the build is a static `dist/client` shell mounted by the
+generated client entry — the Worker keeps serving it as assets. Setting
+`ssr: true` switches the same `App` and `Document` to streaming SSR, which
+would mean serving Solid's handler from the Worker instead.
 
 ### Adding another JS worker
 
@@ -364,7 +379,7 @@ TypeScript configs. See `packages/ui/README.md` for details.
 ## Internationalization
 
 Copy lives in `apps/web/src/client/integrations/i18n/index.tsx`. The
-`I18nContextProvider` wraps the app in `app.tsx`, and components read
+`I18nContextProvider` wraps the app in `App.tsx`, and components read
 translations through `useI18n()`:
 
 ```tsx

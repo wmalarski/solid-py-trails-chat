@@ -7,6 +7,9 @@ import type { ParentProps } from "solid-js";
  * Start mode generates `index.html` and the client entry, so this file replaces
  * the hand-written shell that used to live in `apps/web/index.html`. Keep
  * `{props.children}` in the body: the generated entry renders `<App />` there.
+ * Start mode picks this file up from `src/Document.tsx` with no extra config;
+ * adding `ssr: true` in `vite.config.ts` switches it to streaming SSR without
+ * changing this file.
  */
 export default function Document(props: ParentProps) {
   return (
