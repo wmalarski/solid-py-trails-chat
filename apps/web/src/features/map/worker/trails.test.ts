@@ -69,6 +69,7 @@ describe("GET /api/trails", () => {
     );
 
     expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("public, max-age=86400");
     await expect(response.json()).resolves.toMatchObject({
       type: "FeatureCollection",
       features: [{ id: "w42", properties: { name: "Standalone path" } }],

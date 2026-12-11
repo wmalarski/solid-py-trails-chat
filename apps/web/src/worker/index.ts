@@ -1,6 +1,12 @@
 import { defineHandler } from "hono/handler";
 import { Hono } from "hono";
 import { createHealthResponse } from "./health";
+import {
+  requestIdMiddleware,
+  requestLogger,
+  requestTimeout,
+  secureHeadersMiddleware,
+} from "./middleware";
 import chat from "~/features/chat/worker";
 import trails from "~/features/map/worker";
 
@@ -12,6 +18,10 @@ import trails from "~/features/map/worker";
  * the slice. Cross-cutting endpoints such as the liveness probe stay here.
  */
 const app = new Hono<{ Bindings: Env }>()
+  .use("*", requestIdMiddleware)
+  .use("*", requestLogger)
+  .use("*", secureHeadersMiddleware)
+  .use("*", requestTimeout)
   .get(
     "/api/health",
     defineHandler(() => createHealthResponse()),

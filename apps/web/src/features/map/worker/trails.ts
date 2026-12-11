@@ -1,15 +1,10 @@
 import { parseTrailBboxQuery, type TrailBbox } from "./contract";
-import { createEdgeCache, type EdgeCacheWaitUntil } from "~/integrations/cloudflare/edge-cache";
 
 const TRAIL_CACHE_ORIGIN = "https://trails-cache.internal";
 const TRAIL_CACHE_VERSION = "v1";
 
-export const EDGE_CACHE_TTL_SECONDS = 24 * 60 * 60;
-
-const trailEdgeCache = createEdgeCache({
-  origin: TRAIL_CACHE_ORIGIN,
-  version: TRAIL_CACHE_VERSION,
-});
+const TRAIL_CACHE_TTL_SECONDS = 24 * 60 * 60;
+export const TRAIL_CACHE_CONTROL = `public, max-age=${TRAIL_CACHE_TTL_SECONDS}`;
 
 /**
  * Parses the `bbox=west,south,east,north` query value.
@@ -20,23 +15,19 @@ const trailEdgeCache = createEdgeCache({
 export const parseTrailBbox = (value: string | undefined): TrailBbox | null =>
   parseTrailBboxQuery(value);
 
-/** Stable edge-cache key for a validated bbox. */
+/**
+ * Stable edge-cache key for a validated bbox.
+ *
+ * Rounding every coordinate keeps visually identical viewports on one entry,
+ * and the internal origin keeps the key independent of the request host.
+ */
 export const trailCacheKey = (bbox: TrailBbox) => {
-  const value = [bbox.west, bbox.south, bbox.east, bbox.north]
-    .map((coordinate) => coordinate.toFixed(5))
-    .join(",");
+  const search = new URLSearchParams({
+    bbox: [bbox.west, bbox.south, bbox.east, bbox.north]
+      .map((coordinate) => coordinate.toFixed(5))
+      .join(","),
+    v: TRAIL_CACHE_VERSION,
+  });
 
-  return trailEdgeCache.key("/api/trails", { bbox: value });
-};
-
-/** Returns a cached bbox response when the edge cache is available. */
-export const matchTrailCache = (bbox: TrailBbox) => trailEdgeCache.match(trailCacheKey(bbox));
-
-/** Stores a bbox response at the edge, using `waitUntil` when the runtime has it. */
-export const putTrailCache = (
-  bbox: TrailBbox,
-  response: Response,
-  waitUntil?: EdgeCacheWaitUntil,
-) => {
-  trailEdgeCache.put(trailCacheKey(bbox), response, waitUntil);
+  return `${TRAIL_CACHE_ORIGIN}/api/trails?${search.toString()}`;
 };

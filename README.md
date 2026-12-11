@@ -17,7 +17,7 @@ service reached through a service binding. The JavaScript toolchain runs on
 │  │  │  └─ worker/           # /api/chat router, handlers, MSW mocks
 │  │  └─ map/
 │  │     ├─ client/           # viewport loader + demo fixture for mocks
-│  │     └─ worker/           # /api/trails router, handlers, edge cache
+│  │     └─ worker/           # /api/trails router, handlers, Hono cache
 │  ├─ src/integrations/       # shared integrations: Hono RPC, Overpass, i18n
 │  ├─ src/worker/             # gateway entry: mounts the feature routers
 │  ├─ e2e/                    # Playwright specs + MSW-backed fixtures
@@ -49,7 +49,8 @@ they keep the Worker `Env` type outside the router file. Each slice keeps its
 client-facing contract next to the router (`worker/contract.ts`), while
 `packages/contracts` only holds the wire schema shared with the Python service.
 Cross-cutting code stays in `src/integrations` (Hono RPC client, i18n, Overpass
-client, edge cache); map-level trail types live in the map slice.
+client), and cross-cutting Worker middleware lives beside the entry in
+`src/worker/middleware.ts`; map-level trail types live in the map slice.
 
 ### Why one entry Worker
 
@@ -93,11 +94,11 @@ request.
 The gateway exposes `GET /api/trails?bbox=west,south,east,north`. It validates
 and caps the box, queries the public Overpass API for `route=hiking` relations
 and ways, converts the result to the map's GeoJSON shape, and stores the
-response in the Worker's edge cache for 24 hours. Requests therefore stay
-same-origin for the browser; Overpass is never called directly. Set the
-`OVERPASS_URL` variable in `apps/web/wrangler.jsonc` to a self-hosted or
-commercial Overpass-compatible interpreter for production; public instances
-rate-limit and may ban shared IPs.
+response through Hono's cache middleware in the Worker's edge cache for 24
+hours. Requests therefore stay same-origin for the browser; Overpass is never
+called directly. Set the `OVERPASS_URL` variable in `apps/web/wrangler.jsonc` to
+a self-hosted or commercial Overpass-compatible interpreter for production;
+public instances rate-limit and may ban shared IPs.
 
 `apps/web/src/features/map/client/data/trails-demo.geojson` is now only a fixture for the
 Storybook and Playwright mocks. It is a small `route=hiking` extract around the
