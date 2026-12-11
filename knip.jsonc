@@ -2,9 +2,10 @@
   "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
   // Python Workers are launched through the system `uv` binary.
   "ignoreBinaries": ["uv"],
-  // Root-level convenience dependency for the `pnpm exec wrangler ...` commands
-  // documented in the README; the deploy script resolves apps/web's copy.
-  "ignoreDependencies": ["wrangler"],
+  // Root-level convenience dependencies for commands documented in the README
+  // and AGENTS.md: `pnpm exec wrangler ...` and `pnpm hono ...`. They are
+  // invoked as CLIs, never imported.
+  "ignoreDependencies": ["wrangler", "@hono/cli"],
   "workspaces": {
     "apps/web": {
       // Ships the agent skills and diagnostics helpers documented in AGENTS.md,

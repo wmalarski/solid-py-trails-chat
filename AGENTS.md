@@ -50,6 +50,29 @@ Keep `knip.jsonc` in sync with the workspace: new package scripts, entry
 points, or tooling that Knip cannot detect should be represented there rather
 than left as unexplained output.
 
+<!-- hono-cli:start -->
+
+## Hono CLI
+
+Check the gateway Worker without starting a dev server. Run the CLI from the
+repo root; the `hono` script forwards to `apps/web`, where the Worker and its
+bindings live.
+
+- `pnpm hono routes src/worker/index.ts` — list the mounted routes.
+- `pnpm hono request /api/health` — send one request through `app.request()`.
+  The Vite runtime provides `c.env`, so vars such as `OVERPASS_URL` and the
+  `CHAT` service binding are available.
+- `pnpm hono batch -` — send a JSONL flow of requests and expectations on
+  stdin, and rerun it until `failed: 0`.
+- `pnpm hono snapshot src/worker/index.ts` — capture current GET behavior as
+  batch lines before a refactor, then rerun them with `pnpm hono batch -`.
+
+Commands print JSON: `{ "ok": true, "data": ... }` on success and
+`{ "ok": false, "error": { ... } }` on failure. Add `--runtime workerd` to run
+in the real Workers runtime. Run `pnpm hono --help` for the full command list,
+and fetch `https://hono.dev/llms.txt` with `Accept: text/markdown` for docs.
+<!-- hono-cli:end -->
+
 ## Imports
 
 Inside `apps/web`, import across folders with the `~/*` alias
