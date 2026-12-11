@@ -1,5 +1,5 @@
 import { hc } from "hono/client";
-import type { AppType } from "../../worker";
+import type { AppType } from "~/worker";
 
 /** `base` defaults to the current origin; tests pass an absolute URL. */
 export const createHonoClient = (base = "/") => {

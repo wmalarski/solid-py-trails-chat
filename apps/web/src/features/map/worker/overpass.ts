@@ -3,7 +3,7 @@ import {
   fetchOverpass,
   type OverpassPoint,
   type OverpassResponse,
-} from "../../../integrations/overpass/client";
+} from "~/integrations/overpass/client";
 
 const isFiniteCoordinate = (value: number, limit: number) =>
   Number.isFinite(value) && Math.abs(value) <= limit;

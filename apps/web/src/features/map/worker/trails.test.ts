@@ -1,8 +1,8 @@
 import { HttpResponse } from "msw";
 import { http } from "msw/http";
 import { describe, expect, it } from "vite-plus/test";
-import { server } from "../../../test/server";
-import app from "../../../worker";
+import { server } from "~/test/server";
+import app from "~/worker";
 import { parseTrailBbox, trailCacheKey } from "./trails";
 
 describe("parseTrailBbox", () => {

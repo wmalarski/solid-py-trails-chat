@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import app from "../../../worker";
+import app from "~/worker";
 
 describe("POST /api/chat", () => {
   const chatRequest = { messages: [{ role: "user" as const, content: "Hello" }] };

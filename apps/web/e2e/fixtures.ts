@@ -7,7 +7,7 @@ import {
 import { Buffer } from "node:buffer";
 import { readFileSync } from "node:fs";
 import { getResponse, http, HttpResponse, type RequestHandler } from "msw";
-import { chatHandlers } from "../src/features/chat/worker/chat.mocks";
+import { chatHandlers } from "~/features/chat/worker/chat.mocks";
 import {
   defaultPerformanceBudget,
   installWebVitals,

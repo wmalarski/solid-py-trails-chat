@@ -1,5 +1,5 @@
 import { createJSXDecorator } from "storybook-solidjs-vite";
-import { I18nContextProvider } from "../i18n";
+import { I18nContextProvider } from "~/integrations/i18n";
 
 /**
  * Provides `I18nContext` to stories, so components that call `useI18n()` render

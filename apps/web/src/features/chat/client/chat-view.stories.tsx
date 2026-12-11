@@ -1,4 +1,4 @@
-import { chatErrorHandler, chatHandler } from "../worker/chat.mocks";
+import { chatErrorHandler, chatHandler } from "~/features/chat/worker/chat.mocks";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 
 import { ChatView } from "./chat-view";

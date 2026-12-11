@@ -1,4 +1,4 @@
-import type { ChatMessage, ChatRequest } from "../worker/contract";
+import type { ChatMessage, ChatRequest } from "~/features/chat/worker/contract";
 import { Alert, AlertDescription, AlertTitle } from "@app/ui/alert";
 import { Badge } from "@app/ui/badge";
 import { Button } from "@app/ui/button";
@@ -15,8 +15,8 @@ import { Input } from "@app/ui/input";
 import { Label } from "@app/ui/label";
 import { Spinner } from "@app/ui/spinner";
 import { For, Show, createProjection, createSignal, onCleanup } from "solid-js";
-import { useI18n } from "../../../integrations/i18n";
-import { useHonoClientContext } from "../../../integrations/hono-client/hono-client-context";
+import { useI18n } from "~/integrations/i18n";
+import { useHonoClientContext } from "~/integrations/hono-client/hono-client-context";
 import { streamChatEvents } from "./chat-client";
 
 /** A transcript row. The `id` keeps `<For>` rows stable while a reply streams. */

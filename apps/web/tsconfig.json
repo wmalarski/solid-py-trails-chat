@@ -17,6 +17,7 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
     "paths": {
+      "~/*": ["./src/*"],
       "@ui/*": ["../../packages/ui/src/*"]
     }
   },

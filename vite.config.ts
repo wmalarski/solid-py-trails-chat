@@ -1,7 +1,15 @@
+import { fileURLToPath } from "node:url";
 import solidV2 from "eslint-plugin-solid/configs/v2";
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
+  // Tests import app modules from the repository root, so the `~/*` alias from
+  // `apps/web/tsconfig.json` needs a matching Vite resolver here.
+  resolve: {
+    alias: {
+      "~": fileURLToPath(new URL("./apps/web/src", import.meta.url)),
+    },
+  },
   staged: {
     // List the formats Oxfmt owns instead of `*`: an unsupported staged file
     // (lockfiles, SQL, images) would make `vp check` fail the commit. Python

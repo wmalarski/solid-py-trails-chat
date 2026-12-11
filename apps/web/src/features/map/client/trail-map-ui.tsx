@@ -5,7 +5,7 @@ import { cn } from "@app/ui/cn";
 import { Separator } from "@app/ui/separator";
 import { Spinner } from "@app/ui/spinner";
 import { For, Show } from "solid-js";
-import { useI18n } from "../../../integrations/i18n";
+import { useI18n } from "~/integrations/i18n";
 import {
   LEGEND_SWATCHES,
   type MapStatus,

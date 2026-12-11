@@ -1,11 +1,11 @@
-import type { ChatRequest } from "../src/features/chat/worker/contract";
+import type { ChatRequest } from "~/features/chat/worker/contract";
 import { http } from "msw/http";
 import {
   CHAT_ENDPOINT,
   chatErrorHandler,
   chatEventStream,
   defaultChatEvents,
-} from "../src/features/chat/worker/chat.mocks";
+} from "~/features/chat/worker/chat.mocks";
 import { expect, test } from "./fixtures";
 
 // Every test is held to the Web Vitals budget from `./performance.ts`; the

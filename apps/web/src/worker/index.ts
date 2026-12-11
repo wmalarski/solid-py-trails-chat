@@ -1,8 +1,8 @@
 import { defineHandler } from "hono/handler";
 import { Hono } from "hono";
 import { createHealthResponse } from "./health";
-import chat from "../features/chat/worker";
-import trails from "../features/map/worker";
+import chat from "~/features/chat/worker";
+import trails from "~/features/map/worker";
 
 /**
  * The gateway Worker.

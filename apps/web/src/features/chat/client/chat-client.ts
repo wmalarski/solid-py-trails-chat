@@ -1,5 +1,9 @@
-import { parseChatEventJson, type ChatEvent, type ChatRequest } from "../worker/contract";
-import type { HonoClient } from "../../../integrations/hono-client/create-client";
+import {
+  parseChatEventJson,
+  type ChatEvent,
+  type ChatRequest,
+} from "~/features/chat/worker/contract";
+import type { HonoClient } from "~/integrations/hono-client/create-client";
 
 /**
  * POSTs a chat request and yields every server-sent event as it arrives.

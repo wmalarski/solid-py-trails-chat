@@ -1,5 +1,5 @@
-import { parseTrailCollection } from "../../worker/contract";
-import type { TrailCollection } from "../../trails";
+import { parseTrailCollection } from "~/features/map/worker/contract";
+import type { TrailCollection } from "~/features/map/trails";
 
 /**
  * IndexedDB cache for viewport tiles. Trail data changes slowly, so a week of

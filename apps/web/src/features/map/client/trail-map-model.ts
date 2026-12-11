@@ -1,5 +1,5 @@
 import type { ExpressionSpecification } from "maplibre-gl";
-import type { useI18n } from "../../../integrations/i18n";
+import type { useI18n } from "~/integrations/i18n";
 
 export const STYLE_URL = "https://tiles.openfreemap.org/styles/liberty";
 export const TERRAIN_URL = "https://tiles.mapterhorn.com/tilejson.json";

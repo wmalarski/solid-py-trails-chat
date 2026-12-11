@@ -50,6 +50,15 @@ Keep `knip.jsonc` in sync with the workspace: new package scripts, entry
 points, or tooling that Knip cannot detect should be represented there rather
 than left as unexplained output.
 
+## Imports
+
+Inside `apps/web`, import across folders with the `~/*` alias
+(`~/integrations/hono-client/...`, `~/features/map/trails`) instead of climbing
+out with `../../`. Keep `./` for files in the same directory. The alias is
+defined in `apps/web/tsconfig.json` and `apps/web/vite.config.ts`, with matching
+resolvers in the root `vite.config.ts` (for `vp test`) and
+`apps/storybook/vite.config.ts`.
+
 ## Client → Worker requests
 
 The browser must not call gateway routes with raw `fetch`. Use the shared,

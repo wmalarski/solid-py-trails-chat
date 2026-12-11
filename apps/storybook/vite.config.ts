@@ -11,6 +11,9 @@ export default defineConfig({
   plugins: [solid({ extensions: [".jsx", ".tsx"] }), tailwindcss()],
   resolve: {
     alias: {
+      // Web stories live beside their components and use the `~/*` alias from
+      // `apps/web`; Storybook resolves it against that workspace's `src`.
+      "~": fromRoot("../web/src"),
       // `@app/ui/*` resolves through the package exports; `@ui/*` is the
       // intra-package alias the Solid UI CLI writes into component sources.
       "@ui": fromRoot("../../packages/ui/src"),
