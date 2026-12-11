@@ -2,6 +2,7 @@ import { defineHandler } from "hono/handler";
 import { Hono } from "hono";
 import { createHealthResponse } from "./health";
 import {
+  apiRateLimiter,
   requestIdMiddleware,
   requestLogger,
   requestTimeout,
@@ -22,6 +23,7 @@ const app = new Hono<{ Bindings: Env }>()
   .use("*", requestLogger)
   .use("*", secureHeadersMiddleware)
   .use("*", requestTimeout)
+  .use("/api/*", apiRateLimiter)
   .get(
     "/api/health",
     defineHandler(() => createHealthResponse()),

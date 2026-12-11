@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
+import { createTestEnv } from "~/test/env";
 import app from "~/worker";
 
 describe("POST /api/chat", () => {
@@ -14,14 +15,14 @@ describe("POST /api/chat", () => {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ messages: [] }),
       },
-      {
+      createTestEnv({
         CHAT: {
           fetch: () => {
             called = true;
             return Promise.resolve(new Response("unexpected"));
           },
         },
-      } as unknown as Env,
+      }),
     );
 
     expect(response.status).toBe(400);
@@ -39,14 +40,14 @@ describe("POST /api/chat", () => {
         headers: { "content-type": "application/json" },
         body: "{",
       },
-      {
+      createTestEnv({
         CHAT: {
           fetch: () => {
             called = true;
             return Promise.resolve(new Response("unexpected"));
           },
         },
-      } as unknown as Env,
+      }),
     );
 
     expect(response.status).toBe(400);
@@ -64,14 +65,14 @@ describe("POST /api/chat", () => {
         headers: { "content-type": "application/json" },
         body: JSON.stringify(chatRequest),
       },
-      {
+      createTestEnv({
         CHAT: {
           fetch: (_input: RequestInfo | URL, init?: RequestInit) => {
             forwarded = init;
             return Promise.resolve(new Response("ok"));
           },
         },
-      } as unknown as Env,
+      }),
     );
 
     expect(response.status).toBe(200);

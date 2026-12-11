@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vite-plus/test";
+import { createTestEnv } from "~/test/env";
 import app from "./index";
 
 describe("GET /api/health", () => {
   it("returns the contract-shaped liveness payload", async () => {
-    const response = await app.request("/api/health");
+    const response = await app.request("/api/health", {}, createTestEnv());
 
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({ ok: true });
@@ -12,7 +13,7 @@ describe("GET /api/health", () => {
 
 describe("gateway middleware", () => {
   it("adds a request id and the standard security headers", async () => {
-    const response = await app.request("/api/health");
+    const response = await app.request("/api/health", {}, createTestEnv());
 
     expect(response.headers.get("x-request-id")).toMatch(/^[\w-]+$/);
     expect(response.headers.get("x-content-type-options")).toBe("nosniff");
@@ -20,10 +21,43 @@ describe("gateway middleware", () => {
   });
 
   it("reuses a valid incoming request id", async () => {
-    const response = await app.request("/api/health", {
-      headers: { "x-request-id": "client-request-id" },
-    });
+    const response = await app.request(
+      "/api/health",
+      {
+        headers: { "x-request-id": "client-request-id" },
+      },
+      createTestEnv(),
+    );
 
     expect(response.headers.get("x-request-id")).toBe("client-request-id");
+  });
+
+  it("returns a JSON 429 when the rate limit binding rejects the request", async () => {
+    const response = await app.request(
+      "/api/trails?bbox=nope",
+      {},
+      createTestEnv({
+        API_RATE_LIMITER: {
+          limit: () => ({ success: false }),
+        },
+      }),
+    );
+
+    expect(response.status).toBe(429);
+    await expect(response.json()).resolves.toEqual({ error: "rate_limited" });
+  });
+
+  it("does not rate limit the health probe", async () => {
+    const response = await app.request(
+      "/api/health",
+      {},
+      createTestEnv({
+        API_RATE_LIMITER: {
+          limit: () => ({ success: false }),
+        },
+      }),
+    );
+
+    expect(response.status).toBe(200);
   });
 });

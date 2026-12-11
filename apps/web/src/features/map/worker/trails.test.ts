@@ -2,6 +2,7 @@ import { HttpResponse } from "msw";
 import { http } from "msw/http";
 import { describe, expect, it } from "vite-plus/test";
 import { server } from "~/test/server";
+import { createTestEnv } from "~/test/env";
 import app from "~/worker";
 import { parseTrailBbox, trailCacheKey } from "./trails";
 
@@ -39,7 +40,7 @@ describe("GET /api/trails", () => {
     http.post("https://overpass-api.de/api/interpreter", () => HttpResponse.json(payload));
 
   it("rejects an invalid bbox before calling Overpass", async () => {
-    const response = await app.request("/api/trails?bbox=nope");
+    const response = await app.request("/api/trails?bbox=nope", {}, createTestEnv());
 
     expect(response.status).toBe(400);
     await expect(response.json()).resolves.toEqual({ error: "invalid_bbox" });
@@ -65,7 +66,9 @@ describe("GET /api/trails", () => {
     const response = await app.request(
       "/api/trails?bbox=19.85,49.25,19.92,49.28",
       {},
-      { OVERPASS_URL: "https://overpass-api.de/api/interpreter" },
+      createTestEnv({
+        OVERPASS_URL: "https://overpass-api.de/api/interpreter",
+      }),
     );
 
     expect(response.status).toBe(200);
@@ -82,7 +85,9 @@ describe("GET /api/trails", () => {
     const response = await app.request(
       "/api/trails?bbox=19.85,49.25,19.92,49.28",
       {},
-      { OVERPASS_URL: "https://overpass-api.de/api/interpreter" },
+      createTestEnv({
+        OVERPASS_URL: "https://overpass-api.de/api/interpreter",
+      }),
     );
 
     expect(response.status).toBe(502);

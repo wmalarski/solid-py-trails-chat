@@ -1,3 +1,4 @@
+import { rateLimiter } from "hono-rate-limiter";
 import { HTTPException } from "hono/http-exception";
 import { logger } from "hono/logger";
 import { requestId } from "hono/request-id";
@@ -21,6 +22,23 @@ export const requestIdMiddleware = requestId();
 
 /** Adds the standard browser security headers to every response. */
 export const secureHeadersMiddleware = secureHeaders();
+
+/**
+ * Applies Cloudflare's native Rate Limiting API to API requests.
+ *
+ * The quota and window live in `wrangler.jsonc` (`ratelimits`) rather than in
+ * code, so each edge location enforces the same budget without a shared store.
+ * Health checks are excluded so API traffic cannot fail liveness probes.
+ */
+export const apiRateLimiter = rateLimiter<{ Bindings: Env }>({
+  binding: (context) => context.env.API_RATE_LIMITER,
+  keyGenerator: (context) =>
+    context.req.header("cf-connecting-ip") ??
+    context.req.header("x-forwarded-for")?.split(",")[0]?.trim() ??
+    "unknown",
+  message: { error: "rate_limited" },
+  skip: (context) => context.req.path === "/api/health",
+});
 
 const timeoutException = () =>
   new HTTPException(504, {
