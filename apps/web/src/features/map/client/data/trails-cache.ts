@@ -1,5 +1,5 @@
 import { parseTrailCollection } from "@app/contracts";
-import type { TrailCollection } from "../../../shared/trails";
+import type { TrailCollection } from "../../../../shared/trails";
 
 /**
  * IndexedDB cache for viewport tiles. Trail data changes slowly, so a week of

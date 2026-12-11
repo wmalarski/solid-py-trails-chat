@@ -7,7 +7,7 @@ import {
 import { Buffer } from "node:buffer";
 import { readFileSync } from "node:fs";
 import { getResponse, http, HttpResponse, type RequestHandler } from "msw";
-import { chatHandlers } from "../src/worker/chat.mocks";
+import { chatHandlers } from "../src/features/chat/worker/chat.mocks";
 import {
   defaultPerformanceBudget,
   installWebVitals,
@@ -18,7 +18,7 @@ import {
 
 /** The same checked-in extract Storybook serves for its map stories. */
 const trailsFixture = readFileSync(
-  new URL("../src/client/map/data/trails-demo.geojson", import.meta.url),
+  new URL("../src/features/map/client/data/trails-demo.geojson", import.meta.url),
   "utf8",
 );
 

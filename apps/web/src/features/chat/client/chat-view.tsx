@@ -15,8 +15,8 @@ import { Input } from "@app/ui/input";
 import { Label } from "@app/ui/label";
 import { Spinner } from "@app/ui/spinner";
 import { For, Show, createProjection, createSignal, onCleanup } from "solid-js";
-import { useI18n } from "../integrations/i18n";
-import { useHonoClientContext } from "../integrations/hono-client/hono-client-context";
+import { useI18n } from "../../../integrations/i18n";
+import { useHonoClientContext } from "../../../integrations/hono-client/hono-client-context";
 import { streamChatEvents } from "./chat-client";
 
 /** A transcript row. The `id` keeps `<For>` rows stable while a reply streams. */

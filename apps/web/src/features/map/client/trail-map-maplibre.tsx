@@ -8,8 +8,8 @@ import type {
   Popup as MapLibrePopup,
 } from "maplibre-gl";
 import { Show } from "solid-js";
-import { EMPTY_TRAILS, type TrailCollection } from "../../shared/trails";
-import type { useI18n } from "../integrations/i18n";
+import { EMPTY_TRAILS, type TrailCollection } from "../../../shared/trails";
+import type { useI18n } from "../../../integrations/i18n";
 import {
   ROUTE_COLOUR_EXPRESSION,
   TERRAIN_URL,

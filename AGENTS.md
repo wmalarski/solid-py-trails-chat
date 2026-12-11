@@ -53,7 +53,7 @@ than left as unexplained output.
 ## Client → Worker requests
 
 The browser must not call gateway routes with raw `fetch`. Use the shared,
-typed Hono RPC client from `apps/web/src/client/integrations/hono-client`:
+typed Hono RPC client from `apps/web/src/integrations/hono-client`:
 
 ```ts
 const honoClient = useHonoClientContext();

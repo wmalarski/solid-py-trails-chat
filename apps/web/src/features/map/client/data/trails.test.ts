@@ -1,6 +1,6 @@
 import { parseTrailCollection } from "@app/contracts";
 import { describe, expect, it } from "vite-plus/test";
-import type { TrailCollection, TrailFeature } from "../../../shared/trails";
+import type { TrailCollection, TrailFeature } from "../../../../shared/trails";
 import { mergeTrailCollections, trailTilesForViewport } from "./trails";
 
 const feature = (id: string | number | undefined, name = "route"): TrailFeature => ({

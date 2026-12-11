@@ -1,6 +1,9 @@
 import { parseTrailBboxQuery } from "@app/contracts";
-import type { TrailBbox } from "../shared/trails";
-import { createEdgeCache, type EdgeCacheWaitUntil } from "../integrations/cloudflare/edge-cache";
+import type { TrailBbox } from "../../../shared/trails";
+import {
+  createEdgeCache,
+  type EdgeCacheWaitUntil,
+} from "../../../integrations/cloudflare/edge-cache";
 
 const TRAIL_CACHE_ORIGIN = "https://trails-cache.internal";
 const TRAIL_CACHE_VERSION = "v1";

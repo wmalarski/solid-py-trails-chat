@@ -5,7 +5,7 @@ import {
   chatErrorHandler,
   chatEventStream,
   defaultChatEvents,
-} from "../src/worker/chat.mocks";
+} from "../src/features/chat/worker/chat.mocks";
 import { expect, test } from "./fixtures";
 
 // Every test is held to the Web Vitals budget from `./performance.ts`; the

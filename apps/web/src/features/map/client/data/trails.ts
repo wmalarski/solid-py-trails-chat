@@ -1,6 +1,6 @@
 import { parseTrailCollection } from "@app/contracts";
-import type { TrailBbox, TrailCollection, TrailFeature } from "../../../shared/trails";
-import type { HonoClient } from "../../integrations/hono-client/create-client";
+import type { TrailBbox, TrailCollection, TrailFeature } from "../../../../shared/trails";
+import type { HonoClient } from "../../../../integrations/hono-client/create-client";
 import { readCachedTrailTile, writeCachedTrailTile } from "./trails-cache";
 
 /** Same-origin gateway route that proxies and edge-caches Overpass. */

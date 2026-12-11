@@ -1,7 +1,7 @@
 import { mswLoader } from "msw-storybook-addon/csf3";
 import { createDecorator, type Preview } from "storybook-solidjs-vite";
 
-import { withI18n } from "../../web/src/client/integrations/storybook/i18n-decorator";
+import { withI18n } from "../../web/src/integrations/storybook/i18n-decorator";
 
 import "./preview.css";
 

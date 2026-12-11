@@ -4,11 +4,11 @@ import {
   chatErrorHandler,
   chatEventStream,
   defaultChatEvents,
-} from "../../worker/chat.mocks";
+} from "../worker/chat.mocks";
 import { http } from "msw/http";
 import { describe, expect, it } from "vite-plus/test";
-import { server } from "../../test/server";
-import { createHonoClient } from "../integrations/hono-client/create-client";
+import { server } from "../../../test/server";
+import { createHonoClient } from "../../../integrations/hono-client/create-client";
 import { streamChat } from "./chat-client";
 
 const client = createHonoClient("http://localhost");

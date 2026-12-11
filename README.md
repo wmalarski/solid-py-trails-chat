@@ -11,10 +11,15 @@ service reached through a service binding. The JavaScript toolchain runs on
 ├─ apps/web/                  # the only public origin
 │  ├─ src/App.tsx             # Solid 2 root component (start mode)
 │  ├─ src/Document.tsx        # HTML document shell (start mode)
-│  ├─ src/client/             # views, styles, integrations, collocated stories
-│  ├─ src/worker/             # Hono gateway: /api/chat, /api/trails
-│  │  └─ chat.mocks.ts        # MSW handlers for tests, Storybook, and e2e
-│  ├─ src/client/map/data/    # viewport loader + demo fixture for mocks
+│  ├─ src/features/           # feature slices, each split client/worker
+│  │  ├─ chat/
+│  │  │  ├─ client/           # view, typed Hono client calls, collocated stories
+│  │  │  └─ worker/           # /api/chat router, handlers, MSW mocks
+│  │  └─ map/
+│  │     ├─ client/           # viewport loader + demo fixture for mocks
+│  │     └─ worker/           # /api/trails router, handlers, edge cache
+│  ├─ src/integrations/       # shared integrations: Hono RPC, Overpass, i18n
+│  ├─ src/worker/             # gateway entry: mounts the feature routers
 │  ├─ e2e/                    # Playwright specs + MSW-backed fixtures
 │  ├─ wrangler.jsonc          # assets + CHAT service binding
 │  └─ vite.config.ts
@@ -33,6 +38,17 @@ service reached through a service binding. The JavaScript toolchain runs on
    └─ deploy.mjs              # ordered deploy: Python first, entry Worker last
 ```
 
+### Feature slices
+
+`apps/web/src` is split into feature slices under `src/features`. Each slice
+mirrors the two sides of the gateway in `client/` (Solid views, typed client
+calls, collocated stories) and `worker/` (a small Hono router plus its
+handlers). The root `src/worker/index.ts` only mounts those routers with
+`app.route()`, and handlers use `createFactory`/`defineHandler` from Hono so
+they keep the Worker `Env` type outside the router file. Cross-cutting code
+stays in `src/integrations` (Hono RPC client, i18n, Overpass, edge cache) and
+`src/shared`.
+
 ### Why one entry Worker
 
 The browser only ever talks to `apps/web`. That Worker serves the Solid assets,
@@ -50,7 +66,8 @@ The app uses the Solid Vite plugin's start mode (`solid({ start: true })`):
 there is no `index.html` and no `render()` call. The plugin finds the
 conventional `src/App.tsx` (root component) and `src/Document.tsx` (HTML
 shell), then generates the document and the client entry around them. Views,
-styles, integrations, and their stories live under `src/client/`.
+styles, integrations, and their stories live under `src/features/*/client/` and
+`src/integrations/`.
 
 `ssr` stays off, so the build is a static `dist/client` shell mounted by the
 generated client entry — the Worker keeps serving it as assets. Setting
@@ -65,7 +82,7 @@ routes for the current viewport. `maplibre-gl` is imported lazily in
 `onSettled`, so the first chat render does not pay for the map bundle.
 
 Trails are loaded per slippy-map tile. When the map settles after a pan or zoom,
-`apps/web/src/client/map/data/trails.ts` asks the gateway through the typed Hono
+`apps/web/src/features/map/client/data/trails.ts` asks the gateway through the typed Hono
 client for each missing tile, deduplicates in-flight requests, and keeps a
 bounded union of the visited tiles in the GeoJSON source. A tile response is
 cached in IndexedDB for seven days, so panning back does not issue another
@@ -80,7 +97,7 @@ same-origin for the browser; Overpass is never called directly. Set the
 commercial Overpass-compatible interpreter for production; public instances
 rate-limit and may ban shared IPs.
 
-`apps/web/src/client/map/data/trails-demo.geojson` is now only a fixture for the
+`apps/web/src/features/map/client/data/trails-demo.geojson` is now only a fixture for the
 Storybook and Playwright mocks. It is a small `route=hiking` extract around the
 Polish Tatras; its README records the source and ODbL license. The production
 layer can replace the Overpass proxy with a regional PMTiles archive built from
@@ -101,7 +118,8 @@ geometries stay identical. Routing is not wired up yet.
    ]
    ```
 
-4. Route it from a Hono handler in `apps/web/src/worker/index.ts`, and add its
+4. Add a router under the owning feature slice in `apps/web/src/features/*/worker`,
+   mount it with `app.route()` in `apps/web/src/worker/index.ts`, and add its
    request/response schemas to `packages/contracts`.
 
 Keep services single-purpose. If a feature needs durable state or background
@@ -223,7 +241,7 @@ Stories live beside the components they document:
 
 - `packages/ui/src/components/ui/*.stories.tsx` — one file per `@app/ui`
   component
-- `apps/web/src/client/**/*.stories.tsx` — app-level views such as `ChatView`
+- `apps/web/src/features/**/client/**/*.stories.tsx` — app-level views such as `ChatView`
 
 Each story file uses CSF 3 and imports its component relatively, so it stays
 valid when the component moves. `@storybook/addon-docs` is enabled with
@@ -242,7 +260,7 @@ parameters: {
 ```
 
 Handlers live beside the Worker routes in
-`apps/web/src/worker/chat.mocks.ts`, so a story and a test exercise the same
+`apps/web/src/features/chat/worker/chat.mocks.ts`, so a story and a test exercise the same
 `/api/chat` SSE stream without booting the gateway Worker. Storybook's
 `staticDirs` serves `apps/storybook/public` in dev and copies it into
 `storybook-static` on build; rerun `pnpm --filter @app/storybook exec msw init
@@ -260,7 +278,7 @@ To document a new component, add `<name>.stories.tsx` next to it with the
 
 `vp test` runs Vitest from the workspace root. The shared setup file in
 `apps/web/src/test/setup.ts` starts MSW's Node.js server with the handlers from
-`apps/web/src/worker/chat.mocks.ts`, fails on unhandled requests, and resets
+`apps/web/src/features/chat/worker/chat.mocks.ts`, fails on unhandled requests, and resets
 story-specific overrides after every test:
 
 ```ts
@@ -274,7 +292,8 @@ afterAll(() => server.close());
 
 A test overrides behavior with `server.use(...)` and asserts against the real
 client. `chat-client.test.ts` covers both the streamed reply and the Worker
-error path. Keep new mock handlers in `apps/web/src/worker/*.mocks.ts` rather
+error path. Keep new mock handlers beside their router, as
+`apps/web/src/features/chat/worker/chat.mocks.ts` does, rather
 than stubbing `fetch` in individual tests or stories.
 
 ### End-to-end tests
@@ -412,12 +431,12 @@ pnpm dlx solidui-cli@latest add dialog
 The CLI writes source into `packages/ui/src/components/ui`. Add a `./dialog`
 entry to the `exports` map in `packages/ui/package.json` and use it as
 `@app/ui/dialog`. Tailwind scans the package through the `@source` directive in
-`apps/web/src/client/styles.css`; the `@ui` alias is wired in the app's Vite and
+`apps/web/src/styles.css`; the `@ui` alias is wired in the app's Vite and
 TypeScript configs. See `packages/ui/README.md` for details.
 
 ## Internationalization
 
-Copy lives in `apps/web/src/client/integrations/i18n/index.tsx`. The
+Copy lives in `apps/web/src/integrations/i18n/index.tsx`. The
 `I18nContextProvider` wraps the app in `App.tsx`, and components read
 translations through `useI18n()`:
 

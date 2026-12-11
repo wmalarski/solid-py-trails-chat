@@ -6,7 +6,7 @@
 
 /* Tailwind only scans this app by default; include the UI package source so
    the utility classes used by @app/ui components are generated. */
-@source "../../../../packages/ui/src";
+@source "../../../packages/ui/src";
 
 @layer base {
   html {
