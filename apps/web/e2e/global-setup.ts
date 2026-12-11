@@ -15,6 +15,16 @@ export default async function globalSetup(config: FullConfig) {
   const browser = await chromium.launch();
   const page = await browser.newPage();
 
+  // This run only warms Vite's module graph. Keep the map's trail request off
+  // the network so a slow or unavailable Overpass instance cannot stall it.
+  await page.route("**/api/trails**", (route) =>
+    route.fulfill({
+      status: 200,
+      headers: { "content-type": "application/geo+json" },
+      body: JSON.stringify({ type: "FeatureCollection", features: [] }),
+    }),
+  );
+
   try {
     await page.goto(baseURL, { waitUntil: "networkidle" });
   } finally {

@@ -9,10 +9,10 @@ import {
 import { TrailMap } from "./trail-map";
 
 /**
- * `TrailMap` fetches its GeoJSON and lazily imports MapLibre, so these stories
- * exercise the real loading → ready transition instead of a static mock. MSW
- * intercepts the data request and serves the checked-in demo extract; the
- * basemap and terrain still come from their public tile URLs.
+ * `TrailMap` lazily imports MapLibre and loads trails per viewport tile, so
+ * these stories exercise the real loading → ready transition instead of a
+ * static mock. MSW intercepts the tile requests and serves the checked-in demo
+ * extract; the basemap and terrain still come from their public tile URLs.
  *
  * The app's layout gives the map a height. Storybook's canvas does not, so the
  * decorator supplies one, and `withI18n` from the preview provides the strings
@@ -40,20 +40,23 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * Ready state with the demo routes fitted to the viewport. Wait for the loading
- * overlay to clear before capturing a screenshot; MapLibre and the tile
- * requests take a moment after the GeoJSON arrives.
+ * Ready state with the demo routes loaded for the initial viewport. Wait for
+ * the loading overlay to clear before capturing a screenshot; MapLibre and the
+ * tile requests take a moment after the first viewport settles.
  */
 export const Default: Story = {};
 
-/** Keeps the GeoJSON request pending, so the loading overlay stays visible. */
+/** Keeps the tile requests pending, so the trail loading notice stays visible. */
 export const Loading: Story = {
   parameters: {
     msw: { handlers: trailHandlers(trailLoadingHandler()) },
   },
 };
 
-/** The data request fails, which shows the error overlay instead of the map. */
+/**
+ * Every tile request fails. The map stays usable and shows a small non-blocking
+ * trail notice instead of the full-page map error.
+ */
 export const Error: Story = {
   parameters: {
     msw: { handlers: trailHandlers(trailErrorHandler()) },

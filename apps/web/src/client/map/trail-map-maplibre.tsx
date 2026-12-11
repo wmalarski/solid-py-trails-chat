@@ -1,10 +1,15 @@
 import { Badge } from "@app/ui/badge";
 import { Card, CardDescription, CardHeader, CardTitle } from "@app/ui/card";
 import { render } from "@solidjs/web";
-import type { Map as MapLibreMap, MapLayerMouseEvent, Popup as MapLibrePopup } from "maplibre-gl";
+import type {
+  GeoJSONSource,
+  Map as MapLibreMap,
+  MapLayerMouseEvent,
+  Popup as MapLibrePopup,
+} from "maplibre-gl";
 import { Show } from "solid-js";
+import { EMPTY_TRAILS, type TrailCollection } from "../../shared/trails";
 import type { useI18n } from "../integrations/i18n";
-import type { TrailCollection } from "./data/trails";
 import {
   ROUTE_COLOUR_EXPRESSION,
   TERRAIN_URL,
@@ -49,13 +54,14 @@ export const addTerrainLayer = (map: MapLibreMap) => {
 };
 
 /**
- * Adds the trail source and its casing/highlight layers. The GeoJSON source
- * can be swapped for PMTiles later without touching the layers.
+ * Adds the trail source and its casing/highlight layers. The source starts
+ * empty because tiles arrive from the viewport loader after the map is ready.
+ * The GeoJSON source can be swapped for PMTiles later without touching layers.
  */
-export const addTrailLayers = (map: MapLibreMap, data: TrailCollection, attribution: string) => {
+export const addTrailLayers = (map: MapLibreMap, attribution: string) => {
   map.addSource("trails", {
     type: "geojson",
-    data,
+    data: EMPTY_TRAILS,
     attribution,
   });
 
@@ -94,6 +100,13 @@ export const addTrailLayers = (map: MapLibreMap, data: TrailCollection, attribut
       ],
     },
   });
+};
+
+/** Replaces the trail source data as viewport tiles arrive. */
+export const setTrailData = (map: MapLibreMap, data: TrailCollection) => {
+  const source = map.getSource("trails") as GeoJSONSource | undefined;
+
+  void source?.setData(data);
 };
 
 /** Popup contents, rendered into MapLibre's DOM rather than the app tree. */

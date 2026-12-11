@@ -1,4 +1,4 @@
-import { parseChatEvent, type ChatEvent, type ChatRequest } from "@app/contracts";
+import { parseChatEventJson, type ChatEvent, type ChatRequest } from "@app/contracts";
 import type { HonoClient } from "../integrations/hono-client/create-client";
 
 /**
@@ -53,7 +53,7 @@ export async function* streamChatEvents(
             continue;
           }
 
-          const event = parseChatEvent(JSON.parse(data) as unknown);
+          const event = parseChatEventJson(data);
           if (event) {
             yield event;
           }

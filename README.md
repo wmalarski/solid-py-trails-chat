@@ -12,9 +12,9 @@ service reached through a service binding. The JavaScript toolchain runs on
 │  ├─ src/App.tsx             # Solid 2 root component (start mode)
 │  ├─ src/Document.tsx        # HTML document shell (start mode)
 │  ├─ src/client/             # views, styles, integrations, collocated stories
-│  ├─ src/worker/             # Hono gateway: auth, rate limit, /api/chat
+│  ├─ src/worker/             # Hono gateway: /api/chat, /api/trails
 │  │  └─ chat.mocks.ts        # MSW handlers for tests, Storybook, and e2e
-│  ├─ public/data/            # demo OSM trail extract for the map pane
+│  ├─ src/client/map/data/    # viewport loader + demo fixture for mocks
 │  ├─ e2e/                    # Playwright specs + MSW-backed fixtures
 │  ├─ wrangler.jsonc          # assets + CHAT service binding
 │  └─ vite.config.ts
@@ -61,14 +61,31 @@ would mean serving Solid's handler from the Worker instead.
 
 The right-hand pane is a MapLibre GL JS map. It renders OpenFreeMap vector tiles
 (the Liberty style) with a Mapterhorn hillshade, and draws the marked hiking
-routes from a committed OSM demo extract. `maplibre-gl` is imported lazily in
+routes for the current viewport. `maplibre-gl` is imported lazily in
 `onSettled`, so the first chat render does not pay for the map bundle.
 
-`apps/web/public/data/trails-demo.geojson` is a small `route=hiking` extract
-around the Polish Tatras; its README records the source and ODbL license. The
-production layer will replace it with a regional PMTiles archive built from the
-same Geofabrik extract that feeds the router, so the drawn and routed geometries
-stay identical. Routing is not wired up yet.
+Trails are loaded per slippy-map tile. When the map settles after a pan or zoom,
+`apps/web/src/client/map/data/trails.ts` asks the gateway through the typed Hono
+client for each missing tile, deduplicates in-flight requests, and keeps a
+bounded union of the visited tiles in the GeoJSON source. A tile response is
+cached in IndexedDB for seven days, so panning back does not issue another
+request.
+
+The gateway exposes `GET /api/trails?bbox=west,south,east,north`. It validates
+and caps the box, queries the public Overpass API for `route=hiking` relations
+and ways, converts the result to the map's GeoJSON shape, and stores the
+response in the Worker's edge cache for 24 hours. Requests therefore stay
+same-origin for the browser; Overpass is never called directly. Set the
+`OVERPASS_URL` variable in `apps/web/wrangler.jsonc` to a self-hosted or
+commercial Overpass-compatible interpreter for production; public instances
+rate-limit and may ban shared IPs.
+
+`apps/web/src/client/map/data/trails-demo.geojson` is now only a fixture for the
+Storybook and Playwright mocks. It is a small `route=hiking` extract around the
+Polish Tatras; its README records the source and ODbL license. The production
+layer can replace the Overpass proxy with a regional PMTiles archive built from
+the same Geofabrik extract that feeds the router, so the drawn and routed
+geometries stay identical. Routing is not wired up yet.
 
 ### Adding another JS worker
 
@@ -133,6 +150,9 @@ pnpm dev:web
 pnpm dev:chat
 pnpm dev:storybook
 
+# Regenerate Worker binding and runtime types after editing wrangler.jsonc
+pnpm --filter @app/web cf-typegen
+
 # Format, lint, and type check the JS/TS workspace
 pnpm exec vp check
 
@@ -155,6 +175,11 @@ pnpm verify
 # Build the Solid client and the gateway Worker
 pnpm --filter @app/web build
 ```
+
+`apps/web/worker-configuration.d.ts` is generated from `apps/web/wrangler.jsonc`
+by `wrangler types`. Commit it and rerun `cf-typegen` after changing bindings or
+vars; `pnpm --filter @app/web cf-typegen:check` verifies the checked-in file is
+up to date.
 
 Vite+ owns the JS toolchain: Vite/Rolldown for dev and build, Vitest for
 tests, Oxlint and Oxfmt for lint/format, and Vite Task for staged files. Knip

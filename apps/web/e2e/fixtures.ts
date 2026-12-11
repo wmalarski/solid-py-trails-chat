@@ -5,7 +5,8 @@ import {
   type Request as PlaywrightRequest,
 } from "@playwright/test";
 import { Buffer } from "node:buffer";
-import { getResponse, type RequestHandler } from "msw";
+import { readFileSync } from "node:fs";
+import { getResponse, http, HttpResponse, type RequestHandler } from "msw";
 import { chatHandlers } from "../src/worker/chat.mocks";
 import {
   defaultPerformanceBudget,
@@ -14,6 +15,20 @@ import {
   type WebVitalName,
   type WebVitals,
 } from "./performance";
+
+/** The same checked-in extract Storybook serves for its map stories. */
+const trailsFixture = readFileSync(
+  new URL("../src/client/map/data/trails-demo.geojson", import.meta.url),
+  "utf8",
+);
+
+const trailHandler = http.get(
+  "*/api/trails",
+  () =>
+    new HttpResponse(trailsFixture, {
+      headers: { "content-type": "application/geo+json" },
+    }),
+);
 
 /** Headers that describe the connection or body framing and cannot be replayed as-is. */
 const CONNECTION_HEADERS = [
@@ -64,7 +79,7 @@ type PerformanceOptions = {
 export const test = base.extend<
   MswOptions & { msw: MswFixture } & PerformanceOptions & { webVitals: void }
 >({
-  handlers: [[...chatHandlers], { option: true }],
+  handlers: [[...chatHandlers, trailHandler], { option: true }],
 
   // Automatic so a test that never touches `msw` still gets the default routes.
   msw: [
@@ -76,6 +91,17 @@ export const test = base.extend<
         const response = await getResponse(active, toRequest(route.request()));
 
         if (!response) {
+          // A test that replaces the handler list should still keep the map
+          // offline instead of reaching the gateway's Overpass proxy.
+          if (new URL(route.request().url()).pathname === "/api/trails") {
+            await route.fulfill({
+              status: 200,
+              headers: { "content-type": "application/geo+json" },
+              body: JSON.stringify({ type: "FeatureCollection", features: [] }),
+            });
+            return;
+          }
+
           await route.continue();
           return;
         }

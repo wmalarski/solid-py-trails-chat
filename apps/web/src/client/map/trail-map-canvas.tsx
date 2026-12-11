@@ -1,38 +1,140 @@
 import type { Map as MapLibreMap } from "maplibre-gl";
 import mapLibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { Show, createEffect, createMemo, createSignal, lazyModule } from "solid-js";
+import type { TrailCollection } from "../../shared/trails";
 import { useI18n } from "../integrations/i18n";
-import { loadTrails, trailBounds } from "./data/trails";
-import { addTerrainLayer, addTrailLayers, bindTrailInteractions } from "./trail-map-maplibre";
-import { INITIAL_CENTER, type MapStatus, STYLE_URL } from "./trail-map-model";
-import { TrailMapLegend, TrailMapStatus } from "./trail-map-ui";
+import { useHonoClientContext } from "../integrations/hono-client/hono-client-context";
+import { loadTrailTile, mergeTrailCollections, trailTilesForViewport } from "./data/trails";
+import {
+  addTerrainLayer,
+  addTrailLayers,
+  bindTrailInteractions,
+  setTrailData,
+} from "./trail-map-maplibre";
+import { INITIAL_CENTER, type MapStatus, STYLE_URL, type TrailLoadStatus } from "./trail-map-model";
+import { TrailMapLegend, TrailMapStatus, TrailMapTrailStatus } from "./trail-map-ui";
 
 /** MapLibre is a stable vendor dependency, so keep it in its own cached chunk. */
 const loadMapLibre = lazyModule(() => import("maplibre-gl"));
 const MAP_LOAD_TIMEOUT_MS = 15_000;
 
+/** Keep enough explored tiles for a smooth pan back without unbounded memory. */
+const LOADED_TILE_LIMIT = 64;
+
 /**
- * The map pane. It owns the two independent async resources and creates the
- * imperative MapLibre instance once both have settled. The parent renders it
- * behind `<Errored>` and `<Loading>`, so the canvas itself stays synchronous.
+ * The map pane. It owns the MapLibre instance and the viewport trail loader:
+ * the map appears as soon as MapLibre is ready, then every `moveend` fills in
+ * neighbouring tiles from IndexedDB or the gateway.
  */
 export default function TrailMapCanvas() {
   const { t } = useI18n();
+  const honoClient = useHonoClientContext();
   const maplibre = createMemo(() => loadMapLibre());
-  const trails = createMemo(() => loadTrails());
-  const routeCount = createMemo(() => trails().features.length);
   const [status, setStatus] = createSignal<MapStatus>("loading");
+  const [trailStatus, setTrailStatus] = createSignal<TrailLoadStatus>("idle");
+  const [routeCount, setRouteCount] = createSignal(0);
 
   let container: HTMLDivElement | undefined;
 
-  // The compute phase reads the async values, so the effect is held until the
-  // Loading boundary has both; the apply phase owns the imperative map.
+  // The compute phase reads the lazy MapLibre promise, so the effect is held
+  // until the Loading boundary has it; the apply phase owns the imperative map.
   createEffect(
-    () => ({ maplibre: maplibre(), data: trails() }),
-    ({ maplibre: instance, data: collection }) => {
+    () => maplibre(),
+    (instance) => {
       let map: MapLibreMap | undefined;
       let stopInteractions: (() => void) | undefined;
       let timeout: ReturnType<typeof setTimeout> | undefined;
+      let disposed = false;
+      let refreshId = 0;
+
+      const loadedTiles = new Map<string, TrailCollection>();
+
+      const loadViewport = async () => {
+        if (!map || disposed) {
+          return;
+        }
+
+        const currentRefresh = ++refreshId;
+        const bounds = map.getBounds();
+        const tiles = trailTilesForViewport(
+          {
+            west: bounds.getWest(),
+            south: bounds.getSouth(),
+            east: bounds.getEast(),
+            north: bounds.getNorth(),
+          },
+          map.getZoom(),
+        );
+
+        if (tiles.length === 0) {
+          setTrailStatus(routeCount() > 0 ? "ready" : "idle");
+          return;
+        }
+
+        const missing = tiles.filter((tile) => !loadedTiles.has(tile.key));
+
+        if (missing.length === 0) {
+          setTrailStatus("ready");
+          return;
+        }
+
+        setTrailStatus("loading");
+
+        const results = await Promise.allSettled(
+          missing.map(async (tile) => {
+            const collection = await loadTrailTile(honoClient, tile);
+
+            if (disposed || !map) {
+              return;
+            }
+
+            loadedTiles.set(tile.key, collection);
+
+            // Bound the in-memory union; evicted tiles still live in IndexedDB.
+            for (const key of loadedTiles.keys()) {
+              if (loadedTiles.size <= LOADED_TILE_LIMIT) {
+                break;
+              }
+
+              loadedTiles.delete(key);
+            }
+
+            const merged = mergeTrailCollections(loadedTiles.values());
+
+            setTrailData(map, merged);
+            setRouteCount(merged.features.length);
+          }),
+        );
+
+        if (disposed || currentRefresh !== refreshId) {
+          return;
+        }
+
+        const failed = results.some((result) => result.status === "rejected");
+        setTrailStatus(failed && routeCount() === 0 ? "error" : "ready");
+      };
+
+      const handleMoveEnd = () => {
+        void loadViewport();
+      };
+
+      const handleMapLoad = () => {
+        if (!map || disposed) {
+          return;
+        }
+
+        const loaded = map;
+
+        addTerrainLayer(loaded);
+        addTrailLayers(loaded, t("map.attribution"));
+        stopInteractions = bindTrailInteractions(loaded, instance, t);
+
+        if (timeout) {
+          clearTimeout(timeout);
+        }
+        setStatus("ready");
+        void loadViewport();
+      };
 
       const fail = () => {
         setStatus("error");
@@ -71,39 +173,19 @@ export default function TrailMapCanvas() {
         map.addControl(new instance.NavigationControl({ visualizePitch: true }), "top-right");
         map.addControl(new instance.ScaleControl({ unit: "metric", maxWidth: 96 }), "bottom-right");
 
-        map.once("load", () => {
-          if (!map) {
-            return;
-          }
+        map.once("load", handleMapLoad);
 
-          const loaded = map;
-
-          addTerrainLayer(loaded);
-          addTrailLayers(loaded, collection, t("map.attribution"));
-          stopInteractions = bindTrailInteractions(loaded, instance, t);
-
-          const bounds = trailBounds(collection);
-          if (bounds) {
-            loaded.fitBounds(bounds, {
-              padding: { top: 72, right: 48, bottom: 64, left: 48 },
-              maxZoom: 14,
-              duration: 0,
-            });
-          }
-
-          if (timeout) {
-            clearTimeout(timeout);
-          }
-          setStatus("ready");
-        });
+        map.on("moveend", handleMoveEnd);
       } catch {
         fail();
       }
 
       return () => {
+        disposed = true;
         if (timeout) {
           clearTimeout(timeout);
         }
+        map?.off("moveend", handleMoveEnd);
         stopInteractions?.();
         map?.remove();
       };
@@ -112,8 +194,7 @@ export default function TrailMapCanvas() {
 
   return (
     <>
-      {/* Reading the async count in render lets the enclosing boundaries see a
-          failed trail request; an effect-only read never reaches `Errored`. */}
+      {/* The attribute makes the loaded route count visible to e2e and diagnostics. */}
       <div
         ref={(element) => {
           container = element;
@@ -123,6 +204,8 @@ export default function TrailMapCanvas() {
       />
 
       <TrailMapStatus status={status()} />
+
+      <TrailMapTrailStatus status={trailStatus()} routeCount={routeCount()} />
 
       <Show when={status() === "ready" && routeCount() > 0}>
         <TrailMapLegend routeCount={routeCount()} />

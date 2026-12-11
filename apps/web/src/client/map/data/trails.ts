@@ -1,71 +1,200 @@
-import { onCleanup } from "solid-js";
+import { parseTrailCollection } from "@app/contracts";
+import type { TrailBbox, TrailCollection, TrailFeature } from "../../../shared/trails";
+import type { HonoClient } from "../../integrations/hono-client/create-client";
+import { readCachedTrailTile, writeCachedTrailTile } from "./trails-cache";
 
-/** Demo extract committed under `public/data`; replace with the regional PMTiles pipeline. */
-export const TRAILS_URL = "/data/trails-demo.geojson";
+/** Same-origin gateway route that proxies and edge-caches Overpass. */
+export const TRAILS_ENDPOINT = "/api/trails";
 
-const TRAILS_TIMEOUT_MS = 15_000;
+const REQUEST_TIMEOUT_MS = 30_000;
+const VIEWPORT_PADDING = 0.25;
+const MAX_MERCATOR_LAT = 85.05112878;
 
-type TrailFeature = {
-  type: "Feature";
-  id: number;
-  properties: {
-    name?: string | null;
-    network?: string | null;
-    colour?: string | null;
-    osmcSymbol?: string | null;
-    distanceKm?: string | null;
-  };
-  geometry: {
-    type: "MultiLineString";
-    coordinates: [number, number][][];
+/** Slippy-map levels that keep one request useful without returning a region. */
+const MIN_TILE_ZOOM = 7;
+const MAX_TILE_ZOOM = 13;
+
+/** Panning at low zoom must not fan out into dozens of Overpass queries. */
+const MAX_TILES_PER_LOAD = 24;
+
+export type TrailTile = {
+  key: string;
+  z: number;
+  x: number;
+  y: number;
+  bounds: TrailBbox;
+};
+
+const clamp = (value: number, minimum: number, maximum: number) =>
+  Math.min(maximum, Math.max(minimum, value));
+
+const longitudeToTile = (longitude: number, zoom: number) =>
+  Math.floor(((longitude + 180) / 360) * 2 ** zoom);
+
+const latitudeToTile = (latitude: number, zoom: number) => {
+  const clamped = clamp(latitude, -MAX_MERCATOR_LAT, MAX_MERCATOR_LAT);
+  const radians = (clamped * Math.PI) / 180;
+
+  return Math.floor(
+    ((1 - Math.log(Math.tan(radians) + 1 / Math.cos(radians)) / Math.PI) / 2) * 2 ** zoom,
+  );
+};
+
+const tileToLongitude = (x: number, zoom: number) => (x / 2 ** zoom) * 360 - 180;
+
+const tileToLatitude = (y: number, zoom: number) => {
+  const n = Math.PI - (2 * Math.PI * y) / 2 ** zoom;
+
+  return (180 / Math.PI) * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)));
+};
+
+const padBounds = (bounds: TrailBbox): TrailBbox => {
+  const longitudePad = Math.max((bounds.east - bounds.west) * VIEWPORT_PADDING, 0.01);
+  const latitudePad = Math.max((bounds.north - bounds.south) * VIEWPORT_PADDING, 0.01);
+
+  return {
+    west: clamp(bounds.west - longitudePad, -180, 180),
+    south: clamp(bounds.south - latitudePad, -MAX_MERCATOR_LAT, MAX_MERCATOR_LAT),
+    east: clamp(bounds.east + longitudePad, -180, 180),
+    north: clamp(bounds.north + latitudePad, -MAX_MERCATOR_LAT, MAX_MERCATOR_LAT),
   };
 };
 
-export type TrailCollection = {
-  type: "FeatureCollection";
-  features: TrailFeature[];
+const tilesForBounds = (bounds: TrailBbox, zoom: number): TrailTile[] => {
+  if (bounds.east <= bounds.west || bounds.north <= bounds.south) {
+    return [];
+  }
+
+  const lastIndex = 2 ** zoom - 1;
+  const minX = clamp(longitudeToTile(bounds.west, zoom), 0, lastIndex);
+  const maxX = clamp(longitudeToTile(bounds.east, zoom), 0, lastIndex);
+  const minY = clamp(latitudeToTile(bounds.north, zoom), 0, lastIndex);
+  const maxY = clamp(latitudeToTile(bounds.south, zoom), 0, lastIndex);
+
+  const tiles: TrailTile[] = [];
+
+  for (let y = minY; y <= maxY; y += 1) {
+    for (let x = minX; x <= maxX; x += 1) {
+      tiles.push({
+        key: `${zoom}/${x}/${y}`,
+        z: zoom,
+        x,
+        y,
+        bounds: {
+          west: tileToLongitude(x, zoom),
+          south: tileToLatitude(y + 1, zoom),
+          east: tileToLongitude(x + 1, zoom),
+          north: tileToLatitude(y, zoom),
+        },
+      });
+    }
+  }
+
+  return tiles;
 };
 
-export type TrailBounds = [[number, number], [number, number]];
+/**
+ * Chooses a tile grid for the padded viewport. It starts at the current zoom
+ * and steps out until the grid fits the per-load cap; a world view returns no
+ * tiles because a single Overpass response for that area would be enormous.
+ */
+export const trailTilesForViewport = (bounds: TrailBbox, zoom: number): TrailTile[] => {
+  const padded = padBounds(bounds);
+  let tileZoom = clamp(Math.floor(zoom), MIN_TILE_ZOOM, MAX_TILE_ZOOM);
+  let tiles = tilesForBounds(padded, tileZoom);
 
-/** Loads the demo collection, aborting on unmount or when the request stalls. */
-export const loadTrails = async (): Promise<TrailCollection> => {
-  const controller = new AbortController();
-  onCleanup(() => controller.abort());
+  while (tiles.length > MAX_TILES_PER_LOAD && tileZoom > MIN_TILE_ZOOM) {
+    tileZoom -= 1;
+    tiles = tilesForBounds(padded, tileZoom);
+  }
 
-  const response = await fetch(TRAILS_URL, {
-    signal: AbortSignal.any([controller.signal, AbortSignal.timeout(TRAILS_TIMEOUT_MS)]),
-  });
+  return tiles.length <= MAX_TILES_PER_LOAD ? tiles : [];
+};
+
+const bboxQuery = (bounds: TrailBbox) =>
+  [bounds.west, bounds.south, bounds.east, bounds.north]
+    .map((coordinate) => coordinate.toFixed(5))
+    .join(",");
+
+/** Bump when the cached payload shape changes; old keys stay untouched. */
+const TRAILS_DATA_VERSION = "v1";
+const tileCacheKey = (tile: TrailTile) => `${TRAILS_DATA_VERSION}/${tile.key}`;
+
+const requestTrailTile = async (client: HonoClient, tile: TrailTile): Promise<TrailCollection> => {
+  const cached = await readCachedTrailTile(tileCacheKey(tile));
+  if (cached) {
+    return cached;
+  }
+
+  const response = await client.api.trails.$get(
+    { query: { bbox: bboxQuery(tile.bounds), v: TRAILS_DATA_VERSION } },
+    {
+      init: {
+        headers: { accept: "application/geo+json" },
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      },
+    },
+  );
 
   if (!response.ok) {
     throw new Error(`Trail data request failed (${response.status}).`);
   }
 
-  return response.json() as Promise<TrailCollection>;
+  const collection = parseTrailCollection(await response.json());
+
+  if (!collection) {
+    throw new Error("Trail data response did not match the trail collection contract.");
+  }
+
+  await writeCachedTrailTile(tileCacheKey(tile), collection);
+
+  return collection;
 };
 
-/** Bounding box of every route, or `null` when the collection has no points. */
-export const trailBounds = (data: TrailCollection): TrailBounds | null => {
-  let west = Number.POSITIVE_INFINITY;
-  let south = Number.POSITIVE_INFINITY;
-  let east = Number.NEGATIVE_INFINITY;
-  let north = Number.NEGATIVE_INFINITY;
+const inflightTiles = new Map<string, Promise<TrailCollection>>();
 
-  for (const feature of data.features) {
-    for (const line of feature.geometry.coordinates) {
-      for (const [lng, lat] of line) {
-        west = Math.min(west, lng);
-        south = Math.min(south, lat);
-        east = Math.max(east, lng);
-        north = Math.max(north, lat);
-      }
+/**
+ * Loads one tile through the shared Hono client, sharing the in-flight promise
+ * with every caller that needs the same tile and filling the IndexedDB cache
+ * before resolving.
+ */
+export const loadTrailTile = (client: HonoClient, tile: TrailTile): Promise<TrailCollection> => {
+  const existing = inflightTiles.get(tile.key);
+  if (existing) {
+    return existing;
+  }
+
+  const request = requestTrailTile(client, tile).finally(() => {
+    inflightTiles.delete(tile.key);
+  });
+
+  inflightTiles.set(tile.key, request);
+
+  return request;
+};
+
+const featureKey = (feature: TrailFeature) => {
+  if (feature.id !== undefined && feature.id !== null) {
+    return String(feature.id);
+  }
+
+  const firstPoint = feature.geometry.coordinates[0]?.[0];
+
+  return `${feature.properties.name ?? "route"}:${firstPoint?.[0] ?? ""}:${firstPoint?.[1] ?? ""}`;
+};
+
+/**
+ * Merges tile responses into one source collection. Adjacent tiles can return
+ * the same long route, so features are deduplicated by their OSM id.
+ */
+export const mergeTrailCollections = (collections: Iterable<TrailCollection>): TrailCollection => {
+  const features = new Map<string, TrailFeature>();
+
+  for (const collection of collections) {
+    for (const feature of collection.features) {
+      features.set(featureKey(feature), feature);
     }
   }
 
-  return west === Number.POSITIVE_INFINITY
-    ? null
-    : [
-        [west, south],
-        [east, north],
-      ];
+  return { type: "FeatureCollection", features: [...features.values()] };
 };

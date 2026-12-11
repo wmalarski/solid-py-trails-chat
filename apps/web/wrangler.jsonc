@@ -15,6 +15,9 @@
       "service": "chat-python",
     },
   ],
+  "vars": {
+    "OVERPASS_URL": "https://overpass-api.de/api/interpreter",
+  },
   "observability": {
     "enabled": true,
   },

@@ -3,8 +3,11 @@
 The wire contract between the Solid client, the gateway Worker, and the Python
 service.
 
-- `src/chat.ts` is the runtime source of truth: Valibot schemas plus inferred
-  types.
+- `src/chat.ts` is the runtime source of truth for the chat contract: Valibot
+  schemas plus inferred types.
+- `src/trails.ts` is the runtime source of truth for the trail API: the `bbox`
+  query pipe, GeoJSON schemas, and their `parse*` helpers.
+- `src/health.ts` validates the Worker health payload.
 - `schema/chat.schema.json` is the language-neutral mirror. Keep it aligned with
   `src/chat.ts`.
 - `fixtures/` holds examples shared by tests on both sides.

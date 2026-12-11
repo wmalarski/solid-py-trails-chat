@@ -35,8 +35,13 @@ const enDict = {
   },
   map: {
     title: "Trail map",
-    description: "Waymarked routes in the Polish Tatras. Drag to pan, scroll or pinch to zoom.",
+    description:
+      "Waymarked hiking routes from OpenStreetMap. Drag to pan, scroll or pinch to zoom.",
     loading: "Loading map…",
+    trails: {
+      loading: "Loading trails…",
+      error: "Trail data unavailable",
+    },
     error: {
       title: "Map unavailable",
       fallback: "The map could not be loaded.",

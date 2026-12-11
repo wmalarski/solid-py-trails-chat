@@ -1,45 +1,45 @@
 import { delay, http, HttpResponse, passthrough, type AnyHandler } from "msw";
 
-import trailsGeoJson from "../../../../public/data/trails-demo.geojson?raw";
-import { TRAILS_URL } from "./trails";
+import trailsGeoJson from "./trails-demo.geojson?raw";
+import { TRAILS_ENDPOINT } from "./trails";
 
 /**
- * MSW handlers for the demo trail collection that `TrailMap` fetches.
+ * MSW handlers for the viewport trail endpoint that `TrailMap` fetches.
  *
- * The real app serves the file from `public/data`; importing it as raw text
- * keeps the stories on the same checked-in extract without adding a second
- * copy under `apps/storybook/public`. Override the handler to preview the
- * loading, error, and empty states that the component handles internally.
+ * The app asks the gateway for Overpass data per viewport tile. Stories and
+ * tests serve the checked-in demo extract instead, so the map exercises the
+ * same tile loading path without contacting Overpass. Override the handler to
+ * preview the loading, error, and empty states that the component handles.
  */
-const TRAILS_ENDPOINT = `*${TRAILS_URL}`;
+const TRAILS_PATTERN = `*${TRAILS_ENDPOINT}`;
 
 const geojsonResponse = (body: string) =>
   new HttpResponse(body, {
     headers: { "content-type": "application/geo+json" },
   });
 
-/** Serves the checked-in demo extract. */
-const trailDataHandler = () => http.get(TRAILS_ENDPOINT, () => geojsonResponse(trailsGeoJson));
+/** Serves the checked-in demo extract for every requested tile. */
+const trailDataHandler = () => http.get(TRAILS_PATTERN, () => geojsonResponse(trailsGeoJson));
 
 /** Resolves to an empty collection so the map is ready without any routes. */
 export const trailEmptyHandler = () =>
-  http.get(TRAILS_ENDPOINT, () =>
+  http.get(TRAILS_PATTERN, () =>
     geojsonResponse(JSON.stringify({ type: "FeatureCollection", features: [] })),
   );
 
-/** Fails the request, which drives `TrailMap` into its error state. */
+/** Fails the request, which drives the map's non-blocking trail error state. */
 export const trailErrorHandler = (status = 500) =>
   http.get(
-    TRAILS_ENDPOINT,
+    TRAILS_PATTERN,
     () => new HttpResponse(`Trail data request failed (${status}).`, { status }),
   );
 
 /**
- * Holds the response open so the loading overlay stays visible. `TrailMap`'s
- * 15-second request timeout eventually switches it to the error state.
+ * Holds the response open so the trail loading notice stays visible. The
+ * client's request timeout eventually rejects each tile.
  */
 export const trailLoadingHandler = () =>
-  http.get(TRAILS_ENDPOINT, async () => {
+  http.get(TRAILS_PATTERN, async () => {
     await delay("infinite");
     return geojsonResponse(trailsGeoJson);
   });

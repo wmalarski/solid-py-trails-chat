@@ -6,6 +6,7 @@ export const TERRAIN_URL = "https://tiles.mapterhorn.com/tilejson.json";
 export const INITIAL_CENTER: [number, number] = [19.885, 49.265];
 
 export type MapStatus = "loading" | "ready" | "error";
+export type TrailLoadStatus = "idle" | "loading" | "ready" | "error";
 
 export const ROUTE_COLOURS = ["red", "blue", "green", "yellow", "black"] as const;
 

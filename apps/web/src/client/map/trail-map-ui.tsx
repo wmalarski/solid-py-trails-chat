@@ -6,7 +6,13 @@ import { Separator } from "@app/ui/separator";
 import { Spinner } from "@app/ui/spinner";
 import { For, Show } from "solid-js";
 import { useI18n } from "../integrations/i18n";
-import { LEGEND_SWATCHES, type MapStatus, ROUTE_COLOURS, legendLabel } from "./trail-map-model";
+import {
+  LEGEND_SWATCHES,
+  type MapStatus,
+  ROUTE_COLOURS,
+  type TrailLoadStatus,
+  legendLabel,
+} from "./trail-map-model";
 
 /** Title card pinned over the top-left corner of the map canvas. */
 export const TrailMapHeader = () => {
@@ -27,7 +33,7 @@ export const TrailMapHeader = () => {
   );
 };
 
-/** Blocks the map until MapLibre and the trail data have both arrived. */
+/** Blocks the map until MapLibre has loaded; trail tiles load underneath. */
 export const TrailMapStatus = (props: { status: MapStatus }) => {
   const { t } = useI18n();
 
@@ -53,6 +59,31 @@ export const TrailMapStatus = (props: { status: MapStatus }) => {
             <AlertDescription>{t("map.error.fallback")}</AlertDescription>
           </Alert>
         </Show>
+      </div>
+    </Show>
+  );
+};
+
+/**
+ * Non-blocking viewport-loader feedback. The map stays usable while it fetches
+ * neighbouring tiles, and a failed tile request only surfaces a small notice.
+ */
+export const TrailMapTrailStatus = (props: { status: TrailLoadStatus; routeCount: number }) => {
+  const { t } = useI18n();
+
+  return (
+    <Show when={props.status === "error" || (props.status === "loading" && props.routeCount === 0)}>
+      <div class="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center px-3">
+        <Badge
+          variant={props.status === "error" ? "destructive" : "outline"}
+          class="bg-background/85 shadow-sm backdrop-blur"
+          aria-live="polite"
+        >
+          <Show when={props.status === "loading"} fallback={<span>{t("map.trails.error")}</span>}>
+            <Spinner class="size-3" />
+            <span>{t("map.trails.loading")}</span>
+          </Show>
+        </Badge>
       </div>
     </Show>
   );

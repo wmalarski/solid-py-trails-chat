@@ -7,7 +7,7 @@ import { TrailMapFooter, TrailMapHeader, TrailMapStatus } from "./trail-map-ui";
 
 /**
  * The map pane shell. The canvas is small enough to ship eagerly; it owns the
- * MapLibre import and the trail request, both of which stay behind the
+ * MapLibre import and the viewport trail loader, both of which stay behind the
  * boundaries below.
  */
 export const TrailMap = (props: { class?: string }) => {

@@ -4,11 +4,12 @@
   "type": "module",
   "scripts": {
     "dev": "vp dev",
-    "build": "tsc --noEmit && vp build",
+    "build": "pnpm cf-typegen:check && tsc --noEmit && vp build",
     "preview": "vp preview",
-    "check": "tsc --noEmit",
+    "check": "pnpm cf-typegen:check && tsc --noEmit",
     "test:e2e": "playwright test",
     "cf-typegen": "wrangler types",
+    "cf-typegen:check": "wrangler types --check",
     "deploy": "wrangler deploy"
   },
   "dependencies": {
@@ -22,7 +23,6 @@
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^1.72.1",
-    "@cloudflare/workers-types": "^5.20261207.1",
     "@playwright/test": "^1.65.2",
     "@solidjs/diagnostics": "^2.0.5",
     "@solidjs/vite-plugin": "^3.0.1",
