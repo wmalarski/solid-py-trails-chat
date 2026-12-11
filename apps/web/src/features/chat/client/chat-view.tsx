@@ -1,4 +1,4 @@
-import type { ChatMessage, ChatRequest } from "@app/contracts";
+import type { ChatMessage, ChatRequest } from "../worker/contract";
 import { Alert, AlertDescription, AlertTitle } from "@app/ui/alert";
 import { Badge } from "@app/ui/badge";
 import { Button } from "@app/ui/button";

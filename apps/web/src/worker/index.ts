@@ -1,6 +1,6 @@
 import { defineHandler } from "hono/handler";
 import { Hono } from "hono";
-import { createHealthResponse } from "@app/contracts";
+import { createHealthResponse } from "./health";
 import chat from "../features/chat/worker";
 import trails from "../features/map/worker";
 

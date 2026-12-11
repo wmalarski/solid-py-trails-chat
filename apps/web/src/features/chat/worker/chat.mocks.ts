@@ -1,4 +1,4 @@
-import type { ChatEvent } from "@app/contracts";
+import type { ChatEvent } from "./contract";
 import { http, HttpResponse } from "msw/http";
 
 /**

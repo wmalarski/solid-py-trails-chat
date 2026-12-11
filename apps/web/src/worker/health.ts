@@ -1,7 +1,10 @@
 import * as v from "valibot";
 
-/** Payload of the Worker's liveness probe. */
-export const healthResponseSchema = v.object({
+/**
+ * Client ⇄ gateway contract for `GET /api/health`, collocated with the route
+ * that serves it.
+ */
+const healthResponseSchema = v.object({
   ok: v.literal(true),
 });
 

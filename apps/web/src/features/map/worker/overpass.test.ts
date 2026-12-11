@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { overpassQuery, overpassToTrailCollection } from "./trails";
+import { overpassQuery, overpassToTrailCollection } from "./overpass";
 
 describe("overpassQuery", () => {
   it("uses Overpass's south,west,north,east order", () => {

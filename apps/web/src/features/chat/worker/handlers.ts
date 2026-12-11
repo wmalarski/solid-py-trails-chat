@@ -1,4 +1,4 @@
-import { parseChatRequestJson } from "@app/contracts";
+import { parseChatRequestJson } from "./contract";
 import { createFactory } from "hono/factory";
 
 /** Handlers written outside the router still see `Env` through the factory. */

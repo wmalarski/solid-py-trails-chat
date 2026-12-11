@@ -67,31 +67,43 @@ running inside the Worker.
 ## Worker endpoint validation
 
 Every Hono Worker endpoint that reads input (query string, params, headers, or
-body) must validate it with a Valibot schema from `@app/contracts` before using
-it. Do not hand-roll type guards or parse JSON with raw `JSON.parse`.
+body) must validate it with a Valibot schema before using it. Do not hand-roll
+type guards or parse JSON with raw `JSON.parse`.
 
-- Put the schema and its inferred type in `packages/contracts`, then export it
-  from `packages/contracts/src/index.ts`.
+- Client ⇄ Worker contracts live next to the handler that serves them, in
+  `apps/web/src/features/<slice>/worker/contract.ts` (or beside a cross-cutting
+  route such as `apps/web/src/worker/health.ts`). Define the schema, its
+  inferred type, and any `parse*` helper there, then import that module from
+  both the handler and the client.
+- `packages/contracts` is reserved for wire contracts shared with a non-JS
+  service, currently the gateway ⇄ Python chat payloads. Put a schema there only
+  when the Python service also needs it, then export it from
+  `packages/contracts/src/index.ts`. Compose when both apply: the chat feature
+  contract builds HTTP/SSE framing over the payload schemas from `@app/contracts`.
 - Validate queries and stored payloads with `v.safeParse` (or a small
   `parse*` helper) and return a `400` with a stable `{ error }` code when the
   input is invalid.
 - Parse JSON text with a Valibot pipe: `v.pipe(v.string(), v.parseJson(), schema)`.
   The Worker must validate the `/api/chat` body this way before forwarding it to
   the Python service.
-- The client must validate the same contract on responses and streamed events,
-  so both sides of the wire speak one schema.
+- The client must validate the same feature contract on responses and streamed
+  events, so both sides of the wire speak one schema.
 - Extend existing tests with an invalid-input case whenever a route gains a
   schema. Endpoints without request input (such as `/api/health`) should still
   build their response through a contract schema.
 
 ```ts
-// Worker
+// Worker handler (features/chat/worker/handlers.ts)
+import { parseChatRequestJson } from "./contract";
+
 const request = parseChatRequestJson(await context.req.text());
 if (!request) {
   return context.json({ error: "invalid_chat_request" }, 400);
 }
 
-// Client
+// Map client (features/map/client/data/trails.ts)
+import { parseTrailCollection } from "../../worker/contract";
+
 const collection = parseTrailCollection(await response.json());
 if (!collection) {
   throw new Error("Trail data response did not match the contract.");

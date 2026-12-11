@@ -1,5 +1,4 @@
-import { parseTrailBboxQuery } from "@app/contracts";
-import type { TrailBbox } from "../../../shared/trails";
+import { parseTrailBboxQuery, type TrailBbox } from "./contract";
 import {
   createEdgeCache,
   type EdgeCacheWaitUntil,

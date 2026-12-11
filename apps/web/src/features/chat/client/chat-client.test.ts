@@ -1,4 +1,4 @@
-import type { ChatEvent, ChatMessage } from "@app/contracts";
+import type { ChatEvent, ChatMessage } from "../worker/contract";
 import {
   CHAT_ENDPOINT,
   chatErrorHandler,

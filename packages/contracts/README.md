@@ -1,19 +1,25 @@
 # Contracts
 
-The wire contract between the Solid client, the gateway Worker, and the Python
-service.
+The wire contract between the gateway Worker and the Python chat service.
 
-- `src/chat.ts` is the runtime source of truth for the chat contract: Valibot
-  schemas plus inferred types.
-- `src/trails.ts` is the runtime source of truth for the trail API: the `bbox`
-  query pipe, GeoJSON schemas, and their `parse*` helpers.
-- `src/health.ts` validates the Worker health payload.
+- `src/chat.ts` is the runtime source of truth for the chat payloads the
+  gateway forwards to the Python service and the SSE events it relays back.
 - `schema/chat.schema.json` is the language-neutral mirror. Keep it aligned with
   `src/chat.ts`.
 - `fixtures/` holds examples shared by tests on both sides.
 - `services/chat-python/src/contracts.py` mirrors the same shapes in Pydantic.
 
-When the contract changes, update all three and add or adjust a fixture. If the
+Only cross-language contracts belong here. Client ⇄ gateway contracts live in
+`apps/web` next to the handlers that serve them:
+
+- `apps/web/src/features/chat/worker/contract.ts` — HTTP/SSE framing for
+  `/api/chat`
+- `apps/web/src/features/map/worker/contract.ts` — trail `bbox` query and
+  GeoJSON response
+- `apps/web/src/worker/health.ts` — `/api/health` payload
+
+When the service contract changes, update the TypeScript schemas, the JSON
+Schema, and the Pydantic models together, and add or adjust a fixture. If the
 schema grows, generate the Python models from the JSON Schema instead of
 maintaining them by hand:
 

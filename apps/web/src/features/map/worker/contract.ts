@@ -1,28 +1,30 @@
 import * as v from "valibot";
 
 /**
- * Wire contract for the gateway's trail endpoints.
+ * Client ⇄ gateway contract for the map's trail endpoint, collocated with the
+ * handler that serves it.
  *
  * The Worker validates the `bbox` query with {@link trailBboxQuerySchema}, and
  * the map client validates every GeoJSON response with
- * {@link trailCollectionSchema}. Keep the two in step through this module.
+ * {@link trailCollectionSchema}. Both sides import this module, so the route
+ * and the viewport loader speak one schema.
  */
 
 /** Web Mercator's latitude limit; the map cannot display anything beyond it. */
-export const MAX_TRAIL_LATITUDE = 85.05112878;
-export const MAX_TRAIL_LONGITUDE = 180;
+const MAX_TRAIL_LATITUDE = 85.05112878;
+const MAX_TRAIL_LONGITUDE = 180;
 
 /** Reject overly broad boxes before they turn into an expensive Overpass query. */
-export const MAX_TRAIL_BBOX_SPAN_DEGREES = 4;
+const MAX_TRAIL_BBOX_SPAN_DEGREES = 4;
 
-export const trailLongitudeSchema = v.pipe(
+const trailLongitudeSchema = v.pipe(
   v.number(),
   v.finite(),
   v.minValue(-MAX_TRAIL_LONGITUDE),
   v.maxValue(MAX_TRAIL_LONGITUDE),
 );
 
-export const trailLatitudeSchema = v.pipe(
+const trailLatitudeSchema = v.pipe(
   v.number(),
   v.finite(),
   v.minValue(-MAX_TRAIL_LATITUDE),
@@ -30,7 +32,7 @@ export const trailLatitudeSchema = v.pipe(
 );
 
 /** West, south, east, north in WGS84 degrees. */
-export const trailBboxSchema = v.pipe(
+const trailBboxSchema = v.pipe(
   v.object({
     west: trailLongitudeSchema,
     south: trailLatitudeSchema,
@@ -55,7 +57,7 @@ export const trailBboxSchema = v.pipe(
  * Deliberately rejects antimeridian-crossing boxes: Overpass expects
  * `south,west,north,east` and cannot express a wrapped longitude range.
  */
-export const trailBboxQuerySchema = v.pipe(
+const trailBboxQuerySchema = v.pipe(
   v.string(),
   v.transform((value) => value.split(",").map((part) => part.trim())),
   v.length(4, "Expected west,south,east,north."),
@@ -68,7 +70,7 @@ export const trailBboxQuerySchema = v.pipe(
   trailBboxSchema,
 );
 
-export const trailFeaturePropertiesSchema = v.object({
+const trailFeaturePropertiesSchema = v.object({
   name: v.optional(v.nullable(v.string())),
   network: v.optional(v.nullable(v.string())),
   colour: v.optional(v.nullable(v.string())),
@@ -77,17 +79,17 @@ export const trailFeaturePropertiesSchema = v.object({
 });
 
 /** One `[longitude, latitude]` pair. */
-export const trailPositionSchema = v.tuple([trailLongitudeSchema, trailLatitudeSchema]);
+const trailPositionSchema = v.tuple([trailLongitudeSchema, trailLatitudeSchema]);
 
 /** A drawable line needs at least two positions. */
-export const trailLineSchema = v.pipe(v.array(trailPositionSchema), v.minLength(2));
+const trailLineSchema = v.pipe(v.array(trailPositionSchema), v.minLength(2));
 
-export const trailMultiLineStringSchema = v.object({
+const trailMultiLineStringSchema = v.object({
   type: v.literal("MultiLineString"),
   coordinates: v.pipe(v.array(trailLineSchema), v.minLength(1)),
 });
 
-export const trailFeatureSchema = v.object({
+const trailFeatureSchema = v.object({
   type: v.literal("Feature"),
   /** Prefixed OSM id (`r123` / `w123`) so relation and way ids cannot collide. */
   id: v.optional(v.union([v.string(), v.number()])),
@@ -95,14 +97,12 @@ export const trailFeatureSchema = v.object({
   geometry: trailMultiLineStringSchema,
 });
 
-export const trailCollectionSchema = v.object({
+const trailCollectionSchema = v.object({
   type: v.literal("FeatureCollection"),
   features: v.array(trailFeatureSchema),
 });
 
 export type TrailBbox = v.InferOutput<typeof trailBboxSchema>;
-export type TrailFeatureProperties = v.InferOutput<typeof trailFeaturePropertiesSchema>;
-export type TrailPosition = v.InferOutput<typeof trailPositionSchema>;
 export type TrailFeature = v.InferOutput<typeof trailFeatureSchema>;
 export type TrailCollection = v.InferOutput<typeof trailCollectionSchema>;
 

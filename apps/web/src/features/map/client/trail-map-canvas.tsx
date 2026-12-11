@@ -1,7 +1,7 @@
 import type { Map as MapLibreMap } from "maplibre-gl";
 import mapLibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { Show, createEffect, createMemo, createSignal, lazyModule } from "solid-js";
-import type { TrailCollection } from "../../../shared/trails";
+import type { TrailCollection } from "../trails";
 import { useI18n } from "../../../integrations/i18n";
 import { useHonoClientContext } from "../../../integrations/hono-client/hono-client-context";
 import { loadTrailTile, mergeTrailCollections, trailTilesForViewport } from "./data/trails";

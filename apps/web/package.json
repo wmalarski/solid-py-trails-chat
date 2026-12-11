@@ -19,7 +19,8 @@
     "@solidjs/web": "2.0.5",
     "hono": "^5.0.0",
     "maplibre-gl": "^6.21.0",
-    "solid-js": "2.0.5"
+    "solid-js": "2.0.5",
+    "valibot": "^1.6.0"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^1.72.1",

@@ -1,5 +1,9 @@
-import type { TrailBbox, TrailCollection, TrailFeature } from "../../shared/trails";
-import { fetchOverpass, type OverpassPoint, type OverpassResponse } from "./client";
+import type { TrailBbox, TrailCollection, TrailFeature } from "./contract";
+import {
+  fetchOverpass,
+  type OverpassPoint,
+  type OverpassResponse,
+} from "../../../integrations/overpass/client";
 
 const isFiniteCoordinate = (value: number, limit: number) =>
   Number.isFinite(value) && Math.abs(value) <= limit;

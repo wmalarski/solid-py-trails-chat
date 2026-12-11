@@ -1,5 +1,5 @@
-import { parseTrailCollection } from "@app/contracts";
-import type { TrailBbox, TrailCollection, TrailFeature } from "../../../../shared/trails";
+import { parseTrailCollection } from "../../worker/contract";
+import type { TrailBbox, TrailCollection, TrailFeature } from "../../trails";
 import type { HonoClient } from "../../../../integrations/hono-client/create-client";
 import { readCachedTrailTile, writeCachedTrailTile } from "./trails-cache";
 

@@ -1,4 +1,4 @@
-import type { ChatRequest } from "@app/contracts";
+import type { ChatRequest } from "../src/features/chat/worker/contract";
 import { http } from "msw/http";
 import {
   CHAT_ENDPOINT,

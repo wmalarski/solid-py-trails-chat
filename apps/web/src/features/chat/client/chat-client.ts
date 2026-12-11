@@ -1,4 +1,4 @@
-import { parseChatEventJson, type ChatEvent, type ChatRequest } from "@app/contracts";
+import { parseChatEventJson, type ChatEvent, type ChatRequest } from "../worker/contract";
 import type { HonoClient } from "../../../integrations/hono-client/create-client";
 
 /**

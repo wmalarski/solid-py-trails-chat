@@ -1,5 +1,5 @@
 import { createFactory } from "hono/factory";
-import { fetchTrailCollection } from "../../../integrations/overpass/trails";
+import { fetchTrailCollection } from "./overpass";
 import { EDGE_CACHE_TTL_SECONDS, matchTrailCache, parseTrailBbox, putTrailCache } from "./trails";
 
 /** Handlers written outside the router still see `Env` through the factory. */

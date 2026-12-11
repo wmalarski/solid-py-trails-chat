@@ -30,7 +30,7 @@ service reached through a service binding. The JavaScript toolchain runs on
 │  ├─ src/chat.py             # chat orchestration / model call
 │  ├─ src/contracts.py        # Pydantic mirror of the wire contract
 │  └─ wrangler.jsonc
-├─ packages/contracts/        # shared request/event schema + fixtures
+├─ packages/contracts/        # gateway ⇄ Python chat contract + fixtures
 ├─ packages/ui/               # shared Solid UI component library (@app/ui)
 │  └─ src/components/ui/      # component source + collocated stories
 └─ scripts/
@@ -45,9 +45,11 @@ mirrors the two sides of the gateway in `client/` (Solid views, typed client
 calls, collocated stories) and `worker/` (a small Hono router plus its
 handlers). The root `src/worker/index.ts` only mounts those routers with
 `app.route()`, and handlers use `createFactory`/`defineHandler` from Hono so
-they keep the Worker `Env` type outside the router file. Cross-cutting code
-stays in `src/integrations` (Hono RPC client, i18n, Overpass, edge cache) and
-`src/shared`.
+they keep the Worker `Env` type outside the router file. Each slice keeps its
+client-facing contract next to the router (`worker/contract.ts`), while
+`packages/contracts` only holds the wire schema shared with the Python service.
+Cross-cutting code stays in `src/integrations` (Hono RPC client, i18n, Overpass
+client, edge cache); map-level trail types live in the map slice.
 
 ### Why one entry Worker
 
@@ -453,17 +455,23 @@ by extending `Locale` and the `dictionaries` map, then call `setLocale`.
 
 ## Wire contract
 
-`packages/contracts` is the single source of truth:
+Contracts are split by boundary:
 
-- `src/chat.ts` — Valibot schemas and inferred TypeScript types
-- `schema/chat.schema.json` — language-neutral JSON Schema
-- `fixtures/` — shared examples for tests on both sides
-- `services/chat-python/src/contracts.py` — Pydantic mirror
+- **Client ⇄ gateway** schemas live with the handler that serves them:
+  `apps/web/src/features/chat/worker/contract.ts`,
+  `apps/web/src/features/map/worker/contract.ts`, and
+  `apps/web/src/worker/health.ts`. Handlers and client code import the same
+  module, so request, response, and streamed-event validation cannot drift.
+- **Gateway ⇄ Python** schemas live in `packages/contracts`:
+  - `src/chat.ts` — Valibot schemas and inferred TypeScript types
+  - `schema/chat.schema.json` — language-neutral JSON Schema
+  - `fixtures/` — shared examples for tests on both sides
+  - `services/chat-python/src/contracts.py` — Pydantic mirror
 
-When a request or event changes, update the TypeScript schemas, the JSON Schema,
-and the Pydantic models together, and add a fixture that both test suites can
-load. Generating the Python models from the JSON Schema is the next step if the
-contract starts growing.
+When the chat request or event changes, update the feature contract, the package
+schemas, the JSON Schema, and the Pydantic models together, and add a fixture
+that both test suites can load. Generating the Python models from the JSON
+Schema is the next step if the contract starts growing.
 
 Current SSE event shapes:
 
