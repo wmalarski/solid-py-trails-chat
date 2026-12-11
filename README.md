@@ -32,7 +32,7 @@ service reached through a service binding. The JavaScript toolchain runs on
 │  └─ wrangler.jsonc
 ├─ packages/contracts/        # gateway ⇄ Python chat contract + fixtures
 ├─ packages/ui/               # shared Solid UI component library (@app/ui)
-│  └─ src/components/ui/      # component source + collocated stories
+│  └─ src/components/ui/      # one folder per component: source, story, a11y test
 └─ scripts/
    ├─ dev.mjs                 # runs the Vite app and Python service together
    └─ deploy.mjs              # ordered deploy: Python first, entry Worker last
@@ -288,8 +288,8 @@ pnpm build:storybook    # static build in apps/storybook/storybook-static
 
 Stories live beside the components they document:
 
-- `packages/ui/src/components/ui/*.stories.tsx` — one file per `@app/ui`
-  component
+- `packages/ui/src/components/ui/<name>/<name>.stories.tsx` — one file per
+  `@app/ui` component
 - `apps/web/src/features/**/client/**/*.stories.tsx` — app-level views such as `ChatView`
 
 Each story file uses CSF 3 and imports its component relatively, so it stays
@@ -358,7 +358,7 @@ criterion, level, target, markup, and suggested fixes. Run them with the rest of
 the suite (`pnpm test`) or individually:
 
 ```bash
-pnpm test packages/ui/src/components/ui/button.a11y.test.tsx
+pnpm test packages/ui/src/components/ui/button/button.a11y.test.tsx
 ```
 
 `vp test` runs two projects: Node for Worker, data, and contract tests, and
@@ -502,16 +502,17 @@ as `@app/ui/button` and `@app/ui/card`, and the theme from
 `@app/ui/styles.css`.
 
 ```bash
-# Add another component
-cd packages/ui
-pnpm dlx solidui-cli@latest add dialog
+# Add another component; the wrapper creates the component folder and export
+pnpm ui:add dialog
 ```
 
-The CLI writes source into `packages/ui/src/components/ui`. Add a `./dialog`
-entry to the `exports` map in `packages/ui/package.json` and use it as
-`@app/ui/dialog`. Tailwind scans the package through the `@source` directive in
-`apps/web/src/styles.css`; the `@ui` alias is wired in the app's Vite and
-TypeScript configs. See `packages/ui/README.md` for details.
+The wrapper runs the Solid UI CLI, which writes a flat `dialog.tsx`, then moves
+it to `packages/ui/src/components/ui/dialog/dialog.tsx`, creates the folder's
+`index.ts`, and adds the `./dialog` entry to the `exports` map in
+`packages/ui/package.json`. Use it as `@app/ui/dialog`. Add the story and
+accessibility test next to the source. Tailwind scans the package through the
+`@source` directive in `apps/web/src/styles.css`; the `@ui` alias is wired in
+the app's Vite and TypeScript configs. See `packages/ui/README.md` for details.
 
 ## Internationalization
 

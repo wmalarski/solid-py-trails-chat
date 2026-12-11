@@ -4,36 +4,36 @@
   "type": "module",
   "exports": {
     "./alert": {
-      "types": "./src/components/ui/alert.tsx",
-      "default": "./src/components/ui/alert.tsx"
+      "types": "./src/components/ui/alert/index.ts",
+      "default": "./src/components/ui/alert/index.ts"
     },
     "./badge": {
-      "types": "./src/components/ui/badge.tsx",
-      "default": "./src/components/ui/badge.tsx"
+      "types": "./src/components/ui/badge/index.ts",
+      "default": "./src/components/ui/badge/index.ts"
     },
     "./button": {
-      "types": "./src/components/ui/button.tsx",
-      "default": "./src/components/ui/button.tsx"
+      "types": "./src/components/ui/button/index.ts",
+      "default": "./src/components/ui/button/index.ts"
     },
     "./card": {
-      "types": "./src/components/ui/card.tsx",
-      "default": "./src/components/ui/card.tsx"
+      "types": "./src/components/ui/card/index.ts",
+      "default": "./src/components/ui/card/index.ts"
     },
     "./input": {
-      "types": "./src/components/ui/input.tsx",
-      "default": "./src/components/ui/input.tsx"
+      "types": "./src/components/ui/input/index.ts",
+      "default": "./src/components/ui/input/index.ts"
     },
     "./label": {
-      "types": "./src/components/ui/label.tsx",
-      "default": "./src/components/ui/label.tsx"
+      "types": "./src/components/ui/label/index.ts",
+      "default": "./src/components/ui/label/index.ts"
     },
     "./separator": {
-      "types": "./src/components/ui/separator.tsx",
-      "default": "./src/components/ui/separator.tsx"
+      "types": "./src/components/ui/separator/index.ts",
+      "default": "./src/components/ui/separator/index.ts"
     },
     "./spinner": {
-      "types": "./src/components/ui/spinner.tsx",
-      "default": "./src/components/ui/spinner.tsx"
+      "types": "./src/components/ui/spinner/index.ts",
+      "default": "./src/components/ui/spinner/index.ts"
     },
     "./cn": {
       "types": "./src/lib/utils.ts",
@@ -42,7 +42,8 @@
     "./styles.css": "./src/styles.css"
   },
   "scripts": {
-    "check": "tsc --noEmit"
+    "check": "tsc --noEmit",
+    "ui:add": "node scripts/add-component.mjs"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",

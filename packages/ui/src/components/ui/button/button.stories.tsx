@@ -1,5 +1,5 @@
 import { Button } from "./button";
-import { Spinner } from "./spinner";
+import { Spinner } from "@ui/components/ui/spinner";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 
 /** Inline Lucide "route" mark; the UI package does not ship an icon set. */

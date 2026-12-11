@@ -9,8 +9,15 @@ so they can be edited here without forking a dependency.
 ```
 packages/ui/
 ├─ components.json        # Solid UI CLI config (style: nova, alias: @ui)
+├─ scripts/
+│  └─ add-component.mjs   # `pnpm ui:add` wrapper around the Solid UI CLI
 ├─ src/
-│  ├─ components/ui/      # component source added by the CLI
+│  ├─ components/ui/
+│  │  └─ <component>/     # one folder per component
+│  │     ├─ <component>.tsx        # Solid UI-owned source
+│  │     ├─ <component>.stories.tsx
+│  │     ├─ <component>.a11y.test.tsx
+│  │     └─ index.ts               # package entrypoint
 │  ├─ lib/utils.ts        # cn() helper (clsx + tailwind-merge)
 │  ├─ solid-ui.css        # generated theme tokens + shared utilities
 │  └─ styles.css          # package stylesheet entrypoint
@@ -55,25 +62,37 @@ The app also sets the `@ui` alias in `apps/web/vite.config.ts` and
 
 ## Add a component
 
-The Solid UI CLI writes the component source and installs its dependencies:
+Always add components through the wrapper script. The Solid UI CLI has no
+option for subdirectories, so the script moves the generated source into
+`src/components/ui/<component>/`, creates the `index.ts` entrypoint, and adds the
+`./<component>` export to `package.json`:
 
 ```bash
 cd packages/ui
-pnpm dlx solidui-cli@latest add dialog
+pnpm ui:add dialog
 ```
 
-Then expose it as an explicit subpath in `package.json`:
+From the repository root, `pnpm ui:add dialog` runs the same command. Extra
+arguments are forwarded to `solidui-cli add`, for example
+`pnpm ui:add dialog --overwrite`.
 
-```json
-"./dialog": {
-  "types": "./src/components/ui/dialog.tsx",
-  "default": "./src/components/ui/dialog.tsx"
-}
+The resulting layout is:
+
+```
+src/components/ui/dialog/
+├─ dialog.tsx
+├─ dialog.stories.tsx
+├─ dialog.a11y.test.tsx
+└─ index.ts
 ```
 
-Use it from the app with `import { Dialog } from "@app/ui/dialog"`. The CLI
-generates imports through the `@ui` alias, which is already wired in both the
-package and the web app.
+The CLI keeps ownership of `<component>.tsx`; edit it only for local integration
+changes. Put stories and accessibility tests beside it in the same folder. Add a
+story and an accessibility test after generating a new component, then use it
+from the app with `import { Dialog } from "@app/ui/dialog"`.
+
+The CLI generates imports through the `@ui` alias, which is already wired in
+both the package and the web app.
 
 ## Theme
 
@@ -138,8 +157,8 @@ Playwright is already used by the end-to-end suite. Run
 
 ## Stories
 
-Each component has a collocated story, `<name>.stories.tsx`, in
-`src/components/ui`. Storybook lives in the `apps/storybook` workspace app and
-picks the files up from here; run `pnpm dev:storybook` from the repo root to
-browse them. The stories are part of this package's type check, and Storybook
-is a dev dependency used for types only.
+Each component has a collocated story, `<name>.stories.tsx`, in its
+`src/components/ui/<name>/` folder. Storybook lives in the `apps/storybook`
+workspace app and picks the files up from here; run `pnpm dev:storybook` from the
+repo root to browse them. The stories are part of this package's type check, and
+Storybook is a dev dependency used for types only.

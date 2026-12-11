@@ -179,13 +179,14 @@ When the design system is missing a component, add it from
 ad-hoc version:
 
 ```bash
-cd packages/ui
-pnpm dlx solidui-cli@latest add <component>
+pnpm ui:add <component>
 ```
 
-Then expose it as an explicit subpath in `packages/ui/package.json`, add a
-collocated story, and update `packages/ui/README.md` when the component needs
-new setup. See `packages/ui/README.md` for the full workflow.
+The wrapper runs the Solid UI CLI, moves the generated source into
+`src/components/ui/<component>/`, creates its `index.ts`, and adds the
+`./<component>` package export. Add the collocated story and accessibility test,
+and update `packages/ui/README.md` when the component needs new setup. See
+`packages/ui/README.md` for the full workflow.
 
 ## Solid 2.0
 

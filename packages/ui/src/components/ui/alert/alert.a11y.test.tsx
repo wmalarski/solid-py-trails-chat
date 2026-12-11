@@ -3,7 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser/context";
 
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "./alert";
-import { Button } from "./button";
+import { Button } from "@ui/components/ui/button";
 
 const AlertIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">

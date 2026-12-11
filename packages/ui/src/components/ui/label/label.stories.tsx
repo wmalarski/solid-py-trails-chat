@@ -1,4 +1,4 @@
-import { Input } from "./input";
+import { Input } from "@ui/components/ui/input";
 import { Label } from "./label";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 

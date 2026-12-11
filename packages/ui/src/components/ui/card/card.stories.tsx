@@ -1,5 +1,5 @@
-import { Badge } from "./badge";
-import { Button } from "./button";
+import { Badge } from "@ui/components/ui/badge";
+import { Button } from "@ui/components/ui/button";
 import {
   Card,
   CardAction,

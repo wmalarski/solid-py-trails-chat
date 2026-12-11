@@ -2,7 +2,7 @@ import { expectNoA11yViolations } from "@ui/test/a11y";
 import { describe, it } from "vite-plus/test";
 
 import { Input } from "./input";
-import { Label } from "./label";
+import { Label } from "@ui/components/ui/label";
 
 describe("Input", () => {
   it("has no WCAG violations when labelled with a `for`/`id` pair", async () => {

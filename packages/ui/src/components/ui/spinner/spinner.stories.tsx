@@ -1,4 +1,4 @@
-import { Button } from "./button";
+import { Button } from "@ui/components/ui/button";
 import { Spinner } from "./spinner";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 
