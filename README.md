@@ -19,9 +19,9 @@ service reached through a service binding. The JavaScript toolchain runs on
 │  │     ├─ client/           # viewport loader + demo fixture for mocks
 │  │     └─ worker/           # /api/trails router, handlers, Hono cache
 │  ├─ src/integrations/       # shared integrations: Hono RPC, Overpass, i18n
-│  ├─ src/worker/             # gateway entry: mounts the feature routers
+│  ├─ src/worker/             # gateway entry, Access guard, middleware
 │  ├─ e2e/                    # Playwright specs + MSW-backed fixtures
-│  ├─ wrangler.jsonc          # assets + CHAT service binding
+│  ├─ wrangler.jsonc          # assets, CHAT binding, Access vars
 │  └─ vite.config.ts
 ├─ apps/storybook/            # Storybook runtime for @app/ui and the web app
 │  └─ .storybook/             # main/preview config + preview stylesheet
@@ -62,6 +62,52 @@ service through the `CHAT` binding. The Python Worker has no route and no
 The gateway ⇄ Python seam is plain HTTP with JSON and SSE, not RPC. That keeps
 the boundary language-agnostic: a future Rust, JS, or Python service can replace
 either side without changing the contract.
+
+### Authentication with Cloudflare Access
+
+The public gateway is protected by a Worker-level Cloudflare Access application.
+Access runs at the edge, so it gates the SPA document, its static assets, and
+`/api/*` before the Worker is invoked. The Worker also verifies the
+`Cf-Access-Jwt-Assertion` header in `src/worker/access.ts` as defense in depth:
+it checks the token signature, issuer, audience, and that the signed-in email is
+`OWNER_EMAIL`. The guard fails closed, so a deployment without the Access vars
+returns `500 access_not_configured` instead of becoming public.
+
+Verification uses Hono's official `jwk` middleware from `hono/jwk`, backed by
+`hono/jwt`: it handles the RS256 JWKS lookup, `kid` matching, `iss`/`aud`, and
+the time claims. (`jwt` alone expects a static secret/public key, which does not
+fit Access's rotating JWKS.) `jwk` reads a Bearer `Authorization` header, while
+Access forwards the raw JWT in `Cf-Access-Jwt-Assertion`, so `access.ts` maps the
+header before delegating to `jwk` and caches the JWKS fetch through the Workers
+cache. Keep JWT verification in that module rather than hand-rolling it.
+
+Access is an account-level resource, not part of `wrangler.jsonc`:
+
+1. Enable Zero Trust and note the team domain
+   (`https://<team>.cloudflareaccess.com`).
+2. In **Workers & Pages → trails-web → Access**, choose **Protect this Worker
+   behind Access** and **All traffic**.
+3. Create an Allow policy with **Include → Emails → your address**. Do not use
+   `Everyone` or a login-method-only policy. Choose email one-time PIN or an SSO
+   provider such as Google/GitHub, and set the session duration.
+4. Copy the application's **AUD tag** from the Access application under
+   **Zero Trust → Access → Applications → Additional settings**, fill in
+   `CF_ACCESS_TEAM_DOMAIN`, `CF_ACCESS_AUD`, and `OWNER_EMAIL` in
+   `apps/web/wrangler.jsonc`, then run
+   `pnpm --filter @app/web cf-typegen`.
+5. Deploy. Confirm in a private window that the site redirects to the Access
+   login and that `/api/health` is gated too.
+
+The guard needs no local configuration: Vite development builds bypass it because
+Cloudflare Access is not in front of `localhost`. The bypass is selected with
+`import.meta.env.DEV`, so production builds always enforce it. Unit tests cover
+both the bypass and the production paths.
+
+For scripts and `curl`, the current guard is owner-email only, so it rejects
+Access service tokens. If you later need machine access, add a Service Auth
+policy and extend `access.ts` to accept the service-token `common_name` claim.
+The Python service needs none of this: it has no route or `workers.dev` hostname
+and is reachable only through the `CHAT` binding.
 
 ### Start mode
 
@@ -399,6 +445,10 @@ revisit when it reaches general availability.
 The gateway's `wrangler deploy` automatically uses the build output configuration
 that `vite build` writes, so do not deploy the source config directly.
 
+Access is an account-level Cloudflare resource, so `pnpm deploy` does not create
+or update it. Configure the Worker-level Access application once in the
+dashboard (or with the Access API) before pointing users at the deployment.
+
 ## Secrets and configuration
 
 Secrets belong to the Worker that uses them:
@@ -406,12 +456,15 @@ Secrets belong to the Worker that uses them:
 ```bash
 # LLM keys, once the Python service calls a provider
 pnpm exec wrangler secret put MODEL_API_KEY -c services/chat-python/wrangler.jsonc
-
-# Session/auth secrets for the public gateway
-pnpm exec wrangler secret put AUTH_SECRET -c apps/web/wrangler.jsonc
 ```
 
-For local development, put them in `.dev.vars` beside the relevant
+The public gateway has no session secret to manage: Cloudflare Access issues and
+signs the identity token. Its non-secret configuration values
+(`CF_ACCESS_TEAM_DOMAIN`, `CF_ACCESS_AUD`, and `OWNER_EMAIL`) live in
+`apps/web/wrangler.jsonc`. Local Vite development bypasses the guard
+automatically; production builds always enforce it.
+
+For local development, put secrets in `.dev.vars` beside the relevant
 `wrangler.jsonc`. Only declare a binding or secret on the service that needs it.
 
 Workers AI needs no key: declare the `AI` binding on `services/chat-python` when
@@ -501,6 +554,8 @@ Python Workers run CPython through Pyodide inside a V8 isolate. That means:
 
 - `services/chat-python/src/chat.py` returns one SSE `error` event. Replace it
   with a Workers AI streaming call.
-- The gateway has no auth, validation, or rate limiting yet.
+- Access is configured in the Cloudflare dashboard. The repository fails closed
+  until `CF_ACCESS_TEAM_DOMAIN`, `CF_ACCESS_AUD`, and `OWNER_EMAIL` are filled in
+  and the Worker is redeployed.
 - No conversation persistence. Add D1/Vectorize/AI Search behind the service
   that owns the data.

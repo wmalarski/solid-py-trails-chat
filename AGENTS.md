@@ -73,6 +73,22 @@ in the real Workers runtime. Run `pnpm hono --help` for the full command list,
 and fetch `https://hono.dev/llms.txt` with `Accept: text/markdown` for docs.
 <!-- hono-cli:end -->
 
+## Hono middleware
+
+Before hand-rolling middleware for authentication, JWT/JWK verification, cookies,
+CORS, CSRF, caching, or similar, check the official Hono middleware docs at
+`https://hono.dev/docs/middleware/builtin` and the relevant helper page. Prefer
+the built-in `hono/*` module when it covers the requirement, and document any
+small adapter needed for a non-standard header or runtime. Fetch a page as
+Markdown with:
+
+```bash
+curl -H "Accept: text/markdown" https://hono.dev/docs/middleware/builtin/jwk
+```
+
+The Access guard in `apps/web/src/worker/access.ts` is the reference: it uses
+`hono/jwk` for remote JWKS verification instead of a hand-written verifier.
+
 ## Imports
 
 Inside `apps/web`, import across folders with the `~/*` alias

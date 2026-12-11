@@ -1,5 +1,6 @@
 import { defineHandler } from "hono/handler";
 import { Hono } from "hono";
+import { accessGuard, type AccessEnv } from "./access";
 import { createHealthResponse } from "./health";
 import {
   apiRateLimiter,
@@ -18,10 +19,14 @@ import trails from "~/features/map/worker";
  * here with `app.route()`, so routes and their handlers stay next to the rest of
  * the slice. Cross-cutting endpoints such as the liveness probe stay here.
  */
-const app = new Hono<{ Bindings: Env }>()
+const app = new Hono<AccessEnv>()
   .use("*", requestIdMiddleware)
   .use("*", requestLogger)
   .use("*", secureHeadersMiddleware)
+  // Reject requests that bypass Cloudflare Access before they spend rate-limit
+  // quota. In production Access already gates the edge; this checks the JWT it
+  // forwards and verifies the signed-in email is the owner.
+  .use("*", accessGuard)
   .use("*", requestTimeout)
   .use("/api/*", apiRateLimiter)
   .get(

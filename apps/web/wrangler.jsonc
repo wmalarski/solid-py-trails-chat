@@ -17,6 +17,14 @@
   ],
   "vars": {
     "OVERPASS_URL": "https://overpass-api.de/api/interpreter",
+    // Set these after creating the Worker-level Access application. The
+    // gateway fails closed (500 access_not_configured) while they are empty.
+    // `CF_ACCESS_TEAM_DOMAIN` is the team URL, without a trailing slash;
+    // `CF_ACCESS_AUD` is the application's AUD tag; `OWNER_EMAIL` is the only
+    // signed-in address allowed through.
+    "CF_ACCESS_TEAM_DOMAIN": "",
+    "CF_ACCESS_AUD": "",
+    "OWNER_EMAIL": "",
   },
   "ratelimits": [
     {
