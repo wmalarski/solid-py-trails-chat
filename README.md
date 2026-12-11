@@ -325,10 +325,13 @@ To document a new component, add `<name>.stories.tsx` next to it with the
 
 ## Testing
 
-`vp test` runs Vitest from the workspace root. The shared setup file in
-`apps/web/src/test/setup.ts` starts MSW's Node.js server with the handlers from
-`apps/web/src/features/chat/worker/chat.mocks.ts`, fails on unhandled requests, and resets
-story-specific overrides after every test:
+`vp test` runs Vitest from the workspace root with two projects. The `node`
+project covers Worker, data, and contract tests and uses the shared setup file in
+`apps/web/src/test/setup.ts`; the `browser` project renders components in
+Chromium for accessibility checks (see below). The Node setup starts MSW's
+Node.js server with the handlers from
+`apps/web/src/features/chat/worker/chat.mocks.ts`, fails on unhandled requests,
+and resets story-specific overrides after every test:
 
 ```ts
 import { afterAll, afterEach, beforeAll } from "vite-plus/test";
@@ -344,6 +347,26 @@ client. `chat-client.test.ts` covers both the streamed reply and the Worker
 error path. Keep new mock handlers beside their router, as
 `apps/web/src/features/chat/worker/chat.mocks.ts` does, rather
 than stubbing `fetch` in individual tests or stories.
+
+### Component accessibility tests
+
+`packages/ui` components and `apps/web` views have collocated
+`<name>.a11y.test.tsx` files that run axe-core against the WCAG 2.0–2.2 A/AA
+rules. They use `expectNoA11yViolations` from `@ui/test/a11y`, which mounts the
+component in Chromium, waits for it to settle, and fails with the rule,
+criterion, level, target, markup, and suggested fixes. Run them with the rest of
+the suite (`pnpm test`) or individually:
+
+```bash
+pnpm test packages/ui/src/components/ui/button.a11y.test.tsx
+```
+
+`vp test` runs two projects: Node for Worker, data, and contract tests, and
+browser mode for component tests. Browser mode loads the app stylesheet and the
+dark theme from `apps/web/src/test/browser-setup.ts`, so axe checks real layout
+and color contrast. Playwright is already used by the end-to-end suite; run
+`pnpm exec playwright install chromium` once if the browser is missing. See
+`packages/ui/README.md` for the harness and its `ready` hook.
 
 ### End-to-end tests
 

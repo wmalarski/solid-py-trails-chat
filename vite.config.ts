@@ -1,13 +1,22 @@
 import { fileURLToPath } from "node:url";
+import solid from "@solidjs/vite-plugin";
+import tailwindcss from "@tailwindcss/vite";
 import solidV2 from "eslint-plugin-solid/configs/v2";
 import { defineConfig } from "vite-plus";
+import { playwright } from "vite-plus/test/browser-playwright";
 
 export default defineConfig({
+  // Component tests render Solid TSX, so every test project needs Solid's
+  // compiler. Tailwind lets the browser project scan the app and UI sources,
+  // so accessibility checks run against the production stylesheet.
+  plugins: [solid({ extensions: [".jsx", ".tsx"] }), tailwindcss()],
   // Tests import app modules from the repository root, so the `~/*` alias from
-  // `apps/web/tsconfig.json` needs a matching Vite resolver here.
+  // `apps/web/tsconfig.json` and the `@ui/*` alias used inside `packages/ui`
+  // need matching Vite resolvers here.
   resolve: {
     alias: {
       "~": fileURLToPath(new URL("./apps/web/src", import.meta.url)),
+      "@ui": fileURLToPath(new URL("./packages/ui/src", import.meta.url)),
     },
   },
   staged: {
@@ -29,11 +38,35 @@ export default defineConfig({
     ],
   },
   test: {
-    environment: "node",
-    include: ["apps/**/*.test.ts", "packages/**/*.test.ts"],
-    // MSW runs one interception server for the whole suite; tests override
-    // handlers with `server.use(...)` and the setup resets them after each test.
-    setupFiles: ["./apps/web/src/test/setup.ts"],
+    // Worker and data tests stay in Node; components render in a real browser
+    // so axe can inspect layout, styles, and color contrast.
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: "node",
+          environment: "node",
+          include: ["apps/**/*.test.ts", "packages/**/*.test.ts"],
+          // MSW runs one interception server for the whole Node suite; tests
+          // override handlers with `server.use(...)` and the setup resets them.
+          setupFiles: ["./apps/web/src/test/setup.ts"],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: "browser",
+          include: ["apps/**/*.a11y.test.tsx", "packages/**/*.a11y.test.tsx"],
+          setupFiles: ["./apps/web/src/test/browser-setup.ts"],
+          browser: {
+            enabled: true,
+            headless: true,
+            provider: playwright(),
+            instances: [{ browser: "chromium" }],
+          },
+        },
+      },
+    ],
   },
   lint: {
     // Wrangler's generated runtime declarations intentionally overlap DOM.

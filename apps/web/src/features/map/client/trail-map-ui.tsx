@@ -146,7 +146,7 @@ export const TrailMapFooter = () => (
   <footer class="flex shrink-0 flex-wrap items-center gap-x-1 px-1 text-xs leading-relaxed text-muted-foreground">
     <span>Data ©</span>
     <a
-      class="underline underline-offset-2 hover:text-foreground"
+      class="py-1 underline underline-offset-2 hover:text-foreground"
       href="https://www.openstreetmap.org/copyright"
       target="_blank"
       rel="noreferrer"
@@ -155,7 +155,7 @@ export const TrailMapFooter = () => (
     </a>
     <span>· Basemap</span>
     <a
-      class="underline underline-offset-2 hover:text-foreground"
+      class="py-1 underline underline-offset-2 hover:text-foreground"
       href="https://openfreemap.org"
       target="_blank"
       rel="noreferrer"
@@ -165,7 +165,7 @@ export const TrailMapFooter = () => (
     <span>
       (©{" "}
       <a
-        class="underline underline-offset-2 hover:text-foreground"
+        class="py-1 underline underline-offset-2 hover:text-foreground"
         href="https://www.openmaptiles.org"
         target="_blank"
         rel="noreferrer"
@@ -176,7 +176,7 @@ export const TrailMapFooter = () => (
     </span>
     <span>· Terrain ©</span>
     <a
-      class="underline underline-offset-2 hover:text-foreground"
+      class="py-1 underline underline-offset-2 hover:text-foreground"
       href="https://mapterhorn.com/attribution"
       target="_blank"
       rel="noreferrer"

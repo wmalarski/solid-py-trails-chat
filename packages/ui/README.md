@@ -97,6 +97,45 @@ the diagnostic.
 pnpm --filter @app/ui check
 ```
 
+## Accessibility tests
+
+Each component has a collocated `<name>.a11y.test.tsx` that renders
+representative states and runs [axe-core](https://github.com/dequelabs/axe-core)
+against the markup. The suite checks the WCAG 2.0, 2.1, and 2.2 A/AA rule set in
+Vitest's browser mode (Chromium through Playwright):
+
+```tsx
+import { expectNoA11yViolations } from "@ui/test/a11y";
+
+await expectNoA11yViolations(() => (
+  <Button size="icon" aria-label="Open route">
+    <RouteIcon />
+  </Button>
+));
+```
+
+A failure reports the axe rule, WCAG criterion, conformance level, target
+selector, markup, and suggested fixes. Use `checkA11y` instead when a test also
+needs to assert on `passes` or `incomplete` results.
+
+The browser project loads `apps/web/src/styles.css` and the app's dark theme, so
+axe checks real layout and color contrast. It also covers the app views in
+`apps/web/src/**/*.a11y.test.tsx`. Use the `ready` hook to drive the component
+into an interactive or async state before the scan:
+
+```tsx
+await expectNoA11yViolations(() => <ChatShell />, {
+  ready: async () => {
+    await page.getByLabelText("Message").fill("When should I hike?");
+    await page.getByRole("button", { name: "Send" }).click();
+    await expect.element(page.getByText(reply)).toBeVisible();
+  },
+});
+```
+
+Playwright is already used by the end-to-end suite. Run
+`pnpm exec playwright install chromium` once if the browser is missing.
+
 ## Stories
 
 Each component has a collocated story, `<name>.stories.tsx`, in

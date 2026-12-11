@@ -4,8 +4,9 @@
   "ignoreBinaries": ["uv"],
   // Root-level convenience dependencies for commands documented in the README
   // and AGENTS.md: `pnpm exec wrangler ...` and `pnpm hono ...`. They are
-  // invoked as CLIs, never imported.
-  "ignoreDependencies": ["wrangler", "@hono/cli"],
+  // invoked as CLIs, never imported. `tailwindcss` is the runtime peer of
+  // `@tailwindcss/vite`, which the test config imports to style browser tests.
+  "ignoreDependencies": ["wrangler", "@hono/cli", "tailwindcss"],
   "workspaces": {
     "apps/web": {
       // Ships the agent skills and diagnostics helpers documented in AGENTS.md,

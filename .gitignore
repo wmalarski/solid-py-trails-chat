@@ -4,6 +4,7 @@ storybook-static/
 playwright-report/
 test-results/
 blob-report/
+.vitest/
 .wrangler/
 .venv/
 __pycache__/

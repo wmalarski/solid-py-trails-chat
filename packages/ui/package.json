@@ -55,11 +55,13 @@
   },
   "devDependencies": {
     "@solidjs/web": "2.0.5",
+    "axe-core": "^4.14.1",
     "solid-js": "2.0.5",
     "storybook": "^11.0.3",
     "storybook-solidjs-vite": "^11.0.1",
     "tailwindcss": "^4.3.5",
-    "typescript": "~7.0.2"
+    "typescript": "~7.0.2",
+    "vite-plus": "catalog:"
   },
   "peerDependencies": {
     "@solidjs/web": "^2.0.0",
