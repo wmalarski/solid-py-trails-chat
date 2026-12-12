@@ -162,3 +162,7 @@ Python Workers run CPython through Pyodide inside a V8 isolate. That means:
 - If a dependency truly cannot run in Pyodide, keep the `CHAT` boundary and move
   the implementation to a Container or an external service. The rest of the app
   does not change.
+
+The service's internal design — the agent loop, the model call, and the
+transit-data pipeline that feeds it — is defined in
+[Python chat service architecture](python-chat-architecture.md).

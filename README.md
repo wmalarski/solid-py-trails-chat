@@ -66,6 +66,8 @@ binding to the locally running `chat-python` Worker. See
   bundle size.
 - [Deploy](docs/deploy.md) — ordered deploy, Access setup, secrets.
 - [Wire contract](docs/contracts.md) — gateway ⇄ Python payloads and SSE.
+- [Python chat architecture](docs/python-chat-architecture.md) — chat agent
+  design, model choice, and the PL/SK/CZ timetable pipeline.
 
 UI components: [packages/ui/README.md](packages/ui/README.md).
 
