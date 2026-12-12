@@ -20,8 +20,40 @@ export const requestLogger = logger();
 /** Reuses a valid incoming request id or generates a UUID for this request. */
 export const requestIdMiddleware = requestId();
 
-/** Adds the standard browser security headers to every response. */
-export const secureHeadersMiddleware = secureHeaders();
+/**
+ * Adds the standard browser security headers to every Worker response.
+ *
+ * Static HTML and assets are served by the assets binding, so their policy
+ * lives in `public/_headers`. API responses are JSON or SSE and have no
+ * document features to allow, so their policy can deny everything.
+ */
+export const secureHeadersMiddleware = secureHeaders({
+  contentSecurityPolicy: {
+    defaultSrc: ["'none'"],
+    baseUri: ["'none'"],
+    formAction: ["'none'"],
+    frameAncestors: ["'none'"],
+  },
+  permissionsPolicy: {
+    accelerometer: [],
+    autoplay: [],
+    browsingTopics: [],
+    camera: [],
+    displayCapture: [],
+    encryptedMedia: [],
+    geolocation: [],
+    gyroscope: [],
+    magnetometer: [],
+    microphone: [],
+    midi: [],
+    payment: [],
+    pictureInPicture: [],
+    publickeyCredentialsGet: [],
+    screenWakeLock: [],
+    usb: [],
+    xrSpatialTracking: [],
+  },
+});
 
 /**
  * Applies Cloudflare's native Rate Limiting API to API requests.

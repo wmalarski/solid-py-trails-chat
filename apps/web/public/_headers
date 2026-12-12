@@ -1,0 +1,20 @@
+# Security headers for the static SPA shell and its assets. Responses generated
+# by the Worker (the /api/* routes) never reach this file; secureHeaders() in
+# src/worker/middleware.ts applies to those instead.
+#
+# style-src needs 'unsafe-inline' because MapLibre writes inline styles on its
+# canvas, controls, and popups. Scripts stay restricted to same-origin bundles.
+/*
+  Content-Security-Policy: default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tiles.openfreemap.org https://tiles.mapterhorn.com; font-src 'self'; connect-src 'self' https://tiles.openfreemap.org https://tiles.mapterhorn.com; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests
+  Permissions-Policy: accelerometer=(), autoplay=(), browsing-topics=(), camera=(), display-capture=(), encrypted-media=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), midi=(), payment=(), picture-in-picture=(), publickey-credentials-get=(), screen-wake-lock=(), usb=(), xr-spatial-tracking=()
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Resource-Policy: same-origin
+  Origin-Agent-Cluster: ?1
+  Referrer-Policy: strict-origin-when-cross-origin
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  X-Content-Type-Options: nosniff
+  X-DNS-Prefetch-Control: off
+  X-Download-Options: noopen
+  X-Frame-Options: DENY
+  X-Permitted-Cross-Domain-Policies: none
+  X-XSS-Protection: 0
