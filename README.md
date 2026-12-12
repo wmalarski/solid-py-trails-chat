@@ -349,7 +349,8 @@ project covers Worker, data, and contract tests and uses the shared setup file i
 `apps/web/src/test/setup.ts`; the `browser` project renders components in
 Chromium for accessibility checks (see below). The Node setup starts MSW's
 Node.js server with the handlers from
-`apps/web/src/features/chat/worker/chat.mocks.ts`, fails on unhandled requests,
+`apps/web/src/features/chat/worker/chat.mocks.ts` and
+`apps/web/src/features/map/client/data/trails.mocks.ts`, fails on unhandled requests,
 and resets story-specific overrides after every test:
 
 ```ts
