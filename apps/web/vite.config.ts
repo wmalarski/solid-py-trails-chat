@@ -2,6 +2,7 @@ import { fileURLToPath } from "node:url";
 import { cloudflare } from "@cloudflare/vite-plugin";
 import solid from "@solidjs/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
+import { visualizer } from "rollup-plugin-visualizer";
 import { defineConfig, lazyPlugins } from "vite-plus";
 import { playwright } from "vite-plus/test/browser-playwright";
 
@@ -10,6 +11,7 @@ export default defineConfig(({ mode }) => {
   // plugins expect the app's dev/build pipeline and do not serve a test page.
   // Tests only need Solid's TSX compiler and Tailwind's stylesheet.
   const testing = mode === "test";
+  const analyze = process.env.BUNDLE_ANALYZE === "1";
 
   return {
     plugins: testing
@@ -22,6 +24,19 @@ export default defineConfig(({ mode }) => {
           solid({ start: true, diagnostics: true }),
           tailwindcss(),
           cloudflare(),
+          // `pnpm size:why` sets this flag to emit module-level stats (and
+          // hidden source maps) for the analysis report. Normal builds skip
+          // both, so their chunks stay byte-identical.
+          ...(analyze
+            ? [
+                visualizer({
+                  template: "raw-data",
+                  filename: "bundle-stats.json",
+                  emitFile: true,
+                  sourcemap: true,
+                }),
+              ]
+            : []),
         ]),
     resolve: {
       alias: {
@@ -64,6 +79,11 @@ export default defineConfig(({ mode }) => {
     },
     build: {
       target: "esnext",
+      // Analysis builds need source maps to attribute minified bytes to
+      // modules. Leave `sourcemap` untouched otherwise: the Cloudflare plugin
+      // already enables it for the Worker, and changing it would alter the
+      // deployed chunk.
+      ...(analyze ? { sourcemap: "hidden" as const } : {}),
       // MapLibre is a single lazy chunk (~1.1 MB minified); the warning would
       // only repeat what the explicit dynamic import already records.
       chunkSizeWarningLimit: 1200,

@@ -252,6 +252,12 @@ pnpm knip
 pnpm test
 # or: pnpm exec vp test
 
+# Build and verify client/Worker bundle sizes against the baseline
+pnpm size
+
+# Record an intentional bundle size change
+pnpm size:update
+
 # Run the Playwright browser tests against the dev server
 pnpm test:e2e
 
@@ -477,6 +483,64 @@ Install the browser once per machine (and on CI) before the first run:
 ```bash
 pnpm exec playwright install --with-deps chromium
 ```
+
+### Bundle size regression
+
+`pnpm size` builds the app and checks the client and Worker bundles against
+[Size Limit](https://github.com/ai/size-limit) budgets in
+`apps/web/.size-limit.mjs`, then compares every measured bundle with the
+checked-in snapshot in `apps/web/bundle-size.baseline.json`. Sizes are brotli,
+because that is what Cloudflare serves:
+
+| Bundle                         | What it covers                                |
+| ------------------------------ | --------------------------------------------- |
+| `client: initial JS`           | the Solid entry chunk                         |
+| `client: initial CSS`          | Tailwind output referenced by the document    |
+| `client: initial load`         | entry JavaScript plus CSS                     |
+| `client: lazy maplibre`        | the map chunk loaded when the map pane mounts |
+| `client: lazy maplibre worker` | MapLibre's web worker                         |
+| `client: all assets`           | every file in `dist/client/assets`, fonts too |
+| `worker: bundle`               | the deployable gateway Worker                 |
+
+The absolute `limit` is a hard ceiling with a little headroom, while the
+baseline is a snapshot: any growth fails the check, so a size increase becomes a
+reviewable diff instead of silent drift. After confirming that the change is
+intended, record it with:
+
+```bash
+pnpm size:update
+```
+
+Review the updated `apps/web/bundle-size.baseline.json` and include it in the
+same change. `pnpm verify` runs `pnpm size` last. To re-measure an existing
+build, use `node scripts/bundle-size.mjs --no-build`; add `--tolerance 2` to
+allow up to 2% growth, or `--json` for a machine-readable report. Keep the entry
+names in `.size-limit.mjs` stable: they are the baseline keys.
+
+#### Why is a bundle big?
+
+When `pnpm size` reports growth, `pnpm size:why` runs an analysis build with
+hidden source maps and attributes every minified byte in each JS chunk to a
+package and module:
+
+```
+client · assets/virtual_solid-ssr-entry-client-*.js
+  chunk: 201.65 kB minified · 63.27 kB brotli · 197.15 kB attributed to modules
+
+  packages
+     32.7%    64.38 kB  @solidjs/signals
+     15.1%    29.70 kB  @ui-sdk/core
+       15%    29.50 kB  tailwind-merge
+     13.2%    25.96 kB  project
+```
+
+The command is analysis-only: it removes the maps and statistics it generates
+afterwards, and the next `pnpm size` rebuilds the production output. Raw stats
+stay in `apps/web/.size-report/*.json`; drop one into the
+[Rollup Visualizer viewer](https://btd.github.io/rollup-plugin-visualizer/) for
+a treemap. `--top <n>` limits the rows and `--json` prints the report for a
+script. The attribution covers JavaScript; CSS, fonts, and other assets are
+covered by the budgets in `pnpm size`.
 
 ## Deploy
 

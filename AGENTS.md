@@ -45,6 +45,11 @@ them):
   add a documented exception to `knip.jsonc` only when the usage is real but
   not statically visible (for example a tool loaded by path).
 - `pnpm test` — or `vp test`.
+- `pnpm size` — build the client and Worker, check bundle budgets, and compare
+  against `apps/web/bundle-size.baseline.json`. Run `pnpm size:update` only for
+  an intentional size change, and include the baseline diff in the change.
+  `pnpm size:why` attributes the change to packages and modules; it is
+  analysis-only and writes raw stats to `apps/web/.size-report/`.
 
 Keep `knip.jsonc` in sync with the workspace: new package scripts, entry
 points, or tooling that Knip cannot detect should be represented there rather

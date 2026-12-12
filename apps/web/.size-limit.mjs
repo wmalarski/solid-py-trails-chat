@@ -1,0 +1,57 @@
+/**
+ * Performance budgets for the built client and the gateway Worker.
+ *
+ * Run `pnpm size` to build, measure with brotli, and compare against
+ * `bundle-size.baseline.json`. `pnpm size:update` records an intended change.
+ * Limits sit roughly 5-8% above the measured size, so ordinary edits do not
+ * trip the absolute budget; the baseline catches the first byte of growth.
+ *
+ * @type {import("size-limit").SizeLimitConfig}
+ */
+export default [
+  {
+    // The entry chunk the Solid start plugin generates from App.tsx.
+    name: "client: initial JS",
+    path: "dist/client/assets/virtual_solid-ssr-entry-client-*.js",
+    limit: "68 kB",
+  },
+  {
+    // Tailwind output loaded by the document before first paint.
+    name: "client: initial CSS",
+    path: "dist/client/assets/virtual_solid-ssr-entry-client-*.css",
+    limit: "17 kB",
+  },
+  {
+    // What the browser downloads before the first render.
+    name: "client: initial load",
+    path: [
+      "dist/client/assets/virtual_solid-ssr-entry-client-*.js",
+      "dist/client/assets/virtual_solid-ssr-entry-client-*.css",
+    ],
+    limit: "84 kB",
+  },
+  {
+    // Loaded lazily when the map pane mounts (see README, "Map pane").
+    name: "client: lazy maplibre",
+    path: "dist/client/assets/maplibre-gl-*.js",
+    limit: "265 kB",
+  },
+  {
+    // MapLibre's web worker; also lazy.
+    name: "client: lazy maplibre worker",
+    path: "dist/client/assets/maplibre-gl-worker-*.mjs",
+    limit: "132 kB",
+  },
+  {
+    // Catches new or unexpectedly large files (fonts, images, stray chunks).
+    name: "client: all assets",
+    path: "dist/client/assets/**/*",
+    limit: "560 kB",
+  },
+  {
+    // The Worker upload; it is cold-started on every isolate.
+    name: "worker: bundle",
+    path: "dist/trails_web/index.js",
+    limit: "34 kB",
+  },
+];

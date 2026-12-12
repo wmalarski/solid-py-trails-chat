@@ -1,6 +1,7 @@
 node_modules/
 dist/
 storybook-static/
+.size-report/
 playwright-report/
 test-results/
 blob-report/
