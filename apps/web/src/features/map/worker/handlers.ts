@@ -1,4 +1,5 @@
 import { createFactory } from "hono/factory";
+
 import { fetchTrailCollection } from "./overpass";
 import { parseTrailBbox, TRAIL_CACHE_CONTROL } from "./trails";
 
@@ -19,7 +20,7 @@ export const getTrails = factory.defineHandler(async (context) => {
   try {
     const collection = await fetchTrailCollection(bbox, context.env.OVERPASS_URL || undefined);
 
-    return new Response(JSON.stringify(collection), {
+    return Response.json(collection, {
       headers: {
         "content-type": "application/geo+json; charset=utf-8",
         "cache-control": TRAIL_CACHE_CONTROL,

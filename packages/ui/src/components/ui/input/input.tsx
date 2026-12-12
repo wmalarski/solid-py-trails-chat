@@ -1,7 +1,6 @@
-import { type ComponentProps } from "@solidjs/web";
-import { Input as SdkInput } from "@ui-sdk/solid/input";
-
+import type { ComponentProps } from "@solidjs/web";
 import { cn } from "@ui/lib/utils";
+import { Input as SdkInput } from "@ui-sdk/solid/input";
 
 type InputProps = Omit<ComponentProps<typeof SdkInput>, "class"> & {
   class?: string;

@@ -40,6 +40,7 @@ export async function checkA11y(
   // `appendChild` rather than `append`: `worker-configuration.d.ts` merges the
   // HTMLRewriter `Element.append(content, options)` signature into DOM's
   // `Element`, which makes `append(node)` fail to type-check in the app.
+  // oxlint-disable-next-line unicorn/prefer-dom-node-append -- HTMLRewriter merges an incompatible append() signature.
   document.body.appendChild(container);
 
   const dispose = render(markup, container);
@@ -86,9 +87,9 @@ export function formatA11yReport(results: axe.AxeResults): string {
     }.`,
   ];
 
-  results.violations.forEach((violation, index) => {
+  for (const [index, violation] of results.violations.entries()) {
     sections.push(formatViolation(violation, index));
-  });
+  }
 
   if (results.incomplete.length > 0) {
     sections.push(
@@ -104,7 +105,7 @@ export function formatA11yReport(results: axe.AxeResults): string {
 function formatViolation(violation: axe.Result, index: number): string {
   const nodes = violation.nodes.map((node) => {
     const target = formatTarget(node.target);
-    const html = truncate(node.html.replace(/\s+/g, " "), 240);
+    const html = truncate(node.html.replaceAll(/\s+/gu, " "), 240);
 
     return [
       `  Target: ${target}`,
@@ -124,16 +125,20 @@ function formatViolation(violation: axe.Result, index: number): string {
 
 /** Turns axe's `wcag412`/`wcag21aa` tags into `WCAG 4.1.2 (Level A)`. */
 function formatWcagTags(tags: string[]): string {
-  const criteria = unique(tags.map(successCriterion).filter(isString));
-  const levels = unique(tags.map(conformanceLevel).filter(isString));
+  const criteria = unique(
+    tags.map((tag) => successCriterion(tag)).filter((value) => isString(value)),
+  );
+  const levels = unique(
+    tags.map((tag) => conformanceLevel(tag)).filter((value) => isString(value)),
+  );
   const parts = [criteria.length > 0 ? `WCAG ${criteria.join(", ")}` : "", ...levels];
 
   return parts.filter((part) => part.length > 0).join(" · ");
 }
 
-const successCriterionTag = /^wcag(\d)(\d)(\d+)$/;
-const conformanceLevelTag = /^wcag(2|21|22)(a{1,3})$/;
-const majorMinorDigits = /(\d)(\d)/;
+const successCriterionTag = /^wcag(?<major>\d)(?<minor>\d)(?<criterion>\d+)$/u;
+const conformanceLevelTag = /^wcag(?<version>2|21|22)(?<level>a{1,3})$/u;
+const majorMinorDigits = /(?<major>\d)(?<minor>\d)/u;
 
 function successCriterion(tag: string): string | null {
   const match = successCriterionTag.exec(tag);
@@ -142,7 +147,8 @@ function successCriterion(tag: string): string | null {
     return null;
   }
 
-  return `${match[1]}.${match[2]}.${Number(match[3])}`;
+  const { major = "", minor = "", criterion = "" } = match.groups ?? {};
+  return `${major}.${minor}.${Number(criterion)}`;
 }
 
 function conformanceLevel(tag: string): string | null {
@@ -152,8 +158,10 @@ function conformanceLevel(tag: string): string | null {
     return null;
   }
 
-  const [, version, level] = match;
-  return `Level ${level.toUpperCase()} (WCAG ${version === "2" ? "2.0" : version.replace(majorMinorDigits, "$1.$2")})`;
+  const { version = "", level = "" } = match.groups ?? {};
+  return `Level ${level.toUpperCase()} (WCAG ${
+    version === "2" ? "2.0" : version.replace(majorMinorDigits, "$<major>.$<minor>")
+  })`;
 }
 
 function formatTarget(target: axe.UnlabelledFrameSelector): string {
@@ -182,5 +190,7 @@ function isString(value: string | null): value is string {
 }
 
 function nextFrame(): Promise<void> {
-  return new Promise((resolve) => requestAnimationFrame(() => resolve()));
+  return new Promise((resolve) => {
+    requestAnimationFrame(() => resolve());
+  });
 }

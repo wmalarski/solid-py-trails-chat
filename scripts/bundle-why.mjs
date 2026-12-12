@@ -1,16 +1,15 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, globSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import { brotliCompressSync } from "node:zlib";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const root = resolve(import.meta.dirname, "..");
 const webDir = resolve(root, "apps/web");
 const distDir = resolve(webDir, "dist");
 const reportDir = resolve(webDir, ".size-report");
 
-const PACKAGE_NAME = /^((?:@[^/]+\/)?[^/]+)/;
-const PROJECT_ROOT = /^.*\/(apps|packages|services)\//;
+const PACKAGE_NAME = /^(?<packageName>(?:@[^/]+\/)?[^/]+)/u;
+const PROJECT_ROOT = /^.*\/(?<projectRoot>apps|packages|services)\//u;
 
 const usage = `Explain what fills each built JS chunk, so a size change can be
 turned into an optimization decision.
@@ -159,12 +158,12 @@ function packageOf(id) {
   }
 
   const afterLastMarker = id.split("/node_modules/").at(-1) ?? "";
-  return afterLastMarker.match(PACKAGE_NAME)?.[1] ?? "unknown";
+  return afterLastMarker.match(PACKAGE_NAME)?.groups?.packageName ?? "unknown";
 }
 
 function shortModuleName(id) {
   if (!id.includes("/node_modules/")) {
-    const projectPath = id.replace(PROJECT_ROOT, "$1/");
+    const projectPath = id.replace(PROJECT_ROOT, "$<projectRoot>/");
     return projectPath.startsWith("/") ? id : projectPath;
   }
 

@@ -1,8 +1,7 @@
 import { spawn } from "node:child_process";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const root = resolve(import.meta.dirname, "..");
 
 const children = [
   spawn("pnpm", ["--filter", "@app/web", "dev"], { cwd: root, stdio: "inherit" }),

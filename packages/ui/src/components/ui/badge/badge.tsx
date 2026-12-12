@@ -1,8 +1,9 @@
-import { dynamic, type JSX, type ComponentProps, type ValidComponent } from "@solidjs/web";
-import { cva, type VariantProps } from "class-variance-authority";
-import { isStatic, omit } from "solid-js";
-
+import type { ComponentProps, JSX, ValidComponent } from "@solidjs/web";
+import { dynamic } from "@solidjs/web";
 import { cn } from "@ui/lib/utils";
+import type { VariantProps } from "class-variance-authority";
+import { cva } from "class-variance-authority";
+import { isStatic, omit } from "solid-js";
 
 type PolymorphicProps<T extends ValidComponent, P> = Omit<P, "as" | "class" | "children"> &
   Omit<ComponentProps<T>, keyof P | "as" | "class" | "children" | "onChange"> & {
@@ -36,6 +37,9 @@ type BadgeProps<T extends ValidComponent = "span"> = PolymorphicProps<T, Compone
   Pick<ComponentProps<T>, "class">;
 
 const Badge = <T extends ValidComponent = "span">(props: BadgeProps<T>) => {
+  // The polymorphic wrapper narrows the generic props to the default element
+  // before omitting the wrapper-only keys.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion
   const others = omit(props as BadgeProps, "class", "as", "variant");
   const Comp = dynamic(() => props.as ?? "span", {
     static: isStatic(props, "as"),
@@ -50,4 +54,4 @@ const Badge = <T extends ValidComponent = "span">(props: BadgeProps<T>) => {
   );
 };
 
-export { Badge, badgeVariants, type BadgeProps };
+export { Badge, type BadgeProps, badgeVariants };

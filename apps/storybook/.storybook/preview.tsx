@@ -1,9 +1,10 @@
+import "./preview.css";
+
 import { mswLoader } from "msw-storybook-addon/csf3";
-import { createDecorator, type Preview } from "storybook-solidjs-vite";
+import type { Preview } from "storybook-solidjs-vite";
+import { createDecorator } from "storybook-solidjs-vite";
 
 import { withI18n } from "../../web/src/integrations/storybook/i18n-decorator";
-
-import "./preview.css";
 
 /**
  * Mirrors `apps/web/src/Document.tsx`: the theme tokens switch on the

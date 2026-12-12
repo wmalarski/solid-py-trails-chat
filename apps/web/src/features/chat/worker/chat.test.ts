@@ -1,7 +1,9 @@
 import { MAX_CHAT_MESSAGE_CHARS, MAX_CHAT_MESSAGES } from "@app/contracts";
 import { describe, expect, it } from "vite-plus/test";
+
 import { createTestEnv } from "~/test/env";
 import app from "~/worker";
+
 import { MAX_CHAT_REQUEST_BYTES } from "./contract";
 
 /** Env whose chat service records whether the gateway forwarded the request. */
@@ -37,7 +39,7 @@ describe("POST /api/chat", () => {
     );
 
     expect(response.status).toBe(400);
-    await expect(response.json()).resolves.toEqual({ error: "invalid_chat_request" });
+    await expect(response.json()).resolves.toStrictEqual({ error: "invalid_chat_request" });
     expect(wasCalled()).toBe(false);
   });
 
@@ -55,7 +57,7 @@ describe("POST /api/chat", () => {
     );
 
     expect(response.status).toBe(400);
-    await expect(response.json()).resolves.toEqual({ error: "invalid_chat_request" });
+    await expect(response.json()).resolves.toStrictEqual({ error: "invalid_chat_request" });
     expect(wasCalled()).toBe(false);
   });
 
@@ -73,7 +75,7 @@ describe("POST /api/chat", () => {
     );
 
     expect(response.status).toBe(415);
-    await expect(response.json()).resolves.toEqual({ error: "unsupported_media_type" });
+    await expect(response.json()).resolves.toStrictEqual({ error: "unsupported_media_type" });
     expect(wasCalled()).toBe(false);
   });
 
@@ -94,7 +96,7 @@ describe("POST /api/chat", () => {
     );
 
     expect(response.status).toBe(403);
-    await expect(response.json()).resolves.toEqual({ error: "cross_site_request" });
+    await expect(response.json()).resolves.toStrictEqual({ error: "cross_site_request" });
     expect(wasCalled()).toBe(false);
   });
 
@@ -115,7 +117,7 @@ describe("POST /api/chat", () => {
     );
 
     expect(response.status).toBe(403);
-    await expect(response.json()).resolves.toEqual({ error: "cross_site_request" });
+    await expect(response.json()).resolves.toStrictEqual({ error: "cross_site_request" });
     expect(wasCalled()).toBe(false);
   });
 
@@ -135,7 +137,7 @@ describe("POST /api/chat", () => {
     );
 
     expect(response.status).toBe(413);
-    await expect(response.json()).resolves.toEqual({ error: "chat_request_too_large" });
+    await expect(response.json()).resolves.toStrictEqual({ error: "chat_request_too_large" });
     expect(wasCalled()).toBe(false);
   });
 
@@ -158,7 +160,7 @@ describe("POST /api/chat", () => {
     );
 
     expect(response.status).toBe(400);
-    await expect(response.json()).resolves.toEqual({ error: "invalid_chat_request" });
+    await expect(response.json()).resolves.toStrictEqual({ error: "invalid_chat_request" });
     expect(wasCalled()).toBe(false);
   });
 
@@ -178,7 +180,7 @@ describe("POST /api/chat", () => {
     );
 
     expect(response.status).toBe(400);
-    await expect(response.json()).resolves.toEqual({ error: "invalid_chat_request" });
+    await expect(response.json()).resolves.toStrictEqual({ error: "invalid_chat_request" });
     expect(wasCalled()).toBe(false);
   });
 
@@ -207,11 +209,11 @@ describe("POST /api/chat", () => {
     );
 
     expect(response.status).toBe(200);
-    expect(forwarded?.headers).toEqual({ "content-type": "application/json" });
+    expect(forwarded?.headers).toStrictEqual({ "content-type": "application/json" });
 
     const body = forwarded?.body;
     expect(typeof body).toBe("string");
-    expect(JSON.parse(body as string)).toEqual(chatRequest);
+    expect(JSON.parse(body as string)).toStrictEqual(chatRequest);
   });
 
   it("accepts message content exactly at the content-length limit", async () => {

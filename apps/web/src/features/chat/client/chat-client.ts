@@ -1,9 +1,29 @@
-import {
-  parseChatEventJson,
-  type ChatEvent,
-  type ChatRequest,
-} from "~/features/chat/worker/contract";
+import type { ChatEvent, ChatRequest } from "~/features/chat/worker/contract";
+import { parseChatEventJson } from "~/features/chat/worker/contract";
 import type { HonoClient } from "~/integrations/hono-client/create-client";
+
+/** Parses the `data:` lines in one SSE frame into chat events. */
+const parseFrame = (frame: string): ChatEvent[] => {
+  const events: ChatEvent[] = [];
+
+  for (const line of frame.split("\n")) {
+    if (!line.startsWith("data:")) {
+      continue;
+    }
+
+    const data = line.slice("data:".length).trim();
+    if (data.length === 0) {
+      continue;
+    }
+
+    const event = parseChatEventJson(data);
+    if (event) {
+      events.push(event);
+    }
+  }
+
+  return events;
+};
 
 /**
  * POSTs a chat request and yields every server-sent event as it arrives.
@@ -47,22 +67,7 @@ export async function* streamChatEvents(
         const frame = buffer.slice(0, boundary);
         buffer = buffer.slice(boundary + 2);
 
-        for (const line of frame.split("\n")) {
-          if (!line.startsWith("data:")) {
-            continue;
-          }
-
-          const data = line.slice("data:".length).trim();
-          if (data.length === 0) {
-            continue;
-          }
-
-          const event = parseChatEventJson(data);
-          if (event) {
-            yield event;
-          }
-        }
-
+        yield* parseFrame(frame);
         boundary = buffer.indexOf("\n\n");
       }
     }

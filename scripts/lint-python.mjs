@@ -2,10 +2,9 @@
 // The full workspace check lives in `pnpm check:py`.
 import { spawnSync } from "node:child_process";
 import { homedir } from "node:os";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join, resolve } from "node:path";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const root = resolve(import.meta.dirname, "..");
 const files = process.argv.slice(2);
 
 if (files.length === 0) {

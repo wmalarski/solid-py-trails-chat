@@ -1,4 +1,5 @@
-import { parseTrailBboxQuery, type TrailBbox } from "./contract";
+import type { TrailBbox } from "./contract";
+import { parseTrailBboxQuery } from "./contract";
 
 const TRAIL_CACHE_ORIGIN = "https://trails-cache.internal";
 const TRAIL_CACHE_VERSION = "v1";

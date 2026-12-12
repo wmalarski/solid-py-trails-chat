@@ -1,9 +1,9 @@
-import { rateLimiter } from "hono-rate-limiter";
 import { HTTPException } from "hono/http-exception";
 import { logger } from "hono/logger";
 import { requestId } from "hono/request-id";
 import { secureHeaders } from "hono/secure-headers";
 import { timeout } from "hono/timeout";
+import { rateLimiter } from "hono-rate-limiter";
 
 /**
  * Cross-cutting middleware for the gateway Worker.

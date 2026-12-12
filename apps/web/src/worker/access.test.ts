@@ -3,9 +3,12 @@ import { sign } from "hono/jwt";
 import { HttpResponse } from "msw";
 import { http } from "msw/http";
 import { beforeAll, beforeEach, describe, expect, it } from "vite-plus/test";
+
 import { createTestEnv } from "~/test/env";
 import { server } from "~/test/server";
-import { createAccessGuard, type AccessEnv } from "./access";
+
+import type { AccessEnv } from "./access";
+import { createAccessGuard } from "./access";
 
 const TEAM_DOMAIN = "https://team.cloudflareaccess.com";
 const AUDIENCE = "aud-tag";
@@ -83,7 +86,7 @@ describe("createAccessGuard", () => {
     const response = await createApp(createAccessGuard()).request("/", {}, createTestEnv());
 
     expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toEqual({ ok: true });
+    await expect(response.json()).resolves.toStrictEqual({ ok: true });
   });
 
   it("allows requests when the bypass is explicitly enabled", async () => {
@@ -100,21 +103,21 @@ describe("createAccessGuard", () => {
     const response = await createApp().request("/", {}, createTestEnv());
 
     expect(response.status).toBe(500);
-    await expect(response.json()).resolves.toEqual({ error: "access_not_configured" });
+    await expect(response.json()).resolves.toStrictEqual({ error: "access_not_configured" });
   });
 
   it("rejects a request without an Access JWT", async () => {
     const response = await createApp().request("/", {}, configuredEnv());
 
     expect(response.status).toBe(401);
-    await expect(response.json()).resolves.toEqual({ error: "unauthorized" });
+    await expect(response.json()).resolves.toStrictEqual({ error: "unauthorized" });
   });
 
   it("rejects an unparseable Access JWT", async () => {
     const response = await createApp().request("/", withToken("not-a-jwt"), configuredEnv());
 
     expect(response.status).toBe(401);
-    await expect(response.json()).resolves.toEqual({ error: "unauthorized" });
+    await expect(response.json()).resolves.toStrictEqual({ error: "unauthorized" });
   });
 
   it("ignores a bare Authorization header when Access did not authenticate", async () => {
@@ -154,7 +157,7 @@ describe("createAccessGuard", () => {
     const response = await createApp().request("/", withToken(token), configuredEnv());
 
     expect(response.status).toBe(403);
-    await expect(response.json()).resolves.toEqual({ error: "forbidden" });
+    await expect(response.json()).resolves.toStrictEqual({ error: "forbidden" });
   });
 
   it("rejects a service-token identity without an owner email", async () => {
@@ -177,6 +180,6 @@ describe("createAccessGuard", () => {
     );
 
     expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toEqual({ ok: true });
+    await expect(response.json()).resolves.toStrictEqual({ ok: true });
   });
 });

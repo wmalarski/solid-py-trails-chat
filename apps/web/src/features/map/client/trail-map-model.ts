@@ -1,4 +1,5 @@
 import type { ExpressionSpecification } from "maplibre-gl";
+
 import type { useI18n } from "~/integrations/i18n";
 
 export const STYLE_URL = "https://tiles.openfreemap.org/styles/liberty";
@@ -37,36 +38,31 @@ export const LEGEND_SWATCHES: Record<RouteColour, string> = {
 };
 
 export const isRouteColour = (value: string | null | undefined): value is RouteColour =>
-  value != null && (ROUTE_COLOURS as readonly string[]).includes(value);
+  value !== null && value !== undefined && (ROUTE_COLOURS as readonly string[]).includes(value);
 
 type Translate = ReturnType<typeof useI18n>["t"];
 
-export const legendLabel = (t: Translate, colour: RouteColour) => {
-  switch (colour) {
-    case "red":
-      return t("map.legend.red");
-    case "blue":
-      return t("map.legend.blue");
-    case "green":
-      return t("map.legend.green");
-    case "yellow":
-      return t("map.legend.yellow");
-    case "black":
-      return t("map.legend.black");
-  }
-};
+const LEGEND_LABELS = {
+  red: "map.legend.red",
+  blue: "map.legend.blue",
+  green: "map.legend.green",
+  yellow: "map.legend.yellow",
+  black: "map.legend.black",
+} as const satisfies Record<RouteColour, string>;
 
-export const networkLabel = (t: Translate, network: string | null | undefined) => {
-  switch (network) {
-    case "lwn":
-      return t("map.network.local");
-    case "rwn":
-      return t("map.network.regional");
-    case "nwn":
-      return t("map.network.national");
-    case "iwn":
-      return t("map.network.international");
-    default:
-      return null;
-  }
-};
+export const legendLabel = (t: Translate, colour: RouteColour) => t(LEGEND_LABELS[colour]);
+
+const NETWORK_LABELS = {
+  lwn: "map.network.local",
+  rwn: "map.network.regional",
+  nwn: "map.network.national",
+  iwn: "map.network.international",
+} as const;
+
+type Network = keyof typeof NETWORK_LABELS;
+
+const isNetwork = (value: string | null | undefined): value is Network =>
+  value !== null && value !== undefined && Object.hasOwn(NETWORK_LABELS, value);
+
+export const networkLabel = (t: Translate, network: string | null | undefined) =>
+  isNetwork(network) ? t(NETWORK_LABELS[network]) : null;

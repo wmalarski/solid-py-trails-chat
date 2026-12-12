@@ -1,9 +1,7 @@
+import type { OverpassPoint, OverpassResponse } from "~/integrations/overpass/client";
+import { fetchOverpass } from "~/integrations/overpass/client";
+
 import type { TrailBbox, TrailCollection, TrailFeature } from "./contract";
-import {
-  fetchOverpass,
-  type OverpassPoint,
-  type OverpassResponse,
-} from "~/integrations/overpass/client";
 
 const isFiniteCoordinate = (value: number, limit: number) =>
   Number.isFinite(value) && Math.abs(value) <= limit;
@@ -46,31 +44,40 @@ const featureProperties = (tags: Record<string, string> = {}) => ({
   distanceKm: tags.distance ?? null,
 });
 
+type OverpassElement = NonNullable<OverpassResponse["elements"]>[number];
+
+const relationLines = (element: OverpassElement): [number, number][][] => {
+  const lines: [number, number][][] = [];
+
+  for (const member of element.members ?? []) {
+    if (member.type !== "way") {
+      continue;
+    }
+
+    const line = geometryToLine(member.geometry);
+    if (line) {
+      lines.push(line);
+    }
+  }
+
+  return lines;
+};
+
+const elementLines = (element: OverpassElement): [number, number][][] => {
+  if (element.type === "relation") {
+    return relationLines(element);
+  }
+
+  const line = geometryToLine(element.geometry);
+  return line ? [line] : [];
+};
+
 /** Converts Overpass relation/way output into the GeoJSON the map draws. */
 export const overpassToTrailCollection = (payload: OverpassResponse): TrailCollection => {
   const features: TrailFeature[] = [];
 
   for (const element of payload.elements ?? []) {
-    const lines: [number, number][][] = [];
-
-    if (element.type === "relation") {
-      for (const member of element.members ?? []) {
-        if (member.type !== "way") {
-          continue;
-        }
-
-        const line = geometryToLine(member.geometry);
-        if (line) {
-          lines.push(line);
-        }
-      }
-    } else {
-      const line = geometryToLine(element.geometry);
-      if (line) {
-        lines.push(line);
-      }
-    }
-
+    const lines = elementLines(element);
     if (lines.length === 0) {
       continue;
     }

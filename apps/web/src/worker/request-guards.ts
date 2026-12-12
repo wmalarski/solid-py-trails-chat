@@ -33,6 +33,7 @@ export const requireJsonContentType = defineMiddleware(async (context, next) => 
   }
 
   await next();
+  return undefined;
 });
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
@@ -75,7 +76,7 @@ export const createCrossSiteGuard = ({
   return defineMiddleware(async (context, next) => {
     if (SAFE_METHODS.has(context.req.method)) {
       await next();
-      return;
+      return undefined;
     }
 
     const origin = context.req.header("origin");
@@ -91,6 +92,7 @@ export const createCrossSiteGuard = ({
     }
 
     await next();
+    return undefined;
   });
 };
 

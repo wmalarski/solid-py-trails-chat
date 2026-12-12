@@ -1,5 +1,7 @@
 import { Badge } from "@ui/components/ui/badge";
 import { Button } from "@ui/components/ui/button";
+import type { Meta, StoryObj } from "storybook-solidjs-vite";
+
 import {
   Card,
   CardAction,
@@ -9,7 +11,6 @@ import {
   CardHeader,
   CardTitle,
 } from "./card";
-import type { Meta, StoryObj } from "storybook-solidjs-vite";
 
 const meta = {
   title: "UI/Card",

@@ -1,6 +1,7 @@
 import { Button } from "@ui/components/ui/button";
-import { Spinner } from "./spinner";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
+
+import { Spinner } from "./spinner";
 
 const meta = {
   title: "UI/Spinner",

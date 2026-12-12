@@ -2,15 +2,16 @@ import { expectNoA11yViolations } from "@ui/test/a11y";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser/context";
 
-import { I18nContextProvider } from "~/integrations/i18n";
 import { HonoClientContextProvider } from "~/integrations/hono-client/hono-client-context";
+import { I18nContextProvider } from "~/integrations/i18n";
 
 import { ChatView } from "./chat-view";
 
 const reply = "The Alta Via 1 is best from late June to September.";
 
 vi.mock("./chat-client", () => ({
-  streamChatEvents: async function* () {
+  async *streamChatEvents() {
+    await Promise.resolve();
     yield { type: "delta", text: reply };
     yield { type: "done" };
   },

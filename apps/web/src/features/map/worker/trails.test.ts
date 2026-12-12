@@ -1,14 +1,16 @@
 import { HttpResponse } from "msw";
 import { http } from "msw/http";
 import { describe, expect, it } from "vite-plus/test";
-import { server } from "~/test/server";
+
 import { createTestEnv } from "~/test/env";
+import { server } from "~/test/server";
 import app from "~/worker";
+
 import { parseTrailBbox, trailCacheKey } from "./trails";
 
 describe("parseTrailBbox", () => {
   it("parses a valid west,south,east,north box", () => {
-    expect(parseTrailBbox("19.85,49.25,19.92,49.28")).toEqual({
+    expect(parseTrailBbox("19.85,49.25,19.92,49.28")).toStrictEqual({
       west: 19.85,
       south: 49.25,
       east: 19.92,
@@ -43,7 +45,7 @@ describe("GET /api/trails", () => {
     const response = await app.request("/api/trails?bbox=nope", {}, createTestEnv());
 
     expect(response.status).toBe(400);
-    await expect(response.json()).resolves.toEqual({ error: "invalid_bbox" });
+    await expect(response.json()).resolves.toStrictEqual({ error: "invalid_bbox" });
   });
 
   it("proxies a valid bbox as GeoJSON", async () => {

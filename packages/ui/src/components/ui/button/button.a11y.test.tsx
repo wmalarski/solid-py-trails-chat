@@ -1,8 +1,8 @@
+import { Spinner } from "@ui/components/ui/spinner";
 import { expectNoA11yViolations } from "@ui/test/a11y";
 import { describe, expect, it } from "vite-plus/test";
 
 import { Button } from "./button";
-import { Spinner } from "@ui/components/ui/spinner";
 
 const variants = ["default", "outline", "secondary", "ghost", "destructive", "link"] as const;
 const sizes = ["xs", "sm", "default", "lg"] as const;

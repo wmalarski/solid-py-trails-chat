@@ -1,5 +1,6 @@
-import type { ChatEvent } from "./contract";
 import { http, HttpResponse } from "msw/http";
+
+import type { ChatEvent } from "./contract";
 
 /**
  * MSW handlers for the `/api/chat` endpoint declared in `./index.ts`.

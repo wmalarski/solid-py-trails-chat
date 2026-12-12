@@ -1,7 +1,6 @@
-import { type ComponentProps } from "@solidjs/web";
-import { merge, omit } from "solid-js";
-
+import type { ComponentProps } from "@solidjs/web";
 import { cn } from "@ui/lib/utils";
+import { merge, omit } from "solid-js";
 
 type CardProps = ComponentProps<"div"> & {
   size?: "default" | "sm";
@@ -80,6 +79,6 @@ export {
   CardDescription,
   CardFooter,
   CardHeader,
-  CardTitle,
   type CardProps,
+  CardTitle,
 };

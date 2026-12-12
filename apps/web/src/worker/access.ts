@@ -1,8 +1,8 @@
+import type { MiddlewareHandler } from "hono";
 import { defineMiddleware } from "hono/handler";
 import { HTTPException } from "hono/http-exception";
 import { jwk } from "hono/jwk";
 import type { JwtVariables } from "hono/jwt";
-import type { MiddlewareHandler } from "hono";
 
 /**
  * Cloudflare Access guard for the gateway Worker.
@@ -44,16 +44,19 @@ type AccessConfig = {
   ownerEmail: string;
 };
 
-const trailingSlashes = /\/+$/;
+const normalizeTeamDomain = (teamDomain: string) => {
+  let end = teamDomain.length;
+  while (end > 0 && teamDomain[end - 1] === "/") {
+    end -= 1;
+  }
 
-const normalizeTeamDomain = (teamDomain: string) => teamDomain.replace(trailingSlashes, "");
+  return teamDomain.slice(0, end);
+};
 
 const readAccessConfig = (env: Env): AccessConfig | null => {
-  const teamDomain = normalizeTeamDomain(String(env.CF_ACCESS_TEAM_DOMAIN ?? "").trim());
-  const audience = String(env.CF_ACCESS_AUD ?? "").trim();
-  const ownerEmail = String(env.OWNER_EMAIL ?? "")
-    .trim()
-    .toLowerCase();
+  const teamDomain = normalizeTeamDomain((env.CF_ACCESS_TEAM_DOMAIN ?? "").trim());
+  const audience = (env.CF_ACCESS_AUD ?? "").trim();
+  const ownerEmail = (env.OWNER_EMAIL ?? "").trim().toLowerCase();
 
   return teamDomain && audience && ownerEmail ? { teamDomain, audience, ownerEmail } : null;
 };
@@ -64,11 +67,10 @@ const readAccessConfig = (env: Env): AccessConfig | null => {
  * keep it for a short window instead of hitting the endpoint for every request.
  * Build the init per request so the abort timeout starts with this lookup.
  */
-const jwksFetchInit = (): RequestInit =>
-  ({
-    cf: { cacheEverything: true, cacheTtl: 600 },
-    signal: AbortSignal.timeout(5_000),
-  }) as RequestInit;
+const jwksFetchInit = (): RequestInit => ({
+  cf: { cacheEverything: true, cacheTtl: 600 },
+  signal: AbortSignal.timeout(5000),
+});
 
 const isOwner = (payload: AccessPayload | undefined, ownerEmail: string) => {
   const email = payload?.email;
@@ -83,12 +85,12 @@ const isOwner = (payload: AccessPayload | undefined, ownerEmail: string) => {
  * `localhost`; `bypass` stays injectable so tests can exercise both paths.
  */
 export const createAccessGuard = ({
-  bypass = import.meta.env?.DEV === true,
-}: AccessGuardOptions = {}): MiddlewareHandler<AccessEnv> => {
-  return defineMiddleware<AccessEnv>(async (context, next) => {
+  bypass = import.meta.env?.DEV,
+}: AccessGuardOptions = {}): MiddlewareHandler<AccessEnv> =>
+  defineMiddleware<AccessEnv>(async (context, next) => {
     if (bypass) {
       await next();
-      return;
+      return undefined;
     }
 
     const config = readAccessConfig(context.env);
@@ -144,8 +146,9 @@ export const createAccessGuard = ({
     if (forbidden) {
       return context.json({ error: "forbidden" }, 403);
     }
+
+    return undefined;
   });
-};
 
 /** Gateway middleware instance; production mode is selected at build time. */
 export const accessGuard = createAccessGuard();

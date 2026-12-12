@@ -1,6 +1,7 @@
-import { Alert, AlertAction, AlertDescription, AlertTitle } from "./alert";
 import { Button } from "@ui/components/ui/button";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
+
+import { Alert, AlertAction, AlertDescription, AlertTitle } from "./alert";
 
 const meta = {
   title: "UI/Alert",

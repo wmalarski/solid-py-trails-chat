@@ -5,14 +5,11 @@ import { cn } from "@app/ui/cn";
 import { Separator } from "@app/ui/separator";
 import { Spinner } from "@app/ui/spinner";
 import { For, Show } from "solid-js";
+
 import { useI18n } from "~/integrations/i18n";
-import {
-  LEGEND_SWATCHES,
-  type MapStatus,
-  ROUTE_COLOURS,
-  type TrailLoadStatus,
-  legendLabel,
-} from "./trail-map-model";
+
+import type { MapStatus, TrailLoadStatus } from "./trail-map-model";
+import { LEGEND_SWATCHES, legendLabel, ROUTE_COLOURS } from "./trail-map-model";
 
 /** Title card pinned over the top-left corner of the map canvas. */
 export const TrailMapHeader = () => {
@@ -92,6 +89,7 @@ export const TrailMapTrailStatus = (props: { status: TrailLoadStatus; routeCount
 /** Route-marking key, shown once the map has loaded and has routes to show. */
 export const TrailMapLegend = (props: { routeCount: number }) => {
   const { t } = useI18n();
+  const unmarked = () => t("map.legend.unmarked");
 
   return (
     <Card
@@ -125,11 +123,11 @@ export const TrailMapLegend = (props: { routeCount: number }) => {
             as="li"
             variant="outline"
             class="gap-1 bg-background/60 px-1.5 font-normal"
-            title={t("map.legend.unmarked")}
-            aria-label={t("map.legend.unmarked")}
+            title={unmarked()}
+            aria-label={unmarked()}
           >
             <span class="size-2.5 rounded-full bg-[#c084fc]" />
-            <span class="hidden sm:inline">{t("map.legend.unmarked")}</span>
+            <span class="hidden sm:inline">{unmarked()}</span>
           </Badge>
         </ul>
         <Separator />

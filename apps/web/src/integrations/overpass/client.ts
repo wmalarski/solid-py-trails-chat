@@ -11,11 +11,11 @@ type OverpassElement = {
   id: number;
   tags?: Record<string, string>;
   geometry?: OverpassPoint[];
-  members?: Array<{
+  members?: {
     type: string;
     role?: string;
     geometry?: OverpassPoint[];
-  }>;
+  }[];
 };
 
 export type OverpassResponse = {
@@ -51,7 +51,7 @@ export const fetchOverpass = async (
     throw new Error(`Overpass returned an unexpected ${contentType || "empty"} response.`);
   }
 
-  const payload = (await response.json()) as OverpassResponse;
+  const payload = await response.json<OverpassResponse>();
 
   if (payload.error) {
     throw new Error(`Overpass returned an error: ${payload.error}`);

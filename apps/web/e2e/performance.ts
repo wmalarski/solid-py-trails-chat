@@ -17,8 +17,8 @@ export type PerformanceBudget = Partial<Record<WebVitalName, number>>;
  * them as regression guards rather than field data.
  */
 export const defaultPerformanceBudget: PerformanceBudget = {
-  fcp: 1_800,
-  lcp: 2_500,
+  fcp: 1800,
+  lcp: 2500,
   cls: 0.1,
   inp: 200,
   ttfb: 800,
@@ -89,8 +89,8 @@ export const installWebVitals = () => {
 
       const continuesWindow =
         windowValue > 0 &&
-        shift.startTime - lastShift < 1_000 &&
-        shift.startTime - windowStart < 5_000;
+        shift.startTime - lastShift < 1000 &&
+        shift.startTime - windowStart < 5000;
 
       if (continuesWindow) {
         windowValue += shift.value;

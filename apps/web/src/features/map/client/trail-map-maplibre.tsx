@@ -6,20 +6,29 @@ import type {
   Map as MapLibreMap,
   MapLayerMouseEvent,
   Popup as MapLibrePopup,
+  PopupOptions,
 } from "maplibre-gl";
 import { Show } from "solid-js";
-import { EMPTY_TRAILS, type TrailCollection } from "~/features/map/trails";
+
+import type { TrailCollection } from "~/features/map/trails";
+import { EMPTY_TRAILS } from "~/features/map/trails";
 import type { useI18n } from "~/integrations/i18n";
+
 import {
-  ROUTE_COLOUR_EXPRESSION,
-  TERRAIN_URL,
   isRouteColour,
   legendLabel,
   networkLabel,
+  ROUTE_COLOUR_EXPRESSION,
+  TERRAIN_URL,
 } from "./trail-map-model";
 
-type MaplibreModule = typeof import("maplibre-gl");
+type MaplibreModule = { Popup: new (options?: PopupOptions) => MapLibrePopup };
 type Translate = ReturnType<typeof useI18n>["t"];
+
+const TRAILS_SOURCE = "trails";
+const TRAILS_LAYER = "trails-line";
+const HOVER_STATE = "hover";
+const FEATURE_STATE = "feature-state";
 
 /** Adds the hillshade under the basemap roads and labels. */
 export const addTerrainLayer = (map: MapLibreMap) => {
@@ -59,7 +68,7 @@ export const addTerrainLayer = (map: MapLibreMap) => {
  * The GeoJSON source can be swapped for PMTiles later without touching layers.
  */
 export const addTrailLayers = (map: MapLibreMap, attribution: string) => {
-  map.addSource("trails", {
+  map.addSource(TRAILS_SOURCE, {
     type: "geojson",
     data: EMPTY_TRAILS,
     attribution,
@@ -68,7 +77,7 @@ export const addTrailLayers = (map: MapLibreMap, attribution: string) => {
   map.addLayer({
     id: "trails-casing",
     type: "line",
-    source: "trails",
+    source: TRAILS_SOURCE,
     layout: { "line-cap": "round", "line-join": "round" },
     paint: {
       "line-color": "#f8fafc",
@@ -78,14 +87,14 @@ export const addTrailLayers = (map: MapLibreMap, attribution: string) => {
   });
 
   map.addLayer({
-    id: "trails-line",
+    id: TRAILS_LAYER,
     type: "line",
-    source: "trails",
+    source: TRAILS_SOURCE,
     layout: { "line-cap": "round", "line-join": "round" },
     paint: {
       "line-color": [
         "case",
-        ["boolean", ["feature-state", "hover"], false],
+        ["boolean", [FEATURE_STATE, HOVER_STATE], false],
         "#06b6d4",
         ROUTE_COLOUR_EXPRESSION,
       ],
@@ -94,9 +103,9 @@ export const addTrailLayers = (map: MapLibreMap, attribution: string) => {
         ["linear"],
         ["zoom"],
         10,
-        ["case", ["boolean", ["feature-state", "hover"], false], 3.5, 2],
+        ["case", ["boolean", [FEATURE_STATE, HOVER_STATE], false], 3.5, 2],
         14,
-        ["case", ["boolean", ["feature-state", "hover"], false], 7.5, 5],
+        ["case", ["boolean", [FEATURE_STATE, HOVER_STATE], false], 7.5, 5],
       ],
     },
   });
@@ -104,7 +113,7 @@ export const addTrailLayers = (map: MapLibreMap, attribution: string) => {
 
 /** Replaces the trail source data as viewport tiles arrive. */
 export const setTrailData = (map: MapLibreMap, data: TrailCollection) => {
-  const source = map.getSource("trails") as GeoJSONSource | undefined;
+  const source = map.getSource<GeoJSONSource>(TRAILS_SOURCE);
 
   void source?.setData(data);
 };
@@ -140,7 +149,7 @@ export const bindTrailInteractions = (map: MapLibreMap, maplibre: MaplibreModule
 
   const clearHover = () => {
     if (hovered !== undefined) {
-      map.setFeatureState({ source: "trails", id: hovered }, { hover: false });
+      map.setFeatureState({ source: TRAILS_SOURCE, id: hovered }, { [HOVER_STATE]: false });
       hovered = undefined;
     }
   };
@@ -155,7 +164,7 @@ export const bindTrailInteractions = (map: MapLibreMap, maplibre: MaplibreModule
     dispose?.();
   };
 
-  map.on("mousemove", "trails-line", (event: MapLayerMouseEvent) => {
+  map.on("mousemove", TRAILS_LAYER, (event: MapLayerMouseEvent) => {
     if (!map.getCanvas().style.cursor) {
       map.getCanvas().style.cursor = "pointer";
     }
@@ -167,30 +176,35 @@ export const bindTrailInteractions = (map: MapLibreMap, maplibre: MaplibreModule
 
     clearHover();
     hovered = id;
-    map.setFeatureState({ source: "trails", id }, { hover: true });
+    map.setFeatureState({ source: TRAILS_SOURCE, id }, { [HOVER_STATE]: true });
   });
 
-  map.on("mouseleave", "trails-line", () => {
+  map.on("mouseleave", TRAILS_LAYER, () => {
     map.getCanvas().style.cursor = "";
     clearHover();
   });
 
-  map.on("click", "trails-line", (event: MapLayerMouseEvent) => {
+  map.on("click", TRAILS_LAYER, (event: MapLayerMouseEvent) => {
     const feature = event.features?.[0];
     if (!feature) {
       return;
     }
 
-    const colour = feature.properties?.colour;
+    const properties = feature.properties;
+    const name =
+      typeof properties?.name === "string" ? properties.name : t("map.popup.fallbackName");
+    const network = typeof properties?.network === "string" ? properties.network : null;
+    const colour: unknown = properties?.colour;
+    const routeColour = typeof colour === "string" ? colour : undefined;
     const content = document.createElement("div");
     const dispose = render(
       () => (
         <TrailPopup
-          name={String(feature.properties?.name ?? t("map.popup.fallbackName"))}
-          network={networkLabel(t, feature.properties?.network)}
+          name={name}
+          network={networkLabel(t, network)}
           marking={
-            isRouteColour(colour)
-              ? t("map.popup.marking", { colour: legendLabel(t, colour) })
+            isRouteColour(routeColour)
+              ? t("map.popup.marking", { colour: legendLabel(t, routeColour) })
               : null
           }
         />

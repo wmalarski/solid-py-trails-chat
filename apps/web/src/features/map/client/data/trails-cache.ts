@@ -1,5 +1,5 @@
-import { parseTrailCollection } from "~/features/map/worker/contract";
 import type { TrailCollection } from "~/features/map/trails";
+import { parseTrailCollection } from "~/features/map/worker/contract";
 
 /**
  * IndexedDB cache for viewport tiles. Trail data changes slowly, so a week of
@@ -16,6 +16,20 @@ type CachedTrailTile = {
   key: string;
   collection: TrailCollection;
   storedAt: number;
+};
+
+const isCachedTrailTile = (value: unknown): value is CachedTrailTile => {
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+
+  return (
+    "key" in value &&
+    typeof value.key === "string" &&
+    "storedAt" in value &&
+    typeof value.storedAt === "number" &&
+    "collection" in value
+  );
 };
 
 let databasePromise: Promise<IDBDatabase | null> | undefined;
@@ -77,9 +91,9 @@ export const readCachedTrailTile = async (key: string): Promise<TrailCollection 
     const request = transaction.objectStore(STORE_NAME).get(key);
 
     request.onsuccess = () => {
-      const record = request.result as CachedTrailTile | undefined;
+      const record: unknown = request.result;
 
-      if (!record || Date.now() - record.storedAt > TRAIL_CACHE_TTL_MS) {
+      if (!isCachedTrailTile(record) || Date.now() - record.storedAt > TRAIL_CACHE_TTL_MS) {
         resolve(null);
         return;
       }

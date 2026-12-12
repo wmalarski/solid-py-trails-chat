@@ -1,7 +1,9 @@
 import { Card } from "@app/ui/card";
 import { cn } from "@app/ui/cn";
 import { Errored, Loading } from "solid-js";
+
 import { useI18n } from "~/integrations/i18n";
+
 import TrailMapCanvas from "./trail-map-canvas";
 import { TrailMapFooter, TrailMapHeader, TrailMapStatus } from "./trail-map-ui";
 

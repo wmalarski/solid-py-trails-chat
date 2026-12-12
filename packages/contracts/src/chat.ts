@@ -17,7 +17,7 @@ import * as v from "valibot";
  * within a predictable model context and payload size.
  */
 export const MAX_CHAT_MESSAGES = 50;
-export const MAX_CHAT_MESSAGE_CHARS = 4_000;
+export const MAX_CHAT_MESSAGE_CHARS = 4000;
 
 export const chatRoleSchema = v.picklist(["user", "assistant"]);
 

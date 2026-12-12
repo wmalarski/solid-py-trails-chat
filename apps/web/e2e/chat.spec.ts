@@ -1,11 +1,13 @@
-import type { ChatRequest } from "~/features/chat/worker/contract";
 import { http } from "msw/http";
+
 import {
   CHAT_ENDPOINT,
   chatErrorHandler,
   chatEventStream,
   defaultChatEvents,
 } from "~/features/chat/worker/chat.mocks";
+import type { ChatRequest } from "~/features/chat/worker/contract";
+
 import { expect, test } from "./fixtures";
 
 // Every test is held to the Web Vitals budget from `./performance.ts`; the
@@ -48,7 +50,7 @@ test("posts the conversation to the mocked endpoint", async ({ msw, page }) => {
 
   await expect(page.getByText(replyText)).toBeVisible();
 
-  expect(submitted).toEqual([
+  expect(submitted).toStrictEqual([
     { messages: [{ role: "user", content: "Which rifugi are open in May?" }] },
   ]);
 });

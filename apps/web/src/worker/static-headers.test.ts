@@ -1,17 +1,18 @@
 import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vite-plus/test";
 
 const headersFile = readFileSync(new URL("../../public/_headers", import.meta.url), "utf8");
 
-const scriptSrcDirective = /script-src ([^;]+)/;
+const scriptSrcDirective = /script-src (?<directive>[^;]+)/u;
 
 const headerValue = (name: string) =>
-  new RegExp(`^\\s*${name}:\\s*(.+)$`, "m").exec(headersFile)?.[1] ?? "";
+  new RegExp(`^\\s*${name}:\\s*(.+)$`, "mu").exec(headersFile)?.[1] ?? "";
 
 describe("static asset headers", () => {
   it("serves a strict CSP for the SPA shell", () => {
     const csp = headerValue("Content-Security-Policy");
-    const scriptSrc = scriptSrcDirective.exec(csp)?.[1];
+    const scriptSrc = scriptSrcDirective.exec(csp)?.groups?.directive;
 
     expect(csp).toContain("default-src 'self'");
     expect(csp).toContain("base-uri 'none'");

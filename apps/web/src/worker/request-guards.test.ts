@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { describe, expect, it } from "vite-plus/test";
+
 import {
   createBodyLimit,
   createCrossSiteGuard,
@@ -39,7 +40,7 @@ describe("requireJsonContentType", () => {
     });
 
     expect(response.status).toBe(415);
-    await expect(response.json()).resolves.toEqual({ error: "unsupported_media_type" });
+    await expect(response.json()).resolves.toStrictEqual({ error: "unsupported_media_type" });
   });
 });
 
@@ -56,7 +57,7 @@ describe("createCrossSiteGuard", () => {
     });
 
     expect(response.status).toBe(403);
-    await expect(response.json()).resolves.toEqual({ error: "cross_site_request" });
+    await expect(response.json()).resolves.toStrictEqual({ error: "cross_site_request" });
   });
 
   it("rejects a disallowed Sec-Fetch-Site", async () => {
@@ -66,7 +67,7 @@ describe("createCrossSiteGuard", () => {
     });
 
     expect(response.status).toBe(403);
-    await expect(response.json()).resolves.toEqual({ error: "cross_site_request" });
+    await expect(response.json()).resolves.toStrictEqual({ error: "cross_site_request" });
   });
 
   it("allows same-origin requests and requests without fetch metadata", async () => {
@@ -113,7 +114,7 @@ describe("createCrossSiteGuard", () => {
 
     expect(allowed.status).toBe(200);
     expect(rejected.status).toBe(403);
-    await expect(rejected.json()).resolves.toEqual({ error: "forbidden_origin" });
+    await expect(rejected.json()).resolves.toStrictEqual({ error: "forbidden_origin" });
   });
 });
 
@@ -130,7 +131,7 @@ describe("createBodyLimit", () => {
     });
 
     expect(response.status).toBe(413);
-    await expect(response.json()).resolves.toEqual({ error: "payload_too_large" });
+    await expect(response.json()).resolves.toStrictEqual({ error: "payload_too_large" });
   });
 
   it("uses a custom error code and allows a body at the limit", async () => {

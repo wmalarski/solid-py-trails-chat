@@ -1,6 +1,5 @@
 // Inline SVG icons from Lucide (https://lucide.dev), ISC License, Copyright (c) Lucide Icons and Contributors.
-import { type ComponentProps } from "@solidjs/web";
-
+import type { ComponentProps } from "@solidjs/web";
 import { cn } from "@ui/lib/utils";
 
 type SpinnerProps = ComponentProps<"svg">;

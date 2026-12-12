@@ -1,4 +1,5 @@
-import { chromium, type FullConfig } from "@playwright/test";
+import type { FullConfig } from "@playwright/test";
+import { chromium } from "@playwright/test";
 
 /**
  * Loads the app once before the suite so Vite compiles the client module graph

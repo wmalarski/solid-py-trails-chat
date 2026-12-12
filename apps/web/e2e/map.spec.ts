@@ -1,6 +1,6 @@
 import { expect, test } from "./fixtures";
 
-const positiveInteger = /^[1-9]\d*$/;
+const positiveInteger = /^[1-9]\d*$/u;
 
 test("renders the map pane beside the chat", async ({ page }) => {
   await page.goto("/");

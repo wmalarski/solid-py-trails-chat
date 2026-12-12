@@ -1,20 +1,15 @@
-import {
-  expect,
-  test as base,
-  type Page,
-  type Request as PlaywrightRequest,
-} from "@playwright/test";
 import { Buffer } from "node:buffer";
 import { readFileSync } from "node:fs";
-import { getResponse, http, HttpResponse, type RequestHandler } from "msw";
+
+import type { Page, Request as PlaywrightRequest } from "@playwright/test";
+import { expect, test as base } from "@playwright/test";
+import type { RequestHandler } from "msw";
+import { getResponse, http, HttpResponse } from "msw";
+
 import { chatHandlers } from "~/features/chat/worker/chat.mocks";
-import {
-  defaultPerformanceBudget,
-  installWebVitals,
-  type PerformanceBudget,
-  type WebVitalName,
-  type WebVitals,
-} from "./performance";
+
+import type { PerformanceBudget, WebVitalName, WebVitals } from "./performance";
+import { defaultPerformanceBudget, installWebVitals } from "./performance";
 
 /** The same checked-in extract Storybook serves for its map stories. */
 const trailsFixture = readFileSync(
@@ -157,7 +152,7 @@ export const test = base.extend<
       expect(
         overruns,
         `Web Vitals exceeded the budget for "${info.title}":\n${overruns.join("\n")}`,
-      ).toEqual([]);
+      ).toStrictEqual([]);
     },
     { auto: true },
   ],
@@ -179,7 +174,7 @@ const settleWebVitals = async (page: Page) => {
 };
 
 const findBudgetOverruns = (vitals: WebVitals, budget: PerformanceBudget) =>
-  (Object.entries(budget) as Array<[WebVitalName, number | undefined]>).flatMap(([name, limit]) => {
+  (Object.entries(budget) as [WebVitalName, number | undefined][]).flatMap(([name, limit]) => {
     const value = vitals[name];
 
     if (value === undefined || limit === undefined || value <= limit) {
@@ -190,7 +185,7 @@ const findBudgetOverruns = (vitals: WebVitals, budget: PerformanceBudget) =>
   });
 
 const formatVitals = (vitals: WebVitals) =>
-  (Object.entries(vitals) as Array<[WebVitalName, number]>)
+  (Object.entries(vitals) as [WebVitalName, number][])
     .map(([name, value]) => `${name}=${formatValue(name, value)}`)
     .join(", ");
 

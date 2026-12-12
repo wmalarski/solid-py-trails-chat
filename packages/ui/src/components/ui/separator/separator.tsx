@@ -1,8 +1,8 @@
-import { type ComponentProps } from "@solidjs/web";
+import type { ComponentProps } from "@solidjs/web";
+import { cn } from "@ui/lib/utils";
 import * as SeparatorPrimitive from "@ui-sdk/solid/separator";
 import { merge, omit } from "solid-js";
 
-import { cn } from "@ui/lib/utils";
 type SeparatorProps = Omit<ComponentProps<typeof SeparatorPrimitive.Separator>, "class"> & {
   class?: string;
   "data-slot"?: string;

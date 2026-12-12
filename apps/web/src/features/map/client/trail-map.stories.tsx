@@ -1,4 +1,5 @@
-import { createJSXDecorator, type Meta, type StoryObj } from "storybook-solidjs-vite";
+import type { Meta, StoryObj } from "storybook-solidjs-vite";
+import { createJSXDecorator } from "storybook-solidjs-vite";
 
 import {
   trailEmptyHandler,

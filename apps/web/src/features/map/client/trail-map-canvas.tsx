@@ -1,9 +1,11 @@
 import type { Map as MapLibreMap } from "maplibre-gl";
 import mapLibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
-import { Show, createEffect, createMemo, createSignal, lazyModule } from "solid-js";
+import { createEffect, createMemo, createSignal, lazyModule, Show } from "solid-js";
+
 import type { TrailCollection } from "~/features/map/trails";
-import { useI18n } from "~/integrations/i18n";
 import { useHonoClientContext } from "~/integrations/hono-client/hono-client-context";
+import { useI18n } from "~/integrations/i18n";
+
 import { loadTrailTile, mergeTrailCollections, trailTilesForViewport } from "./data/trails";
 import {
   addTerrainLayer,
@@ -11,7 +13,8 @@ import {
   bindTrailInteractions,
   setTrailData,
 } from "./trail-map-maplibre";
-import { INITIAL_CENTER, type MapStatus, STYLE_URL, type TrailLoadStatus } from "./trail-map-model";
+import type { MapStatus, TrailLoadStatus } from "./trail-map-model";
+import { INITIAL_CENTER, STYLE_URL } from "./trail-map-model";
 import { TrailMapLegend, TrailMapStatus, TrailMapTrailStatus } from "./trail-map-ui";
 
 /** MapLibre is a stable vendor dependency, so keep it in its own cached chunk. */
@@ -43,7 +46,6 @@ export default function TrailMapCanvas() {
     (instance) => {
       let map: MapLibreMap | undefined;
       let stopInteractions: (() => void) | undefined;
-      let timeout: ReturnType<typeof setTimeout> | undefined;
       let disposed = false;
       let refreshId = 0;
 
@@ -54,7 +56,8 @@ export default function TrailMapCanvas() {
           return;
         }
 
-        const currentRefresh = ++refreshId;
+        refreshId += 1;
+        const currentRefresh = refreshId;
         const bounds = map.getBounds();
         const tiles = trailTilesForViewport(
           {
@@ -118,6 +121,16 @@ export default function TrailMapCanvas() {
         void loadViewport();
       };
 
+      const fail = () => {
+        setStatus("error");
+      };
+
+      const timeout = setTimeout(() => {
+        if (status() === "loading") {
+          fail();
+        }
+      }, MAP_LOAD_TIMEOUT_MS);
+
       const handleMapLoad = () => {
         if (!map || disposed) {
           return;
@@ -135,16 +148,6 @@ export default function TrailMapCanvas() {
         setStatus("ready");
         void loadViewport();
       };
-
-      const fail = () => {
-        setStatus("error");
-      };
-
-      timeout = setTimeout(() => {
-        if (status() === "loading") {
-          fail();
-        }
-      }, MAP_LOAD_TIMEOUT_MS);
 
       try {
         if (!container) {

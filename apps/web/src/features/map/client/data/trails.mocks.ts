@@ -1,7 +1,8 @@
-import { delay, http, HttpResponse, passthrough, type AnyHandler } from "msw";
+import type { AnyHandler } from "msw";
+import { delay, http, HttpResponse, passthrough } from "msw";
 
-import trailsGeoJson from "./trails-demo.geojson?raw";
 import { TRAILS_ENDPOINT } from "./trails";
+import trailsGeoJson from "./trails-demo.geojson?raw";
 
 /**
  * MSW handlers for the viewport trail endpoint that `TrailMap` fetches.

@@ -1,13 +1,6 @@
 import { flatten, resolveTemplate, translator } from "@solid-primitives/i18n";
-import {
-  type Accessor,
-  type Component,
-  createContext,
-  createMemo,
-  createSignal,
-  type ParentProps,
-  useContext,
-} from "solid-js";
+import type { Accessor, Component, ParentProps } from "solid-js";
+import { createContext, createMemo, createSignal, useContext } from "solid-js";
 
 const enDict = {
   app: {
@@ -84,9 +77,7 @@ const createI18nValue = () => {
     return translator(() => dict, resolveTemplate);
   });
 
-  const t: Accessed<typeof translate> = (path, ...args) => {
-    return translate()(path, ...args);
-  };
+  const t: Accessed<typeof translate> = (path, ...args) => translate()(path, ...args);
 
   return { locale, setLocale, t };
 };

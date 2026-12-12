@@ -1,7 +1,7 @@
+import { Input } from "@ui/components/ui/input";
 import { expectNoA11yViolations } from "@ui/test/a11y";
 import { describe, expect, it } from "vite-plus/test";
 
-import { Input } from "@ui/components/ui/input";
 import { Label } from "./label";
 
 describe("Label", () => {

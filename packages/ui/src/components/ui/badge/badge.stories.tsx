@@ -1,5 +1,7 @@
-import { Badge, type BadgeProps } from "./badge";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
+
+import type { BadgeProps } from "./badge";
+import { Badge } from "./badge";
 
 const meta = {
   title: "UI/Badge",

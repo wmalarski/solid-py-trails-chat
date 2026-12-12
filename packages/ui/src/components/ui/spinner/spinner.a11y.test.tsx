@@ -1,7 +1,7 @@
+import { Button } from "@ui/components/ui/button";
 import { expectNoA11yViolations } from "@ui/test/a11y";
 import { describe, expect, it } from "vite-plus/test";
 
-import { Button } from "@ui/components/ui/button";
 import { Spinner } from "./spinner";
 
 describe("Spinner", () => {

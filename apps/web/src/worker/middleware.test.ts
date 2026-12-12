@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { describe, expect, it } from "vite-plus/test";
+
 import { createRequestTimeout } from "./middleware";
 
 describe("createRequestTimeout", () => {
@@ -11,6 +12,6 @@ describe("createRequestTimeout", () => {
     const response = await app.request("/");
 
     expect(response.status).toBe(504);
-    await expect(response.json()).resolves.toEqual({ error: "gateway_timeout" });
+    await expect(response.json()).resolves.toStrictEqual({ error: "gateway_timeout" });
   });
 });

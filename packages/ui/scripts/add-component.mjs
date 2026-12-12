@@ -4,8 +4,8 @@ import { spawnSync } from "node:child_process";
 import {
   existsSync,
   mkdirSync,
-  readFileSync,
   readdirSync,
+  readFileSync,
   renameSync,
   writeFileSync,
 } from "node:fs";
@@ -54,7 +54,7 @@ const flatFiles = readdirSync(uiDir, { withFileTypes: true })
 
 // The CLI only writes component sources, but include collocated stories and
 // tests too in case an interrupted run left them at the top level.
-const collocatedSource = /\.(stories|a11y\.test|test)\.tsx$/;
+const collocatedSource = /\.(?:stories|a11y\.test|test)\.tsx$/u;
 const generatedSources = flatFiles.filter(
   (file) => file.endsWith(".tsx") && !collocatedSource.test(file),
 );

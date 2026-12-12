@@ -1,7 +1,12 @@
-import { defineHandler } from "hono/handler";
 import { Hono } from "hono";
 import { csrf } from "hono/csrf";
-import { accessGuard, type AccessEnv } from "./access";
+import { defineHandler } from "hono/handler";
+
+import chat from "~/features/chat/worker";
+import trails from "~/features/map/worker";
+
+import type { AccessEnv } from "./access";
+import { accessGuard } from "./access";
 import { createHealthResponse } from "./health";
 import {
   apiRateLimiter,
@@ -10,8 +15,6 @@ import {
   requestTimeout,
   secureHeadersMiddleware,
 } from "./middleware";
-import chat from "~/features/chat/worker";
-import trails from "~/features/map/worker";
 
 /**
  * The gateway Worker.

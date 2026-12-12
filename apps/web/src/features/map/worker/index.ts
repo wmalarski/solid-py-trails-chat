@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { cache } from "hono/cache";
+
 import { getTrails } from "./handlers";
 import { parseTrailBbox, TRAIL_CACHE_CONTROL, trailCacheKey } from "./trails";
 

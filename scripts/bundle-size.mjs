@@ -1,9 +1,8 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const root = resolve(import.meta.dirname, "..");
 const webDir = resolve(root, "apps/web");
 const baselinePath = resolve(webDir, "bundle-size.baseline.json");
 
@@ -206,6 +205,7 @@ function readBaseline() {
   } catch {
     fail(`${relativeBaseline()} is not valid JSON`);
     process.exit(1);
+    return {};
   }
 }
 
@@ -263,7 +263,14 @@ function printReport(entries, removedNames, { update: updating }) {
   console.log(header);
 
   for (const entry of entries) {
-    const marker = entry.overLimit ? "x" : entry.regressed ? (updating ? "+" : "x") : " ";
+    let marker = " ";
+
+    if (entry.overLimit) {
+      marker = "x";
+    } else if (entry.regressed) {
+      marker = updating ? "+" : "x";
+    }
+
     const change =
       entry.delta === undefined
         ? "new"
@@ -294,29 +301,29 @@ function printReport(entries, removedNames, { update: updating }) {
 
   if (overLimit.length > 0) {
     problems.push(
-      `${overLimit.length} bundle(s) over the absolute budget: ` +
-        overLimit.map((entry) => entry.name).join(", "),
+      `${overLimit.length} bundle(s) over the absolute budget: ${overLimit
+        .map((entry) => entry.name)
+        .join(", ")}`,
     );
   }
 
   if (regressed.length > 0) {
     problems.push(
-      `${regressed.length} bundle(s) grew past the baseline: ` +
-        regressed
-          .map(
-            (entry) =>
-              `${entry.name} ${formatDelta(entry.delta)} (${formatPercent(
-                entry.delta,
-                entry.baseline,
-              )})`,
-          )
-          .join(", "),
+      `${regressed.length} bundle(s) grew past the baseline: ${regressed
+        .map(
+          (entry) =>
+            `${entry.name} ${formatDelta(entry.delta)} (${formatPercent(
+              entry.delta,
+              entry.baseline,
+            )})`,
+        )
+        .join(", ")}`,
     );
   }
 
   if (added.length > 0) {
     problems.push(
-      `new bundle(s) not in the baseline: ` + added.map((entry) => entry.name).join(", "),
+      `new bundle(s) not in the baseline: ${added.map((entry) => entry.name).join(", ")}`,
     );
   }
 

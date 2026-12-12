@@ -1,14 +1,16 @@
-import type { ChatEvent, ChatMessage } from "~/features/chat/worker/contract";
+import { http } from "msw/http";
+import { describe, expect, it } from "vite-plus/test";
+
 import {
   CHAT_ENDPOINT,
   chatErrorHandler,
   chatEventStream,
   defaultChatEvents,
 } from "~/features/chat/worker/chat.mocks";
-import { http } from "msw/http";
-import { describe, expect, it } from "vite-plus/test";
-import { server } from "~/test/server";
+import type { ChatEvent, ChatMessage } from "~/features/chat/worker/contract";
 import { createHonoClient } from "~/integrations/hono-client/create-client";
+import { server } from "~/test/server";
+
 import { streamChat } from "./chat-client";
 
 const client = createHonoClient("http://localhost");
@@ -31,8 +33,8 @@ describe("streamChat", () => {
       }),
     );
 
-    await expect(collectEvents()).resolves.toEqual(defaultChatEvents);
-    expect(requestBody).toEqual({ messages });
+    await expect(collectEvents()).resolves.toStrictEqual(defaultChatEvents);
+    expect(requestBody).toStrictEqual({ messages });
   });
 
   it("throws when the worker responds with an error", async () => {

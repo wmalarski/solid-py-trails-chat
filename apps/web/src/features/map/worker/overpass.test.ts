@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
+
 import { overpassQuery, overpassToTrailCollection } from "./overpass";
 
 describe("overpassQuery", () => {
@@ -15,7 +16,7 @@ describe("overpassToTrailCollection", () => {
       elements: [
         {
           type: "relation",
-          id: 1594797,
+          id: 1_594_797,
           tags: {
             name: "Dolina Kościeliska",
             network: "rwn",

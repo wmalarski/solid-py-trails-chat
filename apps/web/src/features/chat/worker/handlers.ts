@@ -1,5 +1,6 @@
-import { parseChatRequestJson } from "./contract";
 import { createFactory } from "hono/factory";
+
+import { parseChatRequestJson } from "./contract";
 
 /** Handlers written outside the router still see `Env` through the factory. */
 const factory = createFactory<{ Bindings: Env }>();

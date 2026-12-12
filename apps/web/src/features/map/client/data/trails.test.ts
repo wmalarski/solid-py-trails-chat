@@ -1,7 +1,17 @@
-import { parseTrailCollection } from "~/features/map/worker/contract";
 import { describe, expect, it } from "vite-plus/test";
+
 import type { TrailCollection, TrailFeature } from "~/features/map/trails";
+import { parseTrailCollection } from "~/features/map/worker/contract";
+
 import { mergeTrailCollections, trailTilesForViewport } from "./trails";
+
+type ViewportTile = ReturnType<typeof trailTilesForViewport>[number];
+
+const tileContains = (tile: ViewportTile, longitude: number, latitude: number) =>
+  longitude >= tile.bounds.west &&
+  longitude <= tile.bounds.east &&
+  latitude >= tile.bounds.south &&
+  latitude <= tile.bounds.north;
 
 const feature = (id: string | number | undefined, name = "route"): TrailFeature => ({
   type: "Feature",
@@ -37,7 +47,7 @@ describe("trailTilesForViewport", () => {
       expect(tile.bounds.south).toBeLessThan(tile.bounds.north);
     }
 
-    const corners: Array<[number, number]> = [
+    const corners: [number, number][] = [
       [19.85, 49.25],
       [19.92, 49.25],
       [19.85, 49.28],
@@ -45,20 +55,14 @@ describe("trailTilesForViewport", () => {
     ];
 
     for (const [longitude, latitude] of corners) {
-      expect(
-        tiles.some(
-          (tile) =>
-            longitude >= tile.bounds.west &&
-            longitude <= tile.bounds.east &&
-            latitude >= tile.bounds.south &&
-            latitude <= tile.bounds.north,
-        ),
-      ).toBe(true);
+      expect(tiles.some((tile) => tileContains(tile, longitude, latitude))).toBe(true);
     }
   });
 
   it("returns no tiles for a world view instead of fanning out", () => {
-    expect(trailTilesForViewport({ west: -180, south: -85, east: 180, north: 85 }, 2)).toEqual([]);
+    expect(
+      trailTilesForViewport({ west: -180, south: -85, east: 180, north: 85 }, 2),
+    ).toStrictEqual([]);
   });
 });
 
@@ -92,7 +96,7 @@ describe("mergeTrailCollections", () => {
       collection(feature("r1", "first"), feature("w3", "third")),
     ]);
 
-    expect(merged.features.map((item) => item.id)).toEqual(["r1", "w2", "w3"]);
+    expect(merged.features.map((item) => item.id)).toStrictEqual(["r1", "w2", "w3"]);
   });
 
   it("falls back to the name and first point when an id is missing", () => {

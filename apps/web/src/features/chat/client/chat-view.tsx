@@ -1,4 +1,3 @@
-import type { ChatMessage, ChatRequest } from "~/features/chat/worker/contract";
 import { Alert, AlertDescription, AlertTitle } from "@app/ui/alert";
 import { Badge } from "@app/ui/badge";
 import { Button } from "@app/ui/button";
@@ -14,9 +13,12 @@ import { cn } from "@app/ui/cn";
 import { Input } from "@app/ui/input";
 import { Label } from "@app/ui/label";
 import { Spinner } from "@app/ui/spinner";
-import { For, Show, createProjection, createSignal, onCleanup } from "solid-js";
-import { useI18n } from "~/integrations/i18n";
+import { createProjection, createSignal, For, onCleanup, Show } from "solid-js";
+
+import type { ChatMessage, ChatRequest } from "~/features/chat/worker/contract";
 import { useHonoClientContext } from "~/integrations/hono-client/hono-client-context";
+import { useI18n } from "~/integrations/i18n";
+
 import { streamChatEvents } from "./chat-client";
 
 /** A transcript row. The `id` keeps `<For>` rows stable while a reply streams. */
@@ -33,6 +35,13 @@ type ChatState = {
 
 type Ask = { id: number; text: string };
 
+const chatRequestFor = (entries: ChatEntry[]): ChatRequest => ({
+  messages: entries
+    .slice(0, -1)
+    .filter((entry) => entry.content.length > 0)
+    .map(({ role, content }) => ({ role, content })),
+});
+
 export const ChatView = () => {
   const { t } = useI18n();
   const honoClient = useHonoClientContext();
@@ -41,6 +50,21 @@ export const ChatView = () => {
 
   let nextEntryId = 0;
   let nextAskId = 0;
+
+  const readEvents = async function* (state: ChatState, request: ChatRequest, signal: AbortSignal) {
+    for await (const event of streamChatEvents(honoClient, request, signal)) {
+      if (event.type === "delta") {
+        const reply = state.entries.at(-1);
+        if (reply) {
+          reply.content += event.text;
+        }
+        // Commit one chunk so the reactive view can render it.
+        yield;
+      } else if (event.type === "error") {
+        state.error = { message: event.message };
+      }
+    }
+  };
 
   /**
    * The conversation is one async projection: `ask()` is the only input, and
@@ -57,39 +81,27 @@ export const ChatView = () => {
 
       state.error = null;
       state.streaming = true;
-      state.entries.push({ id: nextEntryId++, role: "user", content: submission.text });
-      state.entries.push({ id: nextEntryId++, role: "assistant", content: "" });
+      nextEntryId += 1;
+      state.entries.push({ id: nextEntryId, role: "user", content: submission.text });
+      nextEntryId += 1;
+      state.entries.push({ id: nextEntryId, role: "assistant", content: "" });
 
       // Registered before the stream starts: a re-run or unmount aborts the
       // request instead of letting the generator finish for a reader that is gone.
       const controller = new AbortController();
       onCleanup(() => controller.abort());
 
-      yield; // show the question and an empty reply before the first chunk
-
-      const request: ChatRequest = {
-        messages: state.entries
-          .slice(0, -1) // drop the empty reply placeholder
-          .filter((entry) => entry.content.length > 0) // skip failed, empty answers
-          .map(({ role, content }) => ({ role, content })),
-      };
+      // Show the question and an empty reply before the first chunk.
+      yield;
 
       try {
-        for await (const event of streamChatEvents(honoClient, request, controller.signal)) {
-          if (event.type === "delta") {
-            const reply = state.entries.at(-1);
-            if (reply) {
-              reply.content += event.text;
-            }
-            yield; // commit one chunk
-          } else if (event.type === "error") {
-            state.error = { message: event.message };
-          }
+        for await (const _ of readEvents(state, chatRequestFor(state.entries), controller.signal)) {
+          yield;
         }
-      } catch (cause) {
+      } catch (error) {
         // An abort we asked for is not a failure the user should see.
         if (!controller.signal.aborted) {
-          state.error = { message: cause instanceof Error ? cause.message : null };
+          state.error = { message: error instanceof Error ? error.message : null };
         }
       }
 
@@ -116,7 +128,8 @@ export const ChatView = () => {
     }
 
     setDraft("");
-    setAsk({ id: nextAskId++, text: content });
+    nextAskId += 1;
+    setAsk({ id: nextAskId, text: content });
   };
 
   return (

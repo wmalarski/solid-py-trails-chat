@@ -1,11 +1,6 @@
+import type { ChatEvent, ChatMessage, ChatRequest } from "@app/contracts";
+import { chatEventSchema, chatRequestSchema } from "@app/contracts";
 import * as v from "valibot";
-import {
-  chatEventSchema,
-  chatRequestSchema,
-  type ChatEvent,
-  type ChatMessage,
-  type ChatRequest,
-} from "@app/contracts";
 
 /**
  * Client ⇄ gateway contract for `POST /api/chat`.

@@ -1,8 +1,8 @@
+import { Badge } from "@ui/components/ui/badge";
+import { Button } from "@ui/components/ui/button";
 import { expectNoA11yViolations } from "@ui/test/a11y";
 import { describe, it } from "vite-plus/test";
 
-import { Badge } from "@ui/components/ui/badge";
-import { Button } from "@ui/components/ui/button";
 import {
   Card,
   CardAction,

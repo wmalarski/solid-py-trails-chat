@@ -1,5 +1,6 @@
-import { Separator } from "./separator";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
+
+import { Separator } from "./separator";
 
 const meta = {
   title: "UI/Separator",
