@@ -6,6 +6,7 @@ import {
   createTrailMap,
   createTrailMapInteractions,
   createTrailMapLayers,
+  createTrailMapUrl,
   createTrailRouteData,
   createTrailViewport,
 } from "./trail-map-primitives";
@@ -26,6 +27,7 @@ export default function TrailMapCanvas() {
   createTrailMapLayers(map);
   createTrailMapInteractions({ map, maplibre });
   createTrailRouteData(map);
+  createTrailMapUrl(map);
 
   const { trailStatus, routeCount } = createTrailViewport({ map, client: honoClient });
 

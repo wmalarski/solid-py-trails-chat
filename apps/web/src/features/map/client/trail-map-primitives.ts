@@ -24,9 +24,10 @@ import {
   TRAIL_LAYER_IDS,
 } from "./trail-map-maplibre";
 import type { MapStatus, TrailLoadStatus } from "./trail-map-model";
-import { INITIAL_CENTER, STYLE_URL } from "./trail-map-model";
+import { STYLE_URL } from "./trail-map-model";
 import { addPlaceLayers, bindPlaceInteractions, PLACE_LAYER_IDS } from "./trail-map-places";
 import { bindRoutePointPicker } from "./trail-map-route-picker";
+import { parseMapView, withMapView } from "./trail-map-url";
 
 /**
  * Reactive primitives behind the map canvas.
@@ -35,7 +36,7 @@ import { bindRoutePointPicker } from "./trail-map-route-picker";
  * listeners. Rather than wire all of that in one effect, each primitive below
  * owns a single concern and reacts to the shared map accessor. The canvas then
  * reads as a list of intents: create the map, add layers, bind interactions,
- * mirror the route, load viewport trails.
+ * mirror the route and the URL viewport, load viewport trails.
  */
 
 /** MapLibre is a stable vendor dependency, so keep it in its own cached chunk. */
@@ -90,6 +91,10 @@ export const createTrailMap = (
 
         const finePointer = window.matchMedia("(pointer: fine)").matches;
 
+        // Read the URL once, at creation: a later history change must not fight
+        // the user's own panning.
+        const initialView = parseMapView(window.location.search);
+
         // Vite emits the worker as an asset; point MapLibre at it explicitly so
         // the production chunk does not look for a sibling file that Vite never
         // copied. The `?url` import resolves to the real module in dev too.
@@ -98,8 +103,8 @@ export const createTrailMap = (
         const created = new module.Map({
           container: element,
           style: STYLE_URL,
-          center: INITIAL_CENTER,
-          zoom: 12.2,
+          center: initialView.center,
+          zoom: initialView.zoom,
           // Attribution lives in the caption below the map, so the control does
           // not cover the legend or clip when the chat column narrows the pane.
           attributionControl: false,
@@ -139,6 +144,38 @@ export const createTrailMap = (
   );
 
   return { map, maplibre: instance, status };
+};
+
+/**
+ * Mirrors the settled viewport into the page's search params, so a pan or zoom
+ * can be shared or reloaded. `moveend` keeps this off the drag path, and
+ * `replaceState` updates the current entry instead of filling the back history.
+ */
+export const createTrailMapUrl = (map: Accessor<MapLibreMap | undefined>) => {
+  createEffect(
+    () => map(),
+    (loaded) => {
+      if (!loaded) {
+        return undefined;
+      }
+
+      const publish = () => {
+        const center = loaded.getCenter();
+        const url = withMapView(new URL(window.location.href), {
+          center: [center.lng, center.lat],
+          zoom: loaded.getZoom(),
+        });
+
+        if (url.href !== window.location.href) {
+          window.history.replaceState(window.history.state, "", url);
+        }
+      };
+
+      loaded.on("moveend", publish);
+
+      return () => loaded.off("moveend", publish);
+    },
+  );
 };
 
 /** Adds the basemap decoration, trail data, places, and route planners' layers. */

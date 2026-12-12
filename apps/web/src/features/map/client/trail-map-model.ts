@@ -5,6 +5,11 @@ import type { useI18n } from "~/integrations/i18n";
 export const STYLE_URL = "https://tiles.openfreemap.org/styles/liberty";
 export const TERRAIN_URL = "https://tiles.mapterhorn.com/tilejson.json";
 export const INITIAL_CENTER: [number, number] = [19.885, 49.265];
+export const INITIAL_ZOOM = 12.2;
+
+/** MapLibre's default bounds; out-of-range URL values fall back to the defaults. */
+export const MIN_ZOOM = 0;
+export const MAX_ZOOM = 22;
 
 export type MapStatus = "loading" | "ready" | "error";
 export type TrailLoadStatus = "idle" | "loading" | "ready" | "error";
