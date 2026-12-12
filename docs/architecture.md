@@ -1,0 +1,164 @@
+# Architecture
+
+Trails Chat is a Solid 2 single-page app on Cloudflare Workers. The browser talks
+only to `apps/web`; a private Python chat service sits behind a service binding.
+See the [README](../README.md) for the repository shape and
+[Development](development.md) for commands.
+
+## Feature slices
+
+`apps/web/src` is split into feature slices under `src/features`. Each slice
+mirrors the two sides of the gateway in `client/` (Solid views, typed client
+calls, collocated stories) and `worker/` (a small Hono router plus its
+handlers). The root `src/worker/index.ts` only mounts those routers with
+`app.route()`, and handlers use `createFactory`/`defineHandler` from Hono so
+they keep the Worker `Env` type outside the router file. Each slice keeps its
+client-facing contract next to the router (`worker/contract.ts`), while
+`packages/contracts` only holds the wire schema shared with the Python service.
+Cross-cutting code stays in `src/integrations` (Hono RPC client, i18n, Overpass
+client), and cross-cutting Worker middleware lives beside the entry in
+`src/worker/middleware.ts`, with reusable request guards such as JSON media-type,
+origin, and body-size checks in `src/worker/request-guards.ts`; map-level trail
+types live in the map slice.
+
+## Why one entry Worker
+
+The browser only ever talks to `apps/web`. That Worker serves the Solid assets,
+owns authentication and rate limiting, and proxies `/api/chat` to the Python
+service through the `CHAT` binding. The Python Worker has no route and no
+`workers.dev` hostname, so it cannot be called directly.
+
+The gateway ⇄ Python seam is plain HTTP with JSON and SSE, not RPC. That keeps
+the boundary language-agnostic: a future Rust, JS, or Python service can replace
+either side without changing the contract.
+
+## Authentication with Cloudflare Access
+
+The public gateway is protected by a Worker-level Cloudflare Access application.
+Access runs at the edge, so it gates the SPA document, its static assets, and
+`/api/*` before the Worker is invoked. The Worker also verifies the
+`Cf-Access-Jwt-Assertion` header in `src/worker/access.ts` as defense in depth:
+it checks the token signature, issuer, audience, and that the signed-in email is
+`OWNER_EMAIL`. The guard fails closed, so a deployment without the Access vars
+returns `500 access_not_configured` instead of becoming public.
+
+Verification uses Hono's official `jwk` middleware from `hono/jwk`, backed by
+`hono/jwt`: it handles the RS256 JWKS lookup, `kid` matching, `iss`/`aud`, and
+the time claims. (`jwt` alone expects a static secret/public key, which does not
+fit Access's rotating JWKS.) `jwk` reads a Bearer `Authorization` header, while
+Access forwards the raw JWT in `Cf-Access-Jwt-Assertion`, so `access.ts` maps the
+header before delegating to `jwk` and caches the JWKS fetch through the Workers
+cache. Keep JWT verification in that module rather than hand-rolling it.
+
+Access is an account-level resource, not part of `wrangler.jsonc`. Configure it
+once per deployment as described in
+[Deploy → Configure Cloudflare Access](deploy.md#configure-cloudflare-access).
+
+The guard needs no local configuration: Vite development builds bypass it because
+Cloudflare Access is not in front of `localhost`. The bypass is selected with
+`import.meta.env.DEV`, so production builds always enforce it. Unit tests cover
+both the bypass and the production paths.
+
+For scripts and `curl`, the current guard is owner-email only, so it rejects
+Access service tokens. If you later need machine access, add a Service Auth
+policy and extend `access.ts` to accept the service-token `common_name` claim.
+The Python service needs none of this: it has no route or `workers.dev` hostname
+and is reachable only through the `CHAT` binding.
+
+## Chat request guards
+
+`POST /api/chat` is the only unsafe route. Before the handler buffers the body:
+
+- Hono's `csrf` middleware rejects unsafe form-like requests whose
+  `Origin`/`Sec-Fetch-Site` metadata says they come from another site. It checks
+  only form-sendable content types and intentionally skips `application/json`,
+  so the chat router applies the shared fetch-metadata guard to its JSON body.
+- The body must be `application/json`; anything else returns
+  `415 unsupported_media_type`.
+- Hono's `bodyLimit` caps the raw body at 256 KiB and returns
+  `413 chat_request_too_large`. It runs before the handler reads the body, so an
+  oversized request is never buffered past the ceiling.
+- The shared chat schema caps a conversation at 50 messages and 4,000 characters
+  per message; a violation returns `400 invalid_chat_request`. The Pydantic
+  models in the Python service mirror the same bounds.
+
+## Start mode
+
+The app uses the Solid Vite plugin's start mode (`solid({ start: true })`):
+there is no `index.html` and no `render()` call. The plugin finds the
+conventional `src/App.tsx` (root component) and `src/Document.tsx` (HTML
+shell), then generates the document and the client entry around them. Views,
+styles, integrations, and their stories live under `src/features/*/client/` and
+`src/integrations/`.
+
+`ssr` stays off, so the build is a static `dist/client` shell mounted by the
+generated client entry — the Worker keeps serving it as assets. Setting
+`ssr: true` switches the same `App` and `Document` to streaming SSR, which
+would mean serving Solid's handler from the Worker instead.
+
+## Map pane
+
+The right-hand pane is a MapLibre GL JS map. It renders OpenFreeMap vector tiles
+(the Liberty style) with a Mapterhorn hillshade, and draws the marked hiking
+routes for the current viewport. `maplibre-gl` is imported lazily in
+`onSettled`, so the first chat render does not pay for the map bundle.
+
+Trails are loaded per slippy-map tile. When the map settles after a pan or zoom,
+`apps/web/src/features/map/client/data/trails.ts` asks the gateway through the typed Hono
+client for each missing tile, deduplicates in-flight requests, and keeps a
+bounded union of the visited tiles in the GeoJSON source. A tile response is
+cached in IndexedDB for seven days, so panning back does not issue another
+request.
+
+The gateway exposes `GET /api/trails?bbox=west,south,east,north`. It validates
+and caps the box, queries the public Overpass API for `route=hiking` relations
+and ways, converts the result to the map's GeoJSON shape, and stores the
+response through Hono's cache middleware in the Worker's edge cache for 24
+hours. Requests therefore stay same-origin for the browser; Overpass is never
+called directly. Set the `OVERPASS_URL` variable in `apps/web/wrangler.jsonc` to
+a self-hosted or commercial Overpass-compatible interpreter for production;
+public instances rate-limit and may ban shared IPs.
+
+`apps/web/src/features/map/client/data/trails-demo.geojson` is now only a fixture for the
+Storybook and Playwright mocks. It is a small `route=hiking` extract around the
+Polish Tatras; its README records the source and ODbL license. The production
+layer can replace the Overpass proxy with a regional PMTiles archive built from
+the same Geofabrik extract that feeds the router, so the drawn and routed
+geometries stay identical. Routing is not wired up yet.
+
+## Adding another JS worker
+
+1. Create `services/<name>/` with its own `package.json` and `wrangler.jsonc`.
+   pnpm picks it up automatically through the `services/*` workspace glob.
+2. Deploy it on its own. Each Worker is a separate deployment.
+3. Add a service binding to `apps/web/wrangler.jsonc`:
+
+   ```jsonc
+   "services": [
+     { "binding": "CHAT", "service": "chat-python" },
+     { "binding": "SEARCH", "service": "search-js" }
+   ]
+   ```
+
+4. Add a router under the owning feature slice in `apps/web/src/features/*/worker`,
+   mount it with `app.route()` in `apps/web/src/worker/index.ts`, and add its
+   request/response schemas to `packages/contracts`.
+
+Keep services single-purpose. If a feature needs durable state or background
+work, put that in its own Worker (Durable Object, Queue consumer, Workflow) and
+call it through a binding or queue rather than growing the gateway.
+
+## Python Worker constraints
+
+Python Workers run CPython through Pyodide inside a V8 isolate. That means:
+
+- Pure-Python, PyEmscripten-wheel, and Pyodide-bundled packages work. Packages
+  with arbitrary native extensions may not.
+- Memory and CPU limits are the Workers limits, and Pyodide itself takes a slice
+  of memory. Keep model calls and retrieval on Cloudflare services (Workers AI,
+  Vectorize, AI Search) rather than pulling heavy ML libraries into the Worker.
+- Package installation and bundling go through `pywrangler`, not plain
+  `wrangler`.
+- If a dependency truly cannot run in Pyodide, keep the `CHAT` boundary and move
+  the implementation to a Container or an external service. The rest of the app
+  does not change.

@@ -30,6 +30,53 @@ release. Add a tool name to select part of the graph. For example, run
 
 <!--VITE PLUS END-->
 
+# Trails Chat agent guide
+
+Trails Chat is a Solid 2 single-page app on Cloudflare Workers, with a private
+Python chat service reached through a service binding. `README.md` introduces the
+project; `docs/` holds architecture, setup, testing, and deploy detail. This file
+holds the rules that apply to every task and points to the rest.
+
+## Where to look
+
+| Task                                   | Read                              | Skill                 |
+| -------------------------------------- | --------------------------------- | --------------------- |
+| Architecture and rationale             | `docs/architecture.md`            | —                     |
+| Setup, dev servers, and tooling        | `docs/development.md`             | —                     |
+| Tests, accessibility, e2e, Web Vitals  | `docs/testing.md`                 | `e2e-performance`     |
+| Bundle-size regression                 | `docs/testing.md`                 | `bundle-size`         |
+| Gateway code: Solid 2, imports, Hono   | `apps/web/AGENTS.md`              | `solid-2`             |
+| Feature slices and endpoint validation | `apps/web/src/features/AGENTS.md` | `add-worker-endpoint` |
+| Shared UI component library            | `packages/ui/AGENTS.md`           | `add-ui-component`    |
+| Gateway ⇄ Python wire contract         | `packages/contracts/AGENTS.md`    | `wire-contract`       |
+| Python Worker constraints              | `services/chat-python/AGENTS.md`  | —                     |
+| Deploy, secrets, Access                | `docs/deploy.md`                  | —                     |
+
+Skills live in `.opencode/skills/`; load one with the `skill` tool when the task
+matches its description. Nested `AGENTS.md` files load when you read a file in
+that area, so each area keeps its own rules.
+
+## Invariants
+
+- `apps/web` is the only public origin. The Python service has no route or
+  `workers.dev` hostname and is reached only through the `CHAT` service binding.
+- The browser must not call gateway routes with raw `fetch`. Use the typed Hono
+  RPC client from `apps/web/src/integrations/hono-client`; keep `fetch` for
+  third-party origins and for code running inside the Worker.
+- Every Worker endpoint validates its input with a Valibot schema. Client ⇄
+  gateway contracts live beside the handler in `worker/contract.ts`; only
+  cross-language contracts go in `packages/contracts`.
+- Worker bindings and runtime globals come from the generated
+  `apps/web/worker-configuration.d.ts`. Do not hand-edit it; change
+  `wrangler.jsonc` and run `pnpm --filter @app/web cf-typegen`.
+- Build UI from `packages/ui` (`@app/ui`) components on Tailwind CSS 4. Do not
+  hand-roll panels, buttons, inputs, badges, alerts, or overlays when a
+  design-system component already exists.
+- Read the Solid 2 rules in `apps/web/AGENTS.md` before writing components.
+- Treat a console warning with a bracketed code, such as
+  `[REACTIVE_WRITE_IN_OWNED_SCOPE]`, as a defect. Look it up in the repair guide;
+  do not suppress it.
+
 ## Verification
 
 Run these before considering a change complete (or run `pnpm verify` for all of
@@ -77,172 +124,3 @@ Commands print JSON: `{ "ok": true, "data": ... }` on success and
 in the real Workers runtime. Run `pnpm hono --help` for the full command list,
 and fetch `https://hono.dev/llms.txt` with `Accept: text/markdown` for docs.
 <!-- hono-cli:end -->
-
-## Hono middleware
-
-Before hand-rolling middleware for authentication, JWT/JWK verification, cookies,
-CORS, CSRF, caching, or similar, check the official Hono middleware docs at
-`https://hono.dev/docs/middleware/builtin` and the relevant helper page. Prefer
-the built-in `hono/*` module when it covers the requirement, and document any
-small adapter needed for a non-standard header or runtime. Fetch a page as
-Markdown with:
-
-```bash
-curl -H "Accept: text/markdown" https://hono.dev/docs/middleware/builtin/jwk
-```
-
-The Access guard in `apps/web/src/worker/access.ts` is the reference: it uses
-`hono/jwk` for remote JWKS verification instead of a hand-written verifier.
-
-Use the current helper APIs. Define typed middleware and handlers with
-`defineMiddleware` and `defineHandler` from `hono/handler`, or the matching
-`defineMiddleware`/`defineHandler` methods on a `createFactory()` instance. Do
-not use `createMiddleware`, `factory.createMiddleware`, or
-`factory.createHandlers`; they are deprecated. `vp check` enables
-`typescript/no-deprecated`, so using a deprecated library API fails validation
-instead of surviving until the next upgrade.
-
-## Imports
-
-Inside `apps/web`, import across folders with the `~/*` alias
-(`~/integrations/hono-client/...`, `~/features/map/trails`) instead of climbing
-out with `../../`. Keep `./` for files in the same directory. The alias is
-defined in `apps/web/tsconfig.json` and `apps/web/vite.config.ts`, with matching
-resolvers in the root `vite.config.ts` (for `vp test`) and
-`apps/storybook/vite.config.ts`.
-
-## Client → Worker requests
-
-The browser must not call gateway routes with raw `fetch`. Use the shared,
-typed Hono RPC client from `apps/web/src/integrations/hono-client`:
-
-```ts
-const honoClient = useHonoClientContext();
-const response = await honoClient.api.trails.$get({ query: { bbox } });
-```
-
-Pass the client instance into non-component modules instead of creating another
-one. Keep `fetch` for third-party origins (tiles, fonts, Overpass) and for code
-running inside the Worker.
-
-## Worker endpoint validation
-
-Every Hono Worker endpoint that reads input (query string, params, headers, or
-body) must validate it with a Valibot schema before using it. Do not hand-roll
-type guards or parse JSON with raw `JSON.parse`.
-
-- Client ⇄ Worker contracts live next to the handler that serves them, in
-  `apps/web/src/features/<slice>/worker/contract.ts` (or beside a cross-cutting
-  route such as `apps/web/src/worker/health.ts`). Define the schema, its
-  inferred type, and any `parse*` helper there, then import that module from
-  both the handler and the client.
-- `packages/contracts` is reserved for wire contracts shared with a non-JS
-  service, currently the gateway ⇄ Python chat payloads. Put a schema there only
-  when the Python service also needs it, then export it from
-  `packages/contracts/src/index.ts`. Compose when both apply: the chat feature
-  contract builds HTTP/SSE framing over the payload schemas from `@app/contracts`.
-- Validate queries and stored payloads with `v.safeParse` (or a small
-  `parse*` helper) and return a `400` with a stable `{ error }` code when the
-  input is invalid.
-- Parse JSON text with a Valibot pipe: `v.pipe(v.string(), v.parseJson(), schema)`.
-  The Worker must validate the `/api/chat` body this way before forwarding it to
-  the Python service.
-- The client must validate the same feature contract on responses and streamed
-  events, so both sides of the wire speak one schema.
-- Extend existing tests with an invalid-input case whenever a route gains a
-  schema. Endpoints without request input (such as `/api/health`) should still
-  build their response through a contract schema.
-
-```ts
-// Worker handler (features/chat/worker/handlers.ts)
-import { parseChatRequestJson } from "./contract";
-
-const request = parseChatRequestJson(await context.req.text());
-if (!request) {
-  return context.json({ error: "invalid_chat_request" }, 400);
-}
-
-// Map client (features/map/client/data/trails.ts)
-import { parseTrailCollection } from "../../worker/contract";
-
-const collection = parseTrailCollection(await response.json());
-if (!collection) {
-  throw new Error("Trail data response did not match the contract.");
-}
-```
-
-## Worker types
-
-Worker bindings and runtime globals come from
-`apps/web/worker-configuration.d.ts`, generated by Wrangler. Do not hand-write
-`Env`, `Fetcher`, `Cache`, or similar runtime types. Change `wrangler.jsonc`,
-then run `pnpm --filter @app/web cf-typegen`; `cf-typegen:check` verifies the
-checked-in file is current.
-
-## UI
-
-Always implement UI with the shared design system in `packages/ui`. Import
-components from their explicit subpaths (`@app/ui/button`, `@app/ui/card`,
-`@app/ui/badge`, `@app/ui/alert`, `@app/ui/spinner`, and so on) and compose them
-with layout utilities. Do not hand-roll panels, buttons, inputs, badges, alerts,
-or overlays when a design system component already exists.
-
-When the design system is missing a component, add it from
-[Solid UI](https://www.solid-ui.com/docs/components/) rather than writing an
-ad-hoc version:
-
-```bash
-pnpm ui:add <component>
-```
-
-The wrapper runs the Solid UI CLI, moves the generated source into
-`src/components/ui/<component>/`, creates its `index.ts`, and adds the
-`./<component>` package export. Add the collocated story and accessibility test,
-and update `packages/ui/README.md` when the component needs new setup. See
-`packages/ui/README.md` for the full workflow.
-
-## Solid 2.0
-
-This project uses Solid 2.0 (`solid-js` 2.x with `@solidjs/web`). Components run once;
-there is no re-render. Read `apps/web/node_modules/solid-js/CHEATSHEET.md` before writing Solid code,
-especially its last section, "What changed from 1.x". (This pnpm workspace installs the Solid
-packages under `apps/web/node_modules`.)
-
-Rules that matter most:
-
-- Props are read, never destructured: `props.name` inside JSX, a memo, or an effect.
-  `function Comp({ name })` loses reactivity. Pass values, not accessors: `<Child count={count()} />`.
-- `createEffect(compute, apply)` takes two functions. The first reads reactive values and
-  returns a result; the second receives it and performs side effects. One argument is an error.
-- Stores are written through the draft: `setStore(s => { s.user.name = "Ada" })`.
-  There are no path setters and no `produce`.
-- Read reactive values inside JSX, a memo, or an effect, never at the top of a component body.
-- Do not write a signal or store from a memo, an effect's compute function, or a component body.
-  Write from event handlers, `onSettled`, or actions.
-
-Names that no longer exist, and what to use:
-
-- `solid-js/web` -> `@solidjs/web`; `solid-js/store` -> `solid-js`
-- `Suspense` -> `Loading`; `SuspenseList` -> `Reveal`; `ErrorBoundary` -> `Errored`
-- `mergeProps` -> `merge`; `splitProps` -> `omit`; `unwrap` -> `snapshot`; `onMount` -> `onSettled`
-- `createResource` -> an async `createMemo` or `createStore(fn)` read under `<Loading>`
-- `createSelector` -> `createProjection`; `createComputed` -> `createMemo` or a two-function `createEffect`
-- `batch` -> writes batch on a microtask (`flush()` applies them now); `on()` -> the compute half of `createEffect`
-- `startTransition` / `useTransition` -> built in; `isPending()` reports an in-flight change
-- `Index` -> `<For keyed={false}>`; `indexArray` -> `mapArray`; `createMutable` -> `createStore` with draft setters
-- `onError` / `catchError` -> `<Errored>` or the `error` option of `createEffect`
-- `classList` -> `class={{ active: isActive() }}`; `use:` directives -> `ref={factory(args)}`
-- `Context.Provider` -> `<Context value={...}>`; `equalFn` -> `isEqual`; `getListener` -> `getObserver`
-
-Tooling:
-
-- Skills: `apps/web/node_modules/solid-js/skills/solid-2.0/SKILL.md` (primer),
-  `apps/web/node_modules/solid-js/skills/reactivity-diagnostics/SKILL.md` (every warning code and its fix),
-  `apps/web/node_modules/@solidjs/diagnostics/skills/agent-loops/SKILL.md` (capture evidence, assert budgets),
-  `apps/web/node_modules/@solidjs/web/skills/server-components/SKILL.md` (server components and slots).
-- A console warning with a bracketed code, such as `[REACTIVE_WRITE_IN_OWNED_SCOPE]`, is a defect.
-  Look it up in the repair guide; do not suppress it.
-- Verify a reactive change with `captureArtifact` and `expectNoDiagnostics` from `@solidjs/diagnostics`,
-  or `POST /__solid/diagnostics` on the dev server with `{"method":"begin"}` ... `{"method":"end"}`.
-- Lint with `eslint-plugin-solid/configs/v2` (or `v2-strict`).
-- Docs: https://docs.solidjs.com/llms.txt; append `.md` to any page URL for its Markdown.
