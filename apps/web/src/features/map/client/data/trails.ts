@@ -186,7 +186,8 @@ const featureKey = (feature: TrailFeature) => {
 
 /**
  * MapLibre drops non-numeric GeoJSON feature ids, so hash the stable route key
- * into the numeric id feature-state needs.
+ * into the numeric id feature-state needs. Trail lines no longer use feature
+ * state, but the derived endpoint markers still do.
  */
 export const featureIdHash = (key: string): number => {
   let hash = 0;
@@ -197,15 +198,6 @@ export const featureIdHash = (key: string): number => {
 
   return hash;
 };
-
-/** Replaces route ids with the numeric ids MapLibre keeps for feature-state. */
-export const withNumericTrailIds = (collection: TrailCollection): TrailCollection => ({
-  ...collection,
-  features: collection.features.map((feature) => ({
-    ...feature,
-    id: featureIdHash(featureKey(feature)),
-  })),
-});
 
 type TrailLine = TrailFeature["geometry"]["coordinates"][number];
 
@@ -268,4 +260,214 @@ export const mergeTrailCollections = (collections: Iterable<TrailCollection>): T
   }
 
   return { type: "FeatureCollection", features: [...features.values()] };
+};
+
+/** One drawable run of a route, shifted into a lane when its path is shared. */
+type TrailDisplayFeature = {
+  type: "Feature";
+  id?: string | number;
+  properties: TrailFeature["properties"] & { laneOffset: number };
+  geometry: { type: "LineString"; coordinates: [number, number][] };
+};
+
+type TrailDisplayCollection = {
+  type: "FeatureCollection";
+  features: TrailDisplayFeature[];
+};
+
+/**
+ * Coordinates arrive rounded to five decimals, so two relations that reuse an
+ * OSM way produce identical segment endpoints. Rounding here absorbs the
+ * occasional tile-boundary difference without merging genuinely separate paths.
+ */
+const SEGMENT_PRECISION = 5;
+
+const positionKey = ([longitude, latitude]: [number, number]) =>
+  `${longitude.toFixed(SEGMENT_PRECISION)},${latitude.toFixed(SEGMENT_PRECISION)}`;
+
+/** Canonical, direction-independent key for one segment. */
+const segmentKey = (from: [number, number], to: [number, number]) => {
+  const left = positionKey(from);
+  const right = positionKey(to);
+
+  return left < right ? `${left}|${right}` : `${right}|${left}`;
+};
+
+/** Every non-degenerate segment of one clipped line. */
+const segmentsOf = (line: TrailLine): [number, number][][] => {
+  const segments: [number, number][][] = [];
+
+  for (let index = 1; index < line.length; index += 1) {
+    const from = line[index - 1];
+    const to = line[index];
+
+    if (from && to && positionKey(from) !== positionKey(to)) {
+      segments.push([from, to]);
+    }
+  }
+
+  return segments;
+};
+
+/**
+ * Maps each canonical segment to the routes that walk it and the direction each
+ * one takes, which is needed to put reversed copies on the opposite side.
+ */
+const collectSegmentRoutes = (collection: TrailCollection) => {
+  const segmentRoutes = new Map<string, Map<string, boolean>>();
+
+  for (const feature of collection.features) {
+    const routeKey = featureKey(feature);
+
+    for (const line of feature.geometry.coordinates) {
+      for (const [from, to] of segmentsOf(line)) {
+        const key = segmentKey(from, to);
+        const forward = positionKey(from) <= positionKey(to);
+        const routes = segmentRoutes.get(key);
+
+        if (routes) {
+          routes.set(routeKey, forward);
+        } else {
+          segmentRoutes.set(key, new Map([[routeKey, forward]]));
+        }
+      }
+    }
+  }
+
+  return segmentRoutes;
+};
+
+type SegmentGroup = {
+  /** Lane index relative to the shared path's centre, per route. */
+  lanes: Map<string, number>;
+  /** Direction the first route walks this segment, the lane reference. */
+  referenceForward: boolean;
+};
+
+/** Centres the co-travelling routes around the shared path, ordered by key. */
+const createSegmentLanes = (segmentRoutes: ReturnType<typeof collectSegmentRoutes>) => {
+  const segmentLanes = new Map<string, SegmentGroup>();
+
+  for (const [key, routes] of segmentRoutes) {
+    if (routes.size < 2) {
+      continue;
+    }
+
+    const ordered = [...routes.keys()].toSorted();
+    const reference = ordered[0];
+
+    if (reference === undefined) {
+      continue;
+    }
+
+    const lanes = new Map<string, number>();
+
+    for (const [index, routeKey] of ordered.entries()) {
+      lanes.set(routeKey, index - (ordered.length - 1) / 2);
+    }
+
+    segmentLanes.set(key, {
+      lanes,
+      referenceForward: routes.get(reference) === true,
+    });
+  }
+
+  return segmentLanes;
+};
+
+type SegmentLanes = ReturnType<typeof createSegmentLanes>;
+
+const laneOffsetFor = (
+  segmentLanes: SegmentLanes,
+  from: [number, number],
+  to: [number, number],
+  routeKey: string,
+): number => {
+  const group = segmentLanes.get(segmentKey(from, to));
+  const lane = group?.lanes.get(routeKey);
+
+  if (!group || lane === undefined) {
+    return 0;
+  }
+
+  // Compare against the group's reference route, not a fixed compass order:
+  // winding paths flip their canonical endpoint order from segment to segment.
+  const forward = positionKey(from) <= positionKey(to);
+
+  return forward === group.referenceForward ? lane : -lane;
+};
+
+const displayFeature = (
+  feature: TrailFeature,
+  laneOffset: number,
+  coordinates: [number, number][],
+): TrailDisplayFeature => ({
+  type: "Feature",
+  ...(feature.id === undefined ? {} : { id: feature.id }),
+  properties: { ...feature.properties, laneOffset },
+  geometry: { type: "LineString", coordinates },
+});
+
+/** Cuts one line wherever the set of co-travelling routes changes. */
+const splitLineIntoLanes = (
+  feature: TrailFeature,
+  line: TrailLine,
+  routeKey: string,
+  segmentLanes: SegmentLanes,
+): TrailDisplayFeature[] => {
+  const first = line[0];
+  const second = line[1];
+
+  if (!first || !second) {
+    return [];
+  }
+
+  const features: TrailDisplayFeature[] = [];
+  let runStart = 0;
+  let runLane = laneOffsetFor(segmentLanes, first, second, routeKey);
+
+  for (let index = 1; index < line.length - 1; index += 1) {
+    const from = line[index];
+    const to = line[index + 1];
+
+    if (!from || !to) {
+      continue;
+    }
+
+    const lane = laneOffsetFor(segmentLanes, from, to, routeKey);
+
+    if (lane === runLane) {
+      continue;
+    }
+
+    features.push(displayFeature(feature, runLane, line.slice(runStart, index + 1)));
+    runStart = index;
+    runLane = lane;
+  }
+
+  features.push(displayFeature(feature, runLane, line.slice(runStart)));
+
+  return features;
+};
+
+/**
+ * Splits trails into drawable runs and gives every run a lane offset, so routes
+ * that share a path are painted beside each other like the dashed routes on a
+ * paper map instead of on top of one another.
+ *
+ * Two passes: collect every route that uses each canonical segment, then walk
+ * each line and cut it wherever the set of co-travelling routes changes. Routes
+ * are ordered by their stable key, so the lanes do not depend on tile order.
+ */
+export const offsetTrailCollection = (collection: TrailCollection): TrailDisplayCollection => {
+  const segmentLanes = createSegmentLanes(collectSegmentRoutes(collection));
+  const features = collection.features.flatMap((feature) => {
+    const routeKey = featureKey(feature);
+
+    return feature.geometry.coordinates.flatMap((line) =>
+      splitLineIntoLanes(feature, line, routeKey, segmentLanes),
+    );
+  });
+
+  return { type: "FeatureCollection", features };
 };

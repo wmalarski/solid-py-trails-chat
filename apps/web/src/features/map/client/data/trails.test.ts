@@ -3,7 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import type { TrailCollection, TrailFeature } from "~/features/map/trails";
 import { parseTrailCollection } from "~/features/map/worker/contract";
 
-import { mergeTrailCollections, trailTilesForViewport, withNumericTrailIds } from "./trails";
+import { mergeTrailCollections, offsetTrailCollection, trailTilesForViewport } from "./trails";
 
 type ViewportTile = ReturnType<typeof trailTilesForViewport>[number];
 
@@ -173,13 +173,101 @@ describe("mergeTrailCollections", () => {
   });
 });
 
-describe("withNumericTrailIds", () => {
-  it("gives every route a unique numeric id for feature-state", () => {
-    const numeric = withNumericTrailIds(
-      collection(feature("r1", "first"), feature("w1", "second")),
+describe("offsetTrailCollection", () => {
+  it("keeps an unshared trail on the centre line", () => {
+    const display = offsetTrailCollection(collection(feature("r1", "alone")));
+
+    expect(display.features).toHaveLength(1);
+    expect(display.features[0]?.properties.laneOffset).toBe(0);
+    expect(display.features[0]?.geometry).toStrictEqual({
+      type: "LineString",
+      coordinates: [
+        [19.86, 49.25],
+        [19.87, 49.26],
+      ],
+    });
+  });
+
+  it("splits a route so only its shared run moves into a lane", () => {
+    const display = offsetTrailCollection(
+      collection(
+        feature("r1", "long", [
+          [0, 0],
+          [1, 0],
+          [2, 0],
+        ]),
+        feature("r2", "short", [
+          [1, 0],
+          [2, 0],
+        ]),
+      ),
     );
 
-    expect(numeric.features.map((item) => typeof item.id)).toStrictEqual(["number", "number"]);
-    expect(new Set(numeric.features.map((item) => item.id)).size).toBe(2);
+    const first = display.features.filter((item) => item.id === "r1");
+    const second = display.features.filter((item) => item.id === "r2");
+
+    expect(first.map((item) => item.properties.laneOffset)).toStrictEqual([0, -0.5]);
+    expect(first[0]?.geometry.coordinates).toStrictEqual([
+      [0, 0],
+      [1, 0],
+    ]);
+    expect(first[1]?.geometry.coordinates).toStrictEqual([
+      [1, 0],
+      [2, 0],
+    ]);
+    expect(second).toHaveLength(1);
+    expect(second[0]?.properties.laneOffset).toBe(0.5);
+  });
+
+  it("keeps lanes on one physical side when a route is mapped in reverse", () => {
+    const display = offsetTrailCollection(
+      collection(
+        feature("r1", "forward", [
+          [1, 0],
+          [2, 0],
+        ]),
+        feature("r2", "reverse", [
+          [2, 0],
+          [1, 0],
+        ]),
+      ),
+    );
+
+    // The second route walks against the canonical direction, so its local
+    // offset is negated: both features end up on opposite physical sides.
+    expect(display.features.map((item) => item.properties.laneOffset)).toStrictEqual([-0.5, -0.5]);
+  });
+
+  it("keeps a shared lane through a winding path", () => {
+    const path: [number, number][] = [
+      [0, 0],
+      [1, 0],
+      [1, 1],
+      [0, 1],
+    ];
+    const display = offsetTrailCollection(
+      collection(feature("r1", "one", path), feature("r2", "two", path)),
+    );
+
+    // Compass-style canonical ordering flips on the westward segment; the
+    // reference direction does not, so neither route is split.
+    expect(display.features).toHaveLength(2);
+    expect(display.features.map((item) => item.properties.laneOffset)).toStrictEqual([-0.5, 0.5]);
+  });
+
+  it("centres three routes that share the same path", () => {
+    const shared: [number, number][] = [
+      [1, 0],
+      [2, 0],
+    ];
+    const display = offsetTrailCollection(
+      collection(
+        feature("r1", "one", shared),
+        feature("r2", "two", shared),
+        feature("r3", "three", shared),
+      ),
+    );
+
+    expect(display.features.map((item) => item.properties.laneOffset)).toStrictEqual([-1, 0, 1]);
   });
 });

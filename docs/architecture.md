@@ -110,20 +110,31 @@ bounded union of the visited tiles in the GeoJSON source. A tile response is
 cached in IndexedDB for seven days, so panning back does not issue another
 request.
 
-The same loader derives interactive start/end markers from the merged route
-geometry. Because every tile response is clipped, `trail-endpoints.ts` counts
-line endpoints: pieces that share a tile cut become interior nodes, and only
-open ends inside the current viewport get a marker. The markers share the trail
-hover highlight and click popup.
+Trails are drawn as coloured dashed lines in the style of a paper map, over a
+light casing so the gaps stay legible against the basemap. The lines themselves
+are decorative: they carry no hover highlight or click popup, so routes are
+built from place markers, trail start/end markers, and arbitrary map points.
+
+The start/end markers are derived from the merged route geometry. Because every
+tile response is clipped, `trail-endpoints.ts` counts line endpoints: pieces
+that share a tile cut become interior nodes, and only open ends inside the
+current viewport get a marker. These markers stay interactive: hovering enlarges
+them and clicking opens a popup that can add the point to the route.
+
+When two relations reuse the same OSM way, `data/trails.ts` splits each route at
+the shared run and gives it a lane offset. Routes are ordered by their stable
+key, and direction is measured against the group's reference route, so reversed
+copies land on opposite sides and winding paths do not flip lanes mid-run. The
+lanes therefore sit side by side instead of painting over one another.
 
 Peaks, passes, viewpoints, and mountain huts come from the same OpenFreeMap
 vector tiles. The `mountain_peak` and `poi` source layers are already in the
 basemap style, so `trail-map-places.tsx` adds marker and label layers over them
-and binds the same hover highlight and click popup used by trails. Peak and pass
-labels include the `ele` elevation when the tile carries it. The map legend keys
-the route markings together with the peak, pass, volcano, viewpoint, hut, and
-trail start/end markers. This needs no extra request or cache; the trade-off is
-that only features the tile schema ships at the current zoom are available.
+and binds hover highlighting and click popups. Peak and pass labels include the
+`ele` elevation when the tile carries it. The map legend keys the dashed route
+markings together with the peak, pass, volcano, viewpoint, hut, and trail
+start/end markers. This needs no extra request or cache; the trade-off is that
+only features the tile schema ships at the current zoom are available.
 
 The gateway exposes `GET /api/trails?bbox=west,south,east,north`. It validates
 and caps the box, then asks the Waymarked Trails hiking API for the routes

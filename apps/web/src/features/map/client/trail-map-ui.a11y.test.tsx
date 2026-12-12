@@ -93,6 +93,7 @@ describe("Trail map UI", () => {
       {
         ready: async () => {
           await expect.element(page.getByText("Marked routes: 3")).toBeVisible();
+          await expect.element(page.getByRole("listitem", { name: "Red" })).toBeVisible();
           await expect
             .element(page.getByRole("listitem", { name: "Trail start/end" }))
             .toBeVisible();

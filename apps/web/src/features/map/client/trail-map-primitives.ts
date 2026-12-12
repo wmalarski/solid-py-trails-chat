@@ -18,10 +18,10 @@ import { loadTrailTile, mergeTrailCollections, trailTilesForViewport } from "./d
 import {
   addTerrainLayer,
   addTrailLayers,
-  bindTrailInteractions,
+  bindTrailEndpointInteractions,
   setTrailData,
   setTrailEndpointData,
-  TRAIL_LAYER_IDS,
+  TRAIL_ENDPOINT_LAYER_IDS,
 } from "./trail-map-maplibre";
 import type { MapStatus, TrailLoadStatus } from "./trail-map-model";
 import { STYLE_URL } from "./trail-map-model";
@@ -197,7 +197,7 @@ export const createTrailMapLayers = (map: Accessor<MapLibreMap | undefined>) => 
   );
 };
 
-/** Binds hover highlighting and the click popups for trails, places, and bare map points. */
+/** Binds hover and click popups for the trail endpoints, places, and bare map points. */
 export const createTrailMapInteractions = (options: {
   map: Accessor<MapLibreMap | undefined>;
   maplibre: Accessor<MaplibreModule | undefined>;
@@ -212,15 +212,15 @@ export const createTrailMapInteractions = (options: {
         return undefined;
       }
 
-      const stopTrail = bindTrailInteractions(map, maplibre, t, route);
+      const stopEndpoints = bindTrailEndpointInteractions(map, maplibre, t, route);
       const stopPlaces = bindPlaceInteractions(map, maplibre, t, route);
       const stopRoutePicker = bindRoutePointPicker(map, maplibre, t, {
         route,
-        interactiveLayers: [...PLACE_LAYER_IDS, ...TRAIL_LAYER_IDS, ...ROUTE_LAYER_IDS],
+        interactiveLayers: [...PLACE_LAYER_IDS, ...TRAIL_ENDPOINT_LAYER_IDS, ...ROUTE_LAYER_IDS],
       });
 
       return () => {
-        stopTrail();
+        stopEndpoints();
         stopPlaces();
         stopRoutePicker();
       };

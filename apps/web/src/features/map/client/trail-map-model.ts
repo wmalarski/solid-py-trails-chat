@@ -35,11 +35,11 @@ export const ROUTE_COLOUR_EXPRESSION: ExpressionSpecification = [
 ];
 
 export const LEGEND_SWATCHES: Record<RouteColour, string> = {
-  red: "bg-red-500",
-  blue: "bg-blue-500",
-  green: "bg-green-500",
-  yellow: "bg-yellow-400",
-  black: "bg-slate-900 ring-1 ring-slate-400",
+  red: "border-red-500",
+  blue: "border-blue-500",
+  green: "border-green-500",
+  yellow: "border-yellow-400",
+  black: "border-slate-900",
 };
 
 export const isRouteColour = (value: string | null | undefined): value is RouteColour =>

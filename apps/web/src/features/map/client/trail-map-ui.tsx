@@ -129,7 +129,7 @@ export const TrailMapLegend = (props: { routeCount: number }) => {
                   title={label()}
                   aria-label={label()}
                 >
-                  <span class={cn("size-2.5 rounded-full", LEGEND_SWATCHES[colour])} />
+                  <span class={cn("h-0 w-4 border-t-2 border-dashed", LEGEND_SWATCHES[colour])} />
                   <span class="hidden sm:inline">{label()}</span>
                 </Badge>
               );
@@ -142,7 +142,7 @@ export const TrailMapLegend = (props: { routeCount: number }) => {
             title={unmarked()}
             aria-label={unmarked()}
           >
-            <span class="size-2.5 rounded-full bg-[#c084fc]" />
+            <span class="h-0 w-4 border-t-2 border-dashed border-[#c084fc]" />
             <span class="hidden sm:inline">{unmarked()}</span>
           </Badge>
         </ul>
