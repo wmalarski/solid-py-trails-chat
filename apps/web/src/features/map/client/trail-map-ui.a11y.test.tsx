@@ -83,7 +83,7 @@ describe("Trail map UI", () => {
     ));
   });
 
-  it("has no WCAG violations in the route legend", async () => {
+  it("has no WCAG violations in the map legend", async () => {
     await expectNoA11yViolations(
       () => (
         <MapPane>
@@ -93,6 +93,9 @@ describe("Trail map UI", () => {
       {
         ready: async () => {
           await expect.element(page.getByText("Marked routes: 3")).toBeVisible();
+          await expect
+            .element(page.getByRole("listitem", { name: "Trail start/end" }))
+            .toBeVisible();
         },
       },
     );

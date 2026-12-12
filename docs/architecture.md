@@ -120,9 +120,10 @@ Peaks, passes, viewpoints, and mountain huts come from the same OpenFreeMap
 vector tiles. The `mountain_peak` and `poi` source layers are already in the
 basemap style, so `trail-map-places.tsx` adds marker and label layers over them
 and binds the same hover highlight and click popup used by trails. Peak and pass
-labels include the `ele` elevation when the tile carries it. This needs no
-extra request or cache; the trade-off is that only features the tile schema
-ships at the current zoom are available.
+labels include the `ele` elevation when the tile carries it. The map legend keys
+the route markings together with the peak, pass, volcano, viewpoint, hut, and
+trail start/end markers. This needs no extra request or cache; the trade-off is
+that only features the tile schema ships at the current zoom are available.
 
 The gateway exposes `GET /api/trails?bbox=west,south,east,north`. It validates
 and caps the box, then asks the Waymarked Trails hiking API for the routes

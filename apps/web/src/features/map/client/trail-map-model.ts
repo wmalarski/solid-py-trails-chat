@@ -79,6 +79,27 @@ type PoiKind = (typeof POI_KINDS)[number];
 
 export type PlaceKind = PeakKind | PoiKind;
 
+type MarkerStyle = { colour: string; swatch: string };
+
+/**
+ * Marker fills and their matching legend swatches. Keep the two values
+ * together so the map and the legend cannot drift apart.
+ */
+export const MARKER_STYLES = {
+  peak: { colour: "#15803d", swatch: "bg-[#15803d]" },
+  volcano: { colour: "#b91c1c", swatch: "bg-[#b91c1c]" },
+  saddle: { colour: "#b45309", swatch: "bg-[#b45309]" },
+  viewpoint: { colour: "#2563eb", swatch: "bg-[#2563eb]" },
+  alpine_hut: { colour: "#c2410c", swatch: "bg-[#c2410c]" },
+  wilderness_hut: { colour: "#9a3412", swatch: "bg-[#9a3412]" },
+} as const satisfies Record<PlaceKind, MarkerStyle>;
+
+/** The start/end dot is dark with a light casing, unlike the plain route dot. */
+export const TRAIL_ENDPOINT_STYLE = {
+  colour: "#0f172a",
+  swatch: "bg-slate-900 ring-2 ring-white shadow-[0_0_0_1px_#94a3b8]",
+} as const satisfies MarkerStyle;
+
 const PLACE_KIND_LABELS = {
   peak: "map.places.peak",
   volcano: "map.places.volcano",

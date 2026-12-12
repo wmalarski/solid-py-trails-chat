@@ -9,7 +9,23 @@ import { For, Show } from "solid-js";
 import { useI18n } from "~/integrations/i18n";
 
 import type { MapStatus, TrailLoadStatus } from "./trail-map-model";
-import { LEGEND_SWATCHES, legendLabel, ROUTE_COLOURS } from "./trail-map-model";
+import {
+  LEGEND_SWATCHES,
+  legendLabel,
+  MARKER_STYLES,
+  ROUTE_COLOURS,
+  TRAIL_ENDPOINT_STYLE,
+} from "./trail-map-model";
+
+const MARKER_LEGEND = [
+  { label: "map.legend.peak", swatch: MARKER_STYLES.peak.swatch },
+  { label: "map.legend.pass", swatch: MARKER_STYLES.saddle.swatch },
+  { label: "map.legend.volcano", swatch: MARKER_STYLES.volcano.swatch },
+  { label: "map.legend.viewpoint", swatch: MARKER_STYLES.viewpoint.swatch },
+  { label: "map.legend.hut", swatch: MARKER_STYLES.alpine_hut.swatch },
+  { label: "map.legend.wildHut", swatch: MARKER_STYLES.wilderness_hut.swatch },
+  { label: "map.legend.endpoint", swatch: TRAIL_ENDPOINT_STYLE.swatch },
+] as const;
 
 /** Title card pinned over the top-left corner of the map canvas. */
 export const TrailMapHeader = () => {
@@ -86,7 +102,7 @@ export const TrailMapTrailStatus = (props: { status: TrailLoadStatus; routeCount
   );
 };
 
-/** Route-marking key, shown once the map has loaded and has routes to show. */
+/** Route-marking and map-marker key, shown once the map has loaded. */
 export const TrailMapLegend = (props: { routeCount: number }) => {
   const { t } = useI18n();
   const unmarked = () => t("map.legend.unmarked");
@@ -129,6 +145,30 @@ export const TrailMapLegend = (props: { routeCount: number }) => {
             <span class="size-2.5 rounded-full bg-[#c084fc]" />
             <span class="hidden sm:inline">{unmarked()}</span>
           </Badge>
+        </ul>
+        <Separator />
+        <p class="hidden text-[0.65rem] font-medium tracking-wider text-muted-foreground uppercase sm:block">
+          {t("map.legend.markers")}
+        </p>
+        <ul class="flex flex-wrap items-center gap-1 sm:gap-1.5">
+          <For each={MARKER_LEGEND}>
+            {(marker) => {
+              const label = () => t(marker.label);
+
+              return (
+                <Badge
+                  as="li"
+                  variant="outline"
+                  class="gap-1 bg-background/60 px-1.5 font-normal"
+                  title={label()}
+                  aria-label={label()}
+                >
+                  <span class={cn("size-2.5 rounded-full", marker.swatch)} />
+                  <span class="hidden sm:inline">{label()}</span>
+                </Badge>
+              );
+            }}
+          </For>
         </ul>
         <Separator />
         <p class="text-[0.65rem] text-muted-foreground">

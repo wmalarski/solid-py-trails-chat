@@ -241,7 +241,7 @@ export default function TrailMapCanvas() {
 
       <TrailMapTrailStatus status={trailStatus()} routeCount={routeCount()} />
 
-      <Show when={status() === "ready" && routeCount() > 0}>
+      <Show when={status() === "ready"}>
         <TrailMapLegend routeCount={routeCount()} />
       </Show>
     </>

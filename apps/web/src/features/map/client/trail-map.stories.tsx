@@ -64,7 +64,7 @@ export const Error: Story = {
   },
 };
 
-/** Ready with no routes: the map renders, but the route legend stays hidden. */
+/** Ready with no routes: the map renders and the legend reports a zero count. */
 export const NoRoutes: Story = {
   parameters: {
     msw: { handlers: trailHandlers(trailEmptyHandler()) },
@@ -73,7 +73,8 @@ export const NoRoutes: Story = {
 
 /**
  * The width of the map column beside the chat on large screens. Below the `sm`
- * breakpoint the legend drops its text labels and shows only colour swatches.
+ * breakpoint the legend drops its text labels and shows only the route and
+ * marker swatches.
  */
 export const ChatColumn: Story = {
   decorators: [

@@ -23,6 +23,7 @@ import {
   networkLabel,
   ROUTE_COLOUR_EXPRESSION,
   TERRAIN_URL,
+  TRAIL_ENDPOINT_STYLE,
 } from "./trail-map-model";
 
 type MaplibreModule = { Popup: new (options?: PopupOptions) => MapLibrePopup };
@@ -131,7 +132,7 @@ export const addTrailLayers = (map: MapLibreMap, attribution: string) => {
         "case",
         ["boolean", [FEATURE_STATE, HOVER_STATE], false],
         "#06b6d4",
-        "#0f172a",
+        TRAIL_ENDPOINT_STYLE.colour,
       ],
       "circle-radius": [
         "interpolate",
