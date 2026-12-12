@@ -131,8 +131,12 @@ function formatWcagTags(tags: string[]): string {
   return parts.filter((part) => part.length > 0).join(" · ");
 }
 
+const successCriterionTag = /^wcag(\d)(\d)(\d+)$/;
+const conformanceLevelTag = /^wcag(2|21|22)(a{1,3})$/;
+const majorMinorDigits = /(\d)(\d)/;
+
 function successCriterion(tag: string): string | null {
-  const match = /^wcag(\d)(\d)(\d+)$/.exec(tag);
+  const match = successCriterionTag.exec(tag);
 
   if (!match) {
     return null;
@@ -142,14 +146,14 @@ function successCriterion(tag: string): string | null {
 }
 
 function conformanceLevel(tag: string): string | null {
-  const match = /^wcag(2|21|22)(a{1,3})$/.exec(tag);
+  const match = conformanceLevelTag.exec(tag);
 
   if (!match) {
     return null;
   }
 
   const [, version, level] = match;
-  return `Level ${level.toUpperCase()} (WCAG ${version === "2" ? "2.0" : version.replace(/(\d)(\d)/, "$1.$2")})`;
+  return `Level ${level.toUpperCase()} (WCAG ${version === "2" ? "2.0" : version.replace(majorMinorDigits, "$1.$2")})`;
 }
 
 function formatTarget(target: axe.UnlabelledFrameSelector): string {

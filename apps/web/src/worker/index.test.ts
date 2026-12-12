@@ -2,6 +2,8 @@ import { describe, expect, it } from "vite-plus/test";
 import { createTestEnv } from "~/test/env";
 import app from "./index";
 
+const requestIdPattern = /^[\w-]+$/;
+
 describe("GET /api/health", () => {
   it("returns the contract-shaped liveness payload", async () => {
     const response = await app.request("/api/health", {}, createTestEnv());
@@ -15,7 +17,7 @@ describe("gateway middleware", () => {
   it("adds a request id and the standard security headers", async () => {
     const response = await app.request("/api/health", {}, createTestEnv());
 
-    expect(response.headers.get("x-request-id")).toMatch(/^[\w-]+$/);
+    expect(response.headers.get("x-request-id")).toMatch(requestIdPattern);
     expect(response.headers.get("x-content-type-options")).toBe("nosniff");
     expect(response.headers.get("cross-origin-resource-policy")).toBe("same-origin");
     expect(response.headers.get("content-security-policy")).toContain("default-src 'none'");

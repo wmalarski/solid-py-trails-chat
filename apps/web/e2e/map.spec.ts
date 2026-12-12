@@ -1,5 +1,7 @@
 import { expect, test } from "./fixtures";
 
+const positiveInteger = /^[1-9]\d*$/;
+
 test("renders the map pane beside the chat", async ({ page }) => {
   await page.goto("/");
 
@@ -12,7 +14,7 @@ test("renders the map pane beside the chat", async ({ page }) => {
   // Tiles are fetched after the map settles; the fixture supplies marked routes.
   await expect(page.locator("[data-route-count]")).toHaveAttribute(
     "data-route-count",
-    /^[1-9]\d*$/,
+    positiveInteger,
     { timeout: 15_000 },
   );
 

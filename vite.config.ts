@@ -34,11 +34,38 @@ export default defineConfig({
   lint: {
     // Wrangler's generated runtime declarations intentionally overlap DOM.
     ignorePatterns: ["**/worker-configuration.d.ts"],
-    jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }, "eslint-plugin-solid"],
+    jsPlugins: [
+      { name: "vite-plus", specifier: "vite-plus/oxlint-plugin" },
+      "eslint-plugin-solid",
+      "@e18e/eslint-plugin",
+    ],
     settings: solidV2.settings,
     rules: {
       "vite-plus/prefer-vite-plus-imports": "error",
       "typescript/no-deprecated": "error",
+
+      // `@e18e/eslint-plugin` recommended set, inlined because Oxlint cannot
+      // load ESLint preset configs. Keep it in sync with the plugin's
+      // `modernization`, `module-replacements`, and `performance-improvements`
+      // configs when upgrading.
+      "e18e/ban-dependencies": "error",
+      "e18e/prefer-array-at": "error",
+      "e18e/prefer-array-fill": "error",
+      "e18e/prefer-array-from-map": "error",
+      "e18e/prefer-array-some": "error",
+      "e18e/prefer-array-to-reversed": "error",
+      "e18e/prefer-array-to-sorted": "error",
+      "e18e/prefer-array-to-spliced": "error",
+      "e18e/prefer-date-now": "error",
+      "e18e/prefer-includes": "error",
+      "e18e/prefer-nullish-coalescing": "error",
+      "e18e/prefer-object-has-own": "error",
+      "e18e/prefer-regex-test": "error",
+      "e18e/prefer-spread-syntax": "error",
+      "e18e/prefer-static-regex": "error",
+      "e18e/prefer-string-fromcharcode": "error",
+      "e18e/prefer-timer-args": "error",
+      "e18e/prefer-url-canparse": "error",
     },
     overrides: [
       {

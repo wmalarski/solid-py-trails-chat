@@ -44,7 +44,9 @@ type AccessConfig = {
   ownerEmail: string;
 };
 
-const normalizeTeamDomain = (teamDomain: string) => teamDomain.replace(/\/+$/, "");
+const trailingSlashes = /\/+$/;
+
+const normalizeTeamDomain = (teamDomain: string) => teamDomain.replace(trailingSlashes, "");
 
 const readAccessConfig = (env: Env): AccessConfig | null => {
   const teamDomain = normalizeTeamDomain(String(env.CF_ACCESS_TEAM_DOMAIN ?? "").trim());

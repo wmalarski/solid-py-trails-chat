@@ -24,16 +24,12 @@
     "prepare": "vp config"
   },
   "devDependencies": {
+    "@e18e/eslint-plugin": "^0.8.1",
     "@hono/cli": "^1.0.0",
-    "@solidjs/vite-plugin": "^3.0.1",
-    "@solidjs/web": "2.0.5",
-    "@tailwindcss/vite": "^4.3.5",
     "@vitest/browser-playwright": "5.1.2",
     "eslint-plugin-solid": "^0.20.1",
     "knip": "^6.54.0",
     "playwright": "1.65.2",
-    "solid-js": "2.0.5",
-    "tailwindcss": "^4.3.5",
     "vite-plus": "catalog:",
     "wrangler": "^4.172.0"
   },

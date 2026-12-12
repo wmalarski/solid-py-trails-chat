@@ -68,7 +68,7 @@ export const installWebVitals = () => {
   });
 
   observe("largest-contentful-paint", (entries) => {
-    const last = entries[entries.length - 1];
+    const last = entries.at(-1);
     if (last) {
       vitals.lcp = last.startTime;
     }

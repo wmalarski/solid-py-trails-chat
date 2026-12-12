@@ -77,7 +77,7 @@ export const ChatView = () => {
       try {
         for await (const event of streamChatEvents(honoClient, request, controller.signal)) {
           if (event.type === "delta") {
-            const reply = state.entries[state.entries.length - 1];
+            const reply = state.entries.at(-1);
             if (reply) {
               reply.content += event.text;
             }
@@ -95,7 +95,7 @@ export const ChatView = () => {
 
       if (state.error) {
         // Do not leave a permanently empty "…" bubble behind a failed answer.
-        const reply = state.entries[state.entries.length - 1];
+        const reply = state.entries.at(-1);
         if (reply?.role === "assistant" && reply.content.length === 0) {
           state.entries.pop();
         }
