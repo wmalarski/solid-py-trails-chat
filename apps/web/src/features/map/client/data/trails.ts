@@ -184,16 +184,63 @@ const featureKey = (feature: TrailFeature) => {
   return `${feature.properties.name ?? "route"}:${firstPoint?.[0] ?? ""}:${firstPoint?.[1] ?? ""}`;
 };
 
+type TrailLine = TrailFeature["geometry"]["coordinates"][number];
+
+const lineKey = (line: TrailLine) =>
+  line.map(([longitude, latitude]) => `${longitude},${latitude}`).join(";");
+
 /**
- * Merges tile responses into one source collection. Adjacent tiles can return
- * the same long route, so features are deduplicated by their OSM id.
+ * Combines the lines two tiles returned for one route.
+ *
+ * The upstream API clips every response to its bbox, so a route crossing a
+ * tile edge arrives as one clipped piece per tile. Replacing the earlier piece
+ * with the latest one would leave only whichever tile resolved last on screen,
+ * making routes flicker as tiles stream in. The union is also idempotent, so
+ * cached and freshly fetched tiles can be merged in any order.
+ */
+const mergeFeature = (existing: TrailFeature, incoming: TrailFeature): TrailFeature => {
+  const lines = new Map<string, TrailLine>();
+
+  for (const line of existing.geometry.coordinates) {
+    lines.set(lineKey(line), line);
+  }
+
+  for (const line of incoming.geometry.coordinates) {
+    lines.set(lineKey(line), line);
+  }
+
+  // Sort by the line key so the merged geometry does not depend on the order
+  // in which cached and fetched tiles resolve.
+  const coordinates = [...lines.entries()]
+    .sort(([left], [right]) => {
+      if (left === right) {
+        return 0;
+      }
+
+      return left < right ? -1 : 1;
+    })
+    .map(([, line]) => line);
+
+  return {
+    ...incoming,
+    geometry: { type: "MultiLineString", coordinates },
+  };
+};
+
+/**
+ * Merges tile responses into one source collection. Adjacent tiles return the
+ * same long route clipped to their own bounds, so features are keyed by their
+ * OSM id and their clipped lines are joined instead of overwritten.
  */
 export const mergeTrailCollections = (collections: Iterable<TrailCollection>): TrailCollection => {
   const features = new Map<string, TrailFeature>();
 
   for (const collection of collections) {
     for (const feature of collection.features) {
-      features.set(featureKey(feature), feature);
+      const key = featureKey(feature);
+      const existing = features.get(key);
+
+      features.set(key, existing ? mergeFeature(existing, feature) : feature);
     }
   }
 

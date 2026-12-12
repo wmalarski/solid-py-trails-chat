@@ -13,18 +13,20 @@ const tileContains = (tile: ViewportTile, longitude: number, latitude: number) =
   latitude >= tile.bounds.south &&
   latitude <= tile.bounds.north;
 
-const feature = (id: string | number | undefined, name = "route"): TrailFeature => ({
+const feature = (
+  id: string | number | undefined,
+  name = "route",
+  line: [number, number][] = [
+    [19.86, 49.25],
+    [19.87, 49.26],
+  ],
+): TrailFeature => ({
   type: "Feature",
   id,
   properties: { name },
   geometry: {
     type: "MultiLineString",
-    coordinates: [
-      [
-        [19.86, 49.25],
-        [19.87, 49.26],
-      ],
-    ],
+    coordinates: [line],
   },
 });
 
@@ -107,5 +109,66 @@ describe("mergeTrailCollections", () => {
     ]);
 
     expect(merged.features).toHaveLength(2);
+  });
+
+  it("joins the clipped pieces each tile returned for one route", () => {
+    const merged = mergeTrailCollections([
+      collection(
+        feature("r1", "long route", [
+          [19.86, 49.25],
+          [19.87, 49.26],
+        ]),
+      ),
+      collection(
+        feature("r1", "long route", [
+          [19.87, 49.26],
+          [19.88, 49.27],
+        ]),
+      ),
+    ]);
+
+    expect(merged.features).toHaveLength(1);
+    expect(merged.features[0]?.geometry.coordinates).toStrictEqual([
+      [
+        [19.86, 49.25],
+        [19.87, 49.26],
+      ],
+      [
+        [19.87, 49.26],
+        [19.88, 49.27],
+      ],
+    ]);
+  });
+
+  it("keeps a single copy of a line shared by overlapping tiles", () => {
+    const shared: [number, number][] = [
+      [19.86, 49.25],
+      [19.87, 49.26],
+    ];
+    const merged = mergeTrailCollections([
+      collection(feature("r1", "route", shared)),
+      collection(feature("r1", "route", shared)),
+    ]);
+
+    expect(merged.features[0]?.geometry.coordinates).toStrictEqual([shared]);
+  });
+
+  it("merges cached and fetched tiles the same way in either order", () => {
+    const cached = collection(
+      feature("r1", "route", [
+        [19.86, 49.25],
+        [19.87, 49.26],
+      ]),
+    );
+    const fetched = collection(
+      feature("r1", "route", [
+        [19.87, 49.26],
+        [19.88, 49.27],
+      ]),
+    );
+
+    expect(mergeTrailCollections([cached, fetched])).toStrictEqual(
+      mergeTrailCollections([fetched, cached]),
+    );
   });
 });

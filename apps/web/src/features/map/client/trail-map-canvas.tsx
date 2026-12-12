@@ -50,6 +50,7 @@ export default function TrailMapCanvas() {
       let refreshId = 0;
 
       const loadedTiles = new Map<string, TrailCollection>();
+      let visibleTileKeys = new Set<string>();
 
       const loadViewport = async () => {
         if (!map || disposed) {
@@ -74,6 +75,20 @@ export default function TrailMapCanvas() {
           return;
         }
 
+        visibleTileKeys = new Set(tiles.map((tile) => tile.key));
+
+        // Touch visible tiles so eviction drops the least recently seen ones
+        // first. Deleting a tile that is still on screen would blank its
+        // trails until the next move reloaded it from IndexedDB.
+        for (const key of visibleTileKeys) {
+          const collection = loadedTiles.get(key);
+
+          if (collection !== undefined) {
+            loadedTiles.delete(key);
+            loadedTiles.set(key, collection);
+          }
+        }
+
         const missing = tiles.filter((tile) => !loadedTiles.has(tile.key));
 
         if (missing.length === 0) {
@@ -94,12 +109,16 @@ export default function TrailMapCanvas() {
             loadedTiles.set(tile.key, collection);
 
             // Bound the in-memory union; evicted tiles still live in IndexedDB.
+            // Tiles for the current viewport are never evicted, so the merge
+            // below always covers everything on screen.
             for (const key of loadedTiles.keys()) {
               if (loadedTiles.size <= LOADED_TILE_LIMIT) {
                 break;
               }
 
-              loadedTiles.delete(key);
+              if (!visibleTileKeys.has(key)) {
+                loadedTiles.delete(key);
+              }
             }
 
             const merged = mergeTrailCollections(loadedTiles.values());
