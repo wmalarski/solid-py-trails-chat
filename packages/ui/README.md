@@ -114,6 +114,7 @@ the diagnostic.
 
 ```bash
 pnpm --filter @app/ui check
+pnpm --filter @app/ui test
 ```
 
 ## Accessibility tests
@@ -137,10 +138,12 @@ A failure reports the axe rule, WCAG criterion, conformance level, target
 selector, markup, and suggested fixes. Use `checkA11y` instead when a test also
 needs to assert on `passes` or `incomplete` results.
 
-The browser project loads `apps/web/src/styles.css` and the app's dark theme, so
-axe checks real layout and color contrast. It also covers the app views in
-`apps/web/src/**/*.a11y.test.tsx`. Use the `ready` hook to drive the component
-into an interactive or async state before the scan:
+The package's `vite.config.ts` defines a browser project that loads
+`packages/ui/src/styles.css` and the dark theme from `src/test/browser-setup.ts`,
+so axe checks the palette consumers get. It runs every `.test.tsx` suite in the
+package; the `.a11y` suffix is descriptive, not what selects browser mode. App
+views get the same treatment from the `apps/web` project. Use the `ready` hook
+to drive the component into an interactive or async state before the scan:
 
 ```tsx
 await expectNoA11yViolations(() => <ChatShell />, {

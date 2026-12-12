@@ -1,24 +1,7 @@
-import { fileURLToPath } from "node:url";
-import solid from "@solidjs/vite-plugin";
-import tailwindcss from "@tailwindcss/vite";
 import solidV2 from "eslint-plugin-solid/configs/v2";
 import { defineConfig } from "vite-plus";
-import { playwright } from "vite-plus/test/browser-playwright";
 
 export default defineConfig({
-  // Component tests render Solid TSX, so every test project needs Solid's
-  // compiler. Tailwind lets the browser project scan the app and UI sources,
-  // so accessibility checks run against the production stylesheet.
-  plugins: [solid({ extensions: [".jsx", ".tsx"] }), tailwindcss()],
-  // Tests import app modules from the repository root, so the `~/*` alias from
-  // `apps/web/tsconfig.json` and the `@ui/*` alias used inside `packages/ui`
-  // need matching Vite resolvers here.
-  resolve: {
-    alias: {
-      "~": fileURLToPath(new URL("./apps/web/src", import.meta.url)),
-      "@ui": fileURLToPath(new URL("./packages/ui/src", import.meta.url)),
-    },
-  },
   staged: {
     // List the formats Oxfmt owns instead of `*`: an unsupported staged file
     // (lockfiles, SQL, images) would make `vp check` fail the commit. Python
@@ -38,35 +21,15 @@ export default defineConfig({
     ],
   },
   test: {
-    // Worker and data tests stay in Node; components render in a real browser
-    // so axe can inspect layout, styles, and color contrast.
-    projects: [
-      {
-        extends: true,
-        test: {
-          name: "node",
-          environment: "node",
-          include: ["apps/**/*.test.ts", "packages/**/*.test.ts"],
-          // MSW runs one interception server for the whole Node suite; tests
-          // override handlers with `server.use(...)` and the setup resets them.
-          setupFiles: ["./apps/web/src/test/setup.ts"],
-        },
-      },
-      {
-        extends: true,
-        test: {
-          name: "browser",
-          include: ["apps/**/*.a11y.test.tsx", "packages/**/*.a11y.test.tsx"],
-          setupFiles: ["./apps/web/src/test/browser-setup.ts"],
-          browser: {
-            enabled: true,
-            headless: true,
-            provider: playwright(),
-            instances: [{ browser: "chromium" }],
-          },
-        },
-      },
-    ],
+    // This root config only collects the workspace test projects. Each package
+    // owns its plugins, aliases, and per-runtime settings in its own
+    // `vite.config.ts`, so a package test does not depend on root aliases or a
+    // root Vite plugin list.
+    // Keep the Vite server per project: the Node suite loads MSW's Node entry,
+    // which must not resolve through the browser export conditions of the
+    // sibling browser project.
+    sharedViteServer: false,
+    projects: ["apps/web", "packages/ui"],
   },
   lint: {
     // Wrangler's generated runtime declarations intentionally overlap DOM.

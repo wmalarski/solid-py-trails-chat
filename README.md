@@ -380,10 +380,20 @@ the suite (`pnpm test`) or individually:
 pnpm test packages/ui/src/components/ui/button/button.a11y.test.tsx
 ```
 
-`vp test` runs two projects: Node for Worker, data, and contract tests, and
-browser mode for component tests. Browser mode loads the app stylesheet and the
-dark theme from `apps/web/src/test/browser-setup.ts`, so axe checks real layout
-and color contrast. Playwright is already used by the end-to-end suite; run
+Each package owns its test configuration in its own `vite.config.ts`:
+`apps/web` configures Solid, Tailwind, and its `~/*`/`@ui/*` aliases for the app
+and Worker tests, while `packages/ui` configures the design system with the
+`@ui/*` alias and its own stylesheet. The root `vite.config.ts` only lists those
+packages in `test.projects`, so `pnpm test` runs the whole workspace, but no
+package test depends on root plugins or root aliases.
+
+Within a package, the file extension picks the runtime: `*.test.ts` runs in Node
+for Worker, data, and contract tests, while `*.test.tsx` renders components in
+browser mode. The `.tsx` extension is what selects the browser project; the
+`.a11y` part of `<name>.a11y.test.tsx` only marks a test that scans with axe.
+Each browser project loads its package's real stylesheet and the dark theme from
+a `browser-setup.ts` file, so axe checks real layout and color contrast.
+Playwright is already used by the end-to-end suite; run
 `pnpm exec playwright install chromium` once if the browser is missing. See
 `packages/ui/README.md` for the harness and its `ready` hook.
 

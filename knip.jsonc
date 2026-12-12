@@ -4,19 +4,13 @@
   "ignoreBinaries": ["uv"],
   // Root-level convenience dependencies for commands documented in the README
   // and AGENTS.md: `pnpm exec wrangler ...` and `pnpm hono ...`. They are
-  // invoked as CLIs, never imported. `tailwindcss` is the runtime peer of
-  // `@tailwindcss/vite`, which the test config imports to style browser tests.
-  "ignoreDependencies": ["wrangler", "@hono/cli", "tailwindcss"],
+  // invoked as CLIs, never imported.
+  "ignoreDependencies": ["wrangler", "@hono/cli"],
   "workspaces": {
     "apps/web": {
       // Ships the agent skills and diagnostics helpers documented in AGENTS.md,
       // so it is imported only by instructions and future diagnostic tests.
       "ignoreDependencies": ["@solidjs/diagnostics"],
-    },
-    "packages/ui": {
-      // Not imported directly: it enables Knip's Tailwind compiler, which reads
-      // the `@import` statements in the generated `src/styles.css`.
-      "ignoreDependencies": ["tailwindcss"],
     },
   },
 }
