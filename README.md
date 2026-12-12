@@ -50,7 +50,9 @@ client-facing contract next to the router (`worker/contract.ts`), while
 `packages/contracts` only holds the wire schema shared with the Python service.
 Cross-cutting code stays in `src/integrations` (Hono RPC client, i18n, Overpass
 client), and cross-cutting Worker middleware lives beside the entry in
-`src/worker/middleware.ts`; map-level trail types live in the map slice.
+`src/worker/middleware.ts`, with reusable request guards such as JSON media-type,
+origin, and body-size checks in `src/worker/request-guards.ts`; map-level trail
+types live in the map slice.
 
 ### Why one entry Worker
 
@@ -108,6 +110,23 @@ Access service tokens. If you later need machine access, add a Service Auth
 policy and extend `access.ts` to accept the service-token `common_name` claim.
 The Python service needs none of this: it has no route or `workers.dev` hostname
 and is reachable only through the `CHAT` binding.
+
+### Chat request guards
+
+`POST /api/chat` is the only unsafe route. Before the handler buffers the body:
+
+- Hono's `csrf` middleware rejects unsafe form-like requests whose
+  `Origin`/`Sec-Fetch-Site` metadata says they come from another site. It checks
+  only form-sendable content types and intentionally skips `application/json`,
+  so the chat router applies the shared fetch-metadata guard to its JSON body.
+- The body must be `application/json`; anything else returns
+  `415 unsupported_media_type`.
+- Hono's `bodyLimit` caps the raw body at 256 KiB and returns
+  `413 chat_request_too_large`. It runs before the handler reads the body, so an
+  oversized request is never buffered past the ceiling.
+- The shared chat schema caps a conversation at 50 messages and 4,000 characters
+  per message; a violation returns `400 invalid_chat_request`. The Pydantic
+  models in the Python service mirror the same bounds.
 
 ### Start mode
 

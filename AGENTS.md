@@ -89,6 +89,14 @@ curl -H "Accept: text/markdown" https://hono.dev/docs/middleware/builtin/jwk
 The Access guard in `apps/web/src/worker/access.ts` is the reference: it uses
 `hono/jwk` for remote JWKS verification instead of a hand-written verifier.
 
+Use the current helper APIs. Define typed middleware and handlers with
+`defineMiddleware` and `defineHandler` from `hono/handler`, or the matching
+`defineMiddleware`/`defineHandler` methods on a `createFactory()` instance. Do
+not use `createMiddleware`, `factory.createMiddleware`, or
+`factory.createHandlers`; they are deprecated. `vp check` enables
+`typescript/no-deprecated`, so using a deprecated library API fails validation
+instead of surviving until the next upgrade.
+
 ## Imports
 
 Inside `apps/web`, import across folders with the `~/*` alias

@@ -1,5 +1,6 @@
 import { defineHandler } from "hono/handler";
 import { Hono } from "hono";
+import { csrf } from "hono/csrf";
 import { accessGuard, type AccessEnv } from "./access";
 import { createHealthResponse } from "./health";
 import {
@@ -28,6 +29,7 @@ const app = new Hono<AccessEnv>()
   // forwards and verifies the signed-in email is the owner.
   .use("*", accessGuard)
   .use("*", requestTimeout)
+  .use("/api/*", csrf())
   .use("/api/*", apiRateLimiter)
   .get(
     "/api/health",

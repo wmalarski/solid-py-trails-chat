@@ -1,4 +1,4 @@
-import { createMiddleware } from "hono/factory";
+import { defineMiddleware } from "hono/handler";
 import { HTTPException } from "hono/http-exception";
 import { jwk } from "hono/jwk";
 import type { JwtVariables } from "hono/jwt";
@@ -83,7 +83,7 @@ const isOwner = (payload: AccessPayload | undefined, ownerEmail: string) => {
 export const createAccessGuard = ({
   bypass = import.meta.env?.DEV === true,
 }: AccessGuardOptions = {}): MiddlewareHandler<AccessEnv> => {
-  return createMiddleware<AccessEnv>(async (context, next) => {
+  return defineMiddleware<AccessEnv>(async (context, next) => {
     if (bypass) {
       await next();
       return;

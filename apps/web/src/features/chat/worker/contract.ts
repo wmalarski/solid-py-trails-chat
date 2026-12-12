@@ -17,6 +17,13 @@ import {
  */
 export type { ChatEvent, ChatMessage, ChatRequest };
 
+/**
+ * Hard cap on the raw `/api/chat` body, enforced by `bodyLimit` before the
+ * handler buffers it. The schema caps message count and per-message content;
+ * this byte ceiling also bounds JSON framing and escaping overhead.
+ */
+export const MAX_CHAT_REQUEST_BYTES = 256 * 1024;
+
 /** Request body as sent over the wire: JSON text validated in one pipe. */
 const chatRequestJsonSchema = v.pipe(v.string(), v.parseJson(), chatRequestSchema);
 

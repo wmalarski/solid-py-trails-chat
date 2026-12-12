@@ -34,6 +34,24 @@ describe("gateway middleware", () => {
     expect(response.headers.get("x-request-id")).toBe("client-request-id");
   });
 
+  it("returns Hono's 403 for a cross-origin form post", async () => {
+    const response = await app.request(
+      "/api/trails",
+      {
+        method: "POST",
+        headers: {
+          "content-type": "application/x-www-form-urlencoded",
+          origin: "https://evil.example",
+        },
+        body: "bbox=1",
+      },
+      createTestEnv(),
+    );
+
+    expect(response.status).toBe(403);
+    await expect(response.text()).resolves.toBe("Forbidden");
+  });
+
   it("returns a JSON 429 when the rate limit binding rejects the request", async () => {
     const response = await app.request(
       "/api/trails?bbox=nope",

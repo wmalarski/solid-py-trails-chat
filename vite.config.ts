@@ -73,7 +73,10 @@ export default defineConfig({
     ignorePatterns: ["**/worker-configuration.d.ts"],
     jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }, "eslint-plugin-solid"],
     settings: solidV2.settings,
-    rules: { "vite-plus/prefer-vite-plus-imports": "error" },
+    rules: {
+      "vite-plus/prefer-vite-plus-imports": "error",
+      "typescript/no-deprecated": "error",
+    },
     overrides: [
       {
         files: [

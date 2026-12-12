@@ -315,10 +315,10 @@ app.use(async (c, next) => {
   c.res.headers.set("X-Response-Time", `${elapsed}ms`);
 });
 
-// Reusable with createMiddleware
-import { createMiddleware } from "hono/factory";
+// Reusable with defineMiddleware
+import { defineMiddleware } from "hono/handler";
 
-const auth = createMiddleware(async (c, next) => {
+const auth = defineMiddleware(async (c, next) => {
   const token = c.req.header("Authorization");
   if (!token) return c.json({ error: "Unauthorized" }, 401);
   await next();
@@ -595,25 +595,30 @@ For details, see `https://hono.dev/docs/helpers/<helper-name>` (fetch with `Acce
 
 ### Factory
 
-Use `createFactory` to define the app's `Env` type (`AppEnv` above) once and share it across app, middleware, and handlers:
+Use `createFactory` to define the app's `Env` type (`AppEnv` above) once and share it across app, middleware, and handlers. Define middleware and handlers with the current `hono/handler` helpers:
 
 ```ts
 import { createFactory } from "hono/factory";
+import { defineHandler, defineMiddleware } from "hono/handler";
 
 const factory = createFactory<AppEnv>();
 
 // Create app (AppEnv is inherited)
 const app = factory.createApp();
 
-// Create middleware (AppEnv is inherited, no need to pass generics)
-const mw = factory.createMiddleware(async (c, next) => {
+// Typed middleware (same as factory.defineMiddleware)
+const mw = defineMiddleware<AppEnv>(async (c, next) => {
   await next();
 });
 
-// Create handlers separately (preserves type inference)
-const handlers = factory.createHandlers(logger(), (c) => c.json({ message: "Hello" }));
-app.get("/api", ...handlers);
+// Typed handler (same as factory.defineHandler)
+const handler = defineHandler<AppEnv>((c) => c.json({ message: "Hello" }));
+app.get("/api", mw, handler);
 ```
+
+Do not use `createMiddleware`, `factory.createMiddleware`, or
+`factory.createHandlers`; they are deprecated. `vp check` enforces this through
+`typescript/no-deprecated`.
 
 ---
 

@@ -10,15 +10,24 @@ import * as v from "valibot";
  * with this file.
  */
 
+/**
+ * Request-size limits, enforced by both the gateway schema and the Python
+ * models. The gateway additionally caps the raw body bytes with the shared
+ * `createBodyLimit` request guard; these limits keep a single conversation
+ * within a predictable model context and payload size.
+ */
+export const MAX_CHAT_MESSAGES = 50;
+export const MAX_CHAT_MESSAGE_CHARS = 4_000;
+
 export const chatRoleSchema = v.picklist(["user", "assistant"]);
 
 export const chatMessageSchema = v.object({
   role: chatRoleSchema,
-  content: v.pipe(v.string(), v.minLength(1)),
+  content: v.pipe(v.string(), v.minLength(1), v.maxLength(MAX_CHAT_MESSAGE_CHARS)),
 });
 
 export const chatRequestSchema = v.object({
-  messages: v.pipe(v.array(chatMessageSchema), v.minLength(1)),
+  messages: v.pipe(v.array(chatMessageSchema), v.minLength(1), v.maxLength(MAX_CHAT_MESSAGES)),
 });
 
 export const chatDeltaEventSchema = v.object({
