@@ -29,7 +29,7 @@ const enDict = {
   map: {
     title: "Trail map",
     description:
-      "Waymarked hiking routes from OpenStreetMap. Drag to pan, scroll or pinch to zoom.",
+      "Waymarked hiking routes, peaks, passes, viewpoints, and mountain huts from OpenStreetMap. Drag to pan, scroll or pinch to zoom.",
     loading: "Loading map…",
     trails: {
       loading: "Loading trails…",
@@ -39,10 +39,20 @@ const enDict = {
       title: "Map unavailable",
       fallback: "The map could not be loaded.",
     },
-    attribution: "Trail data © OpenStreetMap contributors",
+    attribution: "Map data © OpenStreetMap contributors",
     routes: "Marked routes: {{count}}",
+    places: {
+      peak: "Mountain peak",
+      volcano: "Volcano",
+      saddle: "Mountain pass",
+      viewpoint: "Viewpoint",
+      alpineHut: "Mountain hut",
+      wildernessHut: "Wilderness hut",
+      elevation: "{{metres}} m",
+    },
     popup: {
       fallbackName: "Hiking route",
+      endpoint: "Trail start / end",
       marking: "{{colour}} marking",
     },
     legend: {

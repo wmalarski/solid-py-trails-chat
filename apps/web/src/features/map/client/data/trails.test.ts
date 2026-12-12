@@ -3,7 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import type { TrailCollection, TrailFeature } from "~/features/map/trails";
 import { parseTrailCollection } from "~/features/map/worker/contract";
 
-import { mergeTrailCollections, trailTilesForViewport } from "./trails";
+import { mergeTrailCollections, trailTilesForViewport, withNumericTrailIds } from "./trails";
 
 type ViewportTile = ReturnType<typeof trailTilesForViewport>[number];
 
@@ -170,5 +170,16 @@ describe("mergeTrailCollections", () => {
     expect(mergeTrailCollections([cached, fetched])).toStrictEqual(
       mergeTrailCollections([fetched, cached]),
     );
+  });
+});
+
+describe("withNumericTrailIds", () => {
+  it("gives every route a unique numeric id for feature-state", () => {
+    const numeric = withNumericTrailIds(
+      collection(feature("r1", "first"), feature("w1", "second")),
+    );
+
+    expect(numeric.features.map((item) => typeof item.id)).toStrictEqual(["number", "number"]);
+    expect(new Set(numeric.features.map((item) => item.id)).size).toBe(2);
   });
 });

@@ -14,6 +14,9 @@ import type { TrailCollection } from "~/features/map/trails";
 import { EMPTY_TRAILS } from "~/features/map/trails";
 import type { useI18n } from "~/integrations/i18n";
 
+import type { TrailEndpointCollection } from "./data/trail-endpoints";
+import { EMPTY_TRAIL_ENDPOINTS } from "./data/trail-endpoints";
+import { withNumericTrailIds } from "./data/trails";
 import {
   isRouteColour,
   legendLabel,
@@ -27,8 +30,11 @@ type Translate = ReturnType<typeof useI18n>["t"];
 
 const TRAILS_SOURCE = "trails";
 const TRAILS_LAYER = "trails-line";
+const TRAIL_ENDPOINTS_SOURCE = "trail-endpoints";
+const TRAIL_ENDPOINTS_LAYER = "trail-endpoints-dot";
 const HOVER_STATE = "hover";
 const FEATURE_STATE = "feature-state";
+const INTERACTIVE_LAYERS = [TRAILS_LAYER, TRAIL_ENDPOINTS_LAYER];
 
 /** Adds the hillshade under the basemap roads and labels. */
 export const addTerrainLayer = (map: MapLibreMap) => {
@@ -109,17 +115,60 @@ export const addTrailLayers = (map: MapLibreMap, attribution: string) => {
       ],
     },
   });
+
+  map.addSource(TRAIL_ENDPOINTS_SOURCE, {
+    type: "geojson",
+    data: EMPTY_TRAIL_ENDPOINTS,
+  });
+
+  map.addLayer({
+    id: TRAIL_ENDPOINTS_LAYER,
+    type: "circle",
+    source: TRAIL_ENDPOINTS_SOURCE,
+    minzoom: 9,
+    paint: {
+      "circle-color": [
+        "case",
+        ["boolean", [FEATURE_STATE, HOVER_STATE], false],
+        "#06b6d4",
+        "#0f172a",
+      ],
+      "circle-radius": [
+        "interpolate",
+        ["linear"],
+        ["zoom"],
+        9,
+        ["case", ["boolean", [FEATURE_STATE, HOVER_STATE], false], 6, 4],
+        14,
+        ["case", ["boolean", [FEATURE_STATE, HOVER_STATE], false], 9, 6],
+      ],
+      "circle-stroke-color": "#ffffff",
+      "circle-stroke-width": 2,
+    },
+  });
 };
 
 /** Replaces the trail source data as viewport tiles arrive. */
 export const setTrailData = (map: MapLibreMap, data: TrailCollection) => {
   const source = map.getSource<GeoJSONSource>(TRAILS_SOURCE);
 
+  void source?.setData(withNumericTrailIds(data));
+};
+
+/** Replaces the derived start/end markers after a viewport refresh. */
+export const setTrailEndpointData = (map: MapLibreMap, data: TrailEndpointCollection) => {
+  const source = map.getSource<GeoJSONSource>(TRAIL_ENDPOINTS_SOURCE);
+
   void source?.setData(data);
 };
 
 /** Popup contents, rendered into MapLibre's DOM rather than the app tree. */
-const TrailPopup = (props: { name: string; network: string | null; marking: string | null }) => (
+const TrailPopup = (props: {
+  name: string;
+  network: string | null;
+  marking: string | null;
+  caption?: string | null;
+}) => (
   <Card size="sm" class="w-56 gap-1 rounded-none bg-transparent py-0 ring-0">
     <CardHeader class="gap-1 px-0">
       <CardTitle class="pe-4 text-sm">{props.name}</CardTitle>
@@ -131,6 +180,9 @@ const TrailPopup = (props: { name: string; network: string | null; marking: stri
         )}
       </Show>
     </CardHeader>
+    <Show when={props.caption}>
+      {(caption) => <CardDescription class="text-xs">{caption()}</CardDescription>}
+    </Show>
     <Show when={props.marking}>
       {(marking) => <CardDescription class="text-xs">{marking()}</CardDescription>}
     </Show>
@@ -138,20 +190,32 @@ const TrailPopup = (props: { name: string; network: string | null; marking: stri
 );
 
 /**
- * Wires hover highlighting and the click popup onto the trail line layer.
- * Returns a disposer for the popup's Solid tree; call it before the map is
- * removed.
+ * Wires hover highlighting and the click popup onto the trail lines and their
+ * start/end markers. Returns a disposer for the popup's Solid tree; call it
+ * before the map is removed.
  */
 export const bindTrailInteractions = (map: MapLibreMap, maplibre: MaplibreModule, t: Translate) => {
-  let hovered: string | number | undefined;
+  let hovered: { source: string; id: string | number } | undefined;
   let popup: MapLibrePopup | undefined;
   let disposePopup: (() => void) | undefined;
 
   const clearHover = () => {
-    if (hovered !== undefined) {
-      map.setFeatureState({ source: TRAILS_SOURCE, id: hovered }, { [HOVER_STATE]: false });
-      hovered = undefined;
+    if (!hovered) {
+      return;
     }
+
+    map.setFeatureState({ source: hovered.source, id: hovered.id }, { [HOVER_STATE]: false });
+    hovered = undefined;
+  };
+
+  const setHover = (source: string, id: string | number) => {
+    if (hovered?.source === source && hovered.id === id) {
+      return;
+    }
+
+    clearHover();
+    hovered = { source, id };
+    map.setFeatureState({ source, id }, { [HOVER_STATE]: true });
   };
 
   /** Detaches the current popup, including the Solid tree rendered into it. */
@@ -164,33 +228,11 @@ export const bindTrailInteractions = (map: MapLibreMap, maplibre: MaplibreModule
     dispose?.();
   };
 
-  map.on("mousemove", TRAILS_LAYER, (event: MapLayerMouseEvent) => {
-    if (!map.getCanvas().style.cursor) {
-      map.getCanvas().style.cursor = "pointer";
-    }
-
-    const id = event.features?.[0]?.id;
-    if (id === undefined || id === hovered) {
-      return;
-    }
-
-    clearHover();
-    hovered = id;
-    map.setFeatureState({ source: TRAILS_SOURCE, id }, { [HOVER_STATE]: true });
-  });
-
-  map.on("mouseleave", TRAILS_LAYER, () => {
-    map.getCanvas().style.cursor = "";
-    clearHover();
-  });
-
-  map.on("click", TRAILS_LAYER, (event: MapLayerMouseEvent) => {
-    const feature = event.features?.[0];
-    if (!feature) {
-      return;
-    }
-
-    const properties = feature.properties;
+  const openPopup = (
+    event: MapLayerMouseEvent,
+    properties: Record<string, unknown> | null | undefined,
+    caption: string | null,
+  ) => {
     const name =
       typeof properties?.name === "string" ? properties.name : t("map.popup.fallbackName");
     const network = typeof properties?.network === "string" ? properties.network : null;
@@ -202,6 +244,7 @@ export const bindTrailInteractions = (map: MapLibreMap, maplibre: MaplibreModule
         <TrailPopup
           name={name}
           network={networkLabel(t, network)}
+          caption={caption}
           marking={
             isRouteColour(routeColour)
               ? t("map.popup.marking", { colour: legendLabel(t, routeColour) })
@@ -227,6 +270,41 @@ export const bindTrailInteractions = (map: MapLibreMap, maplibre: MaplibreModule
     nextPopup.on("close", closePopup);
     popup = nextPopup;
     disposePopup = dispose;
+  };
+
+  map.on("mousemove", INTERACTIVE_LAYERS, (event: MapLayerMouseEvent) => {
+    const feature = event.features?.[0];
+
+    if (!feature || feature.id === undefined) {
+      return;
+    }
+
+    if (!map.getCanvas().style.cursor) {
+      map.getCanvas().style.cursor = "pointer";
+    }
+
+    const source =
+      feature.layer?.id === TRAIL_ENDPOINTS_LAYER ? TRAIL_ENDPOINTS_SOURCE : TRAILS_SOURCE;
+    setHover(source, feature.id);
+  });
+
+  map.on("mouseleave", INTERACTIVE_LAYERS, () => {
+    map.getCanvas().style.cursor = "";
+    clearHover();
+  });
+
+  map.on("click", INTERACTIVE_LAYERS, (event: MapLayerMouseEvent) => {
+    const feature = event.features?.[0];
+
+    if (!feature) {
+      return;
+    }
+
+    openPopup(
+      event,
+      feature.properties,
+      feature.layer?.id === TRAIL_ENDPOINTS_LAYER ? t("map.popup.endpoint") : null,
+    );
   });
 
   return () => {

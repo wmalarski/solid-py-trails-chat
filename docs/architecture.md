@@ -110,6 +110,20 @@ bounded union of the visited tiles in the GeoJSON source. A tile response is
 cached in IndexedDB for seven days, so panning back does not issue another
 request.
 
+The same loader derives interactive start/end markers from the merged route
+geometry. Because every tile response is clipped, `trail-endpoints.ts` counts
+line endpoints: pieces that share a tile cut become interior nodes, and only
+open ends inside the current viewport get a marker. The markers share the trail
+hover highlight and click popup.
+
+Peaks, passes, viewpoints, and mountain huts come from the same OpenFreeMap
+vector tiles. The `mountain_peak` and `poi` source layers are already in the
+basemap style, so `trail-map-places.tsx` adds marker and label layers over them
+and binds the same hover highlight and click popup used by trails. Peak and pass
+labels include the `ele` elevation when the tile carries it. This needs no
+extra request or cache; the trade-off is that only features the tile schema
+ships at the current zoom are available.
+
 The gateway exposes `GET /api/trails?bbox=west,south,east,north`. It validates
 and caps the box, then asks the Waymarked Trails hiking API for the routes
 touching it (`list/by_area` for names and network levels, `list/segments` for

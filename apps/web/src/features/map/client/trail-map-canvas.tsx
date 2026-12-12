@@ -6,15 +6,18 @@ import type { TrailCollection } from "~/features/map/trails";
 import { useHonoClientContext } from "~/integrations/hono-client/hono-client-context";
 import { useI18n } from "~/integrations/i18n";
 
+import { EMPTY_TRAIL_ENDPOINTS, trailEndpointCollection } from "./data/trail-endpoints";
 import { loadTrailTile, mergeTrailCollections, trailTilesForViewport } from "./data/trails";
 import {
   addTerrainLayer,
   addTrailLayers,
   bindTrailInteractions,
   setTrailData,
+  setTrailEndpointData,
 } from "./trail-map-maplibre";
 import type { MapStatus, TrailLoadStatus } from "./trail-map-model";
 import { INITIAL_CENTER, STYLE_URL } from "./trail-map-model";
+import { addPlaceLayers, bindPlaceInteractions } from "./trail-map-places";
 import { TrailMapLegend, TrailMapStatus, TrailMapTrailStatus } from "./trail-map-ui";
 
 /** MapLibre is a stable vendor dependency, so keep it in its own cached chunk. */
@@ -46,6 +49,7 @@ export default function TrailMapCanvas() {
     (instance) => {
       let map: MapLibreMap | undefined;
       let stopInteractions: (() => void) | undefined;
+      let stopPlaceInteractions: (() => void) | undefined;
       let disposed = false;
       let refreshId = 0;
 
@@ -60,17 +64,16 @@ export default function TrailMapCanvas() {
         refreshId += 1;
         const currentRefresh = refreshId;
         const bounds = map.getBounds();
-        const tiles = trailTilesForViewport(
-          {
-            west: bounds.getWest(),
-            south: bounds.getSouth(),
-            east: bounds.getEast(),
-            north: bounds.getNorth(),
-          },
-          map.getZoom(),
-        );
+        const viewport = {
+          west: bounds.getWest(),
+          south: bounds.getSouth(),
+          east: bounds.getEast(),
+          north: bounds.getNorth(),
+        };
+        const tiles = trailTilesForViewport(viewport, map.getZoom());
 
         if (tiles.length === 0) {
+          setTrailEndpointData(map, EMPTY_TRAIL_ENDPOINTS);
           setTrailStatus(routeCount() > 0 ? "ready" : "idle");
           return;
         }
@@ -92,6 +95,9 @@ export default function TrailMapCanvas() {
         const missing = tiles.filter((tile) => !loadedTiles.has(tile.key));
 
         if (missing.length === 0) {
+          const merged = mergeTrailCollections(loadedTiles.values());
+
+          setTrailEndpointData(map, trailEndpointCollection(merged, viewport));
           setTrailStatus("ready");
           return;
         }
@@ -128,9 +134,12 @@ export default function TrailMapCanvas() {
           }),
         );
 
-        if (disposed || currentRefresh !== refreshId) {
+        if (!map || disposed || currentRefresh !== refreshId) {
           return;
         }
+
+        const merged = mergeTrailCollections(loadedTiles.values());
+        setTrailEndpointData(map, trailEndpointCollection(merged, viewport));
 
         const failed = results.some((result) => result.status === "rejected");
         setTrailStatus(failed && routeCount() === 0 ? "error" : "ready");
@@ -159,7 +168,9 @@ export default function TrailMapCanvas() {
 
         addTerrainLayer(loaded);
         addTrailLayers(loaded, t("map.attribution"));
+        addPlaceLayers(loaded);
         stopInteractions = bindTrailInteractions(loaded, instance, t);
+        stopPlaceInteractions = bindPlaceInteractions(loaded, instance, t);
 
         if (timeout) {
           clearTimeout(timeout);
@@ -209,6 +220,7 @@ export default function TrailMapCanvas() {
         }
         map?.off("moveend", handleMoveEnd);
         stopInteractions?.();
+        stopPlaceInteractions?.();
         map?.remove();
       };
     },

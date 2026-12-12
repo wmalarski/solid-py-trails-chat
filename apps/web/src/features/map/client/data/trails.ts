@@ -184,6 +184,29 @@ const featureKey = (feature: TrailFeature) => {
   return `${feature.properties.name ?? "route"}:${firstPoint?.[0] ?? ""}:${firstPoint?.[1] ?? ""}`;
 };
 
+/**
+ * MapLibre drops non-numeric GeoJSON feature ids, so hash the stable route key
+ * into the numeric id feature-state needs.
+ */
+export const featureIdHash = (key: string): number => {
+  let hash = 0;
+
+  for (const character of key) {
+    hash = (hash * 31 + (character.codePointAt(0) ?? 0)) % 2_147_483_647;
+  }
+
+  return hash;
+};
+
+/** Replaces route ids with the numeric ids MapLibre keeps for feature-state. */
+export const withNumericTrailIds = (collection: TrailCollection): TrailCollection => ({
+  ...collection,
+  features: collection.features.map((feature) => ({
+    ...feature,
+    id: featureIdHash(featureKey(feature)),
+  })),
+});
+
 type TrailLine = TrailFeature["geometry"]["coordinates"][number];
 
 const lineKey = (line: TrailLine) =>

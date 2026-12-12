@@ -66,3 +66,74 @@ const isNetwork = (value: string | null | undefined): value is Network =>
 
 export const networkLabel = (t: Translate, network: string | null | undefined) =>
   isNetwork(network) ? t(NETWORK_LABELS[network]) : null;
+
+/**
+ * Point features taken from the OpenFreeMap vector tiles. `mountain_peak`
+ * carries peaks, volcanoes, and saddles; `poi` carries viewpoints and huts.
+ */
+export const PEAK_KINDS = ["peak", "volcano", "saddle"] as const;
+export const POI_KINDS = ["viewpoint", "alpine_hut", "wilderness_hut"] as const;
+
+type PeakKind = (typeof PEAK_KINDS)[number];
+type PoiKind = (typeof POI_KINDS)[number];
+
+export type PlaceKind = PeakKind | PoiKind;
+
+const PLACE_KIND_LABELS = {
+  peak: "map.places.peak",
+  volcano: "map.places.volcano",
+  saddle: "map.places.saddle",
+  viewpoint: "map.places.viewpoint",
+  alpine_hut: "map.places.alpineHut",
+  wilderness_hut: "map.places.wildernessHut",
+} as const satisfies Record<PlaceKind, string>;
+
+export const placeKindLabel = (t: Translate, kind: PlaceKind) => t(PLACE_KIND_LABELS[kind]);
+
+const isKind = <K extends string>(kinds: readonly K[], value: unknown): value is K =>
+  typeof value === "string" && (kinds as readonly string[]).includes(value);
+
+/** Classifies a vector-tile feature by its source layer and tags. */
+export const placeKindFromFeature = (
+  sourceLayer: string | null | undefined,
+  properties: Record<string, unknown> | null | undefined,
+): PlaceKind | null => {
+  if (sourceLayer === "mountain_peak") {
+    const value = properties?.class;
+    return isKind(PEAK_KINDS, value) ? value : null;
+  }
+
+  if (sourceLayer === "poi") {
+    const value = properties?.subclass;
+    return isKind(POI_KINDS, value) ? value : null;
+  }
+
+  return null;
+};
+
+const placeText = (value: unknown): string | null =>
+  typeof value === "string" && value.trim() !== "" ? value : null;
+
+/** The tile's display name, falling back to the localized English name. */
+export const placeName = (properties: Record<string, unknown> | null | undefined): string | null =>
+  placeText(properties?.name) ??
+  placeText(properties?.["name:en"]) ??
+  placeText(properties?.name_int);
+
+/** Elevation in metres, or `null` when the feature has no usable `ele` tag. */
+export const placeElevation = (
+  properties: Record<string, unknown> | null | undefined,
+): number | null => {
+  const value = properties?.ele;
+
+  if (typeof value === "number") {
+    return Number.isFinite(value) ? value : null;
+  }
+
+  if (typeof value === "string") {
+    const elevation = Number(value);
+    return Number.isFinite(elevation) ? elevation : null;
+  }
+
+  return null;
+};
