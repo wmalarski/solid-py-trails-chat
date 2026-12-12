@@ -17,7 +17,7 @@ export default async function globalSetup(config: FullConfig) {
   const page = await browser.newPage();
 
   // This run only warms Vite's module graph. Keep the map's trail request off
-  // the network so a slow or unavailable Overpass instance cannot stall it.
+  // the network so a slow or unavailable trail data source cannot stall it.
   await page.route("**/api/trails**", (route) =>
     route.fulfill({
       status: 200,

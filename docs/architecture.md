@@ -15,8 +15,8 @@ handlers). The root `src/worker/index.ts` only mounts those routers with
 they keep the Worker `Env` type outside the router file. Each slice keeps its
 client-facing contract next to the router (`worker/contract.ts`), while
 `packages/contracts` only holds the wire schema shared with the Python service.
-Cross-cutting code stays in `src/integrations` (Hono RPC client, i18n, Overpass
-client), and cross-cutting Worker middleware lives beside the entry in
+Cross-cutting code stays in `src/integrations` (Hono RPC client, i18n, Waymarked
+Trails client), and cross-cutting Worker middleware lives beside the entry in
 `src/worker/middleware.ts`, with reusable request guards such as JSON media-type,
 origin, and body-size checks in `src/worker/request-guards.ts`; map-level trail
 types live in the map slice.
@@ -111,18 +111,20 @@ cached in IndexedDB for seven days, so panning back does not issue another
 request.
 
 The gateway exposes `GET /api/trails?bbox=west,south,east,north`. It validates
-and caps the box, queries the public Overpass API for `route=hiking` relations
-and ways, converts the result to the map's GeoJSON shape, and stores the
-response through Hono's cache middleware in the Worker's edge cache for 24
-hours. Requests therefore stay same-origin for the browser; Overpass is never
-called directly. Set the `OVERPASS_URL` variable in `apps/web/wrangler.jsonc` to
-a self-hosted or commercial Overpass-compatible interpreter for production;
-public instances rate-limit and may ban shared IPs.
+and caps the box, then asks the Waymarked Trails hiking API for the routes
+touching it (`list/by_area` for names and network levels, `list/segments` for
+the clipped geometry, both in EPSG:3857 metres), converts the result to the
+map's GeoJSON shape, and stores the response through Hono's cache middleware in
+the Worker's edge cache for 24 hours. Requests therefore stay same-origin for
+the browser; the upstream is never called directly. Set the `TRAILS_API_URL`
+variable in `apps/web/wrangler.jsonc` to a self-hosted Waymarked Trails API for
+production; the public instance is a community service with rate limits and no
+uptime guarantee.
 
 `apps/web/src/features/map/client/data/trails-demo.geojson` is now only a fixture for the
 Storybook and Playwright mocks. It is a small `route=hiking` extract around the
 Polish Tatras; its README records the source and ODbL license. The production
-layer can replace the Overpass proxy with a regional PMTiles archive built from
+layer can replace the trail proxy with a regional PMTiles archive built from
 the same Geofabrik extract that feeds the router, so the drawn and routed
 geometries stay identical. Routing is not wired up yet.
 

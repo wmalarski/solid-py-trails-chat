@@ -18,7 +18,7 @@ service reached through a service binding. The JavaScript toolchain runs on
 │  │  └─ map/
 │  │     ├─ client/           # viewport loader + demo fixture for mocks
 │  │     └─ worker/           # /api/trails router, handlers, Hono cache
-│  ├─ src/integrations/       # shared integrations: Hono RPC, Overpass, i18n
+│  ├─ src/integrations/       # shared integrations: Hono RPC, Waymarked Trails, i18n
 │  ├─ src/worker/             # gateway entry, Access guard, middleware
 │  ├─ e2e/                    # Playwright specs + MSW-backed fixtures
 │  ├─ wrangler.jsonc          # assets, CHAT binding, Access vars

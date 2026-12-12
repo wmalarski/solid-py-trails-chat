@@ -7,10 +7,10 @@ import trailsGeoJson from "./trails-demo.geojson?raw";
 /**
  * MSW handlers for the viewport trail endpoint that `TrailMap` fetches.
  *
- * The app asks the gateway for Overpass data per viewport tile. Stories and
+ * The app asks the gateway for trail data per viewport tile. Stories and
  * tests serve the checked-in demo extract instead, so the map exercises the
- * same tile loading path without contacting Overpass. Override the handler to
- * preview the loading, error, and empty states that the component handles.
+ * same tile loading path without contacting the gateway. Override the handler
+ * to preview the loading, error, and empty states that the component handles.
  */
 const TRAILS_PATTERN = `*${TRAILS_ENDPOINT}`;
 

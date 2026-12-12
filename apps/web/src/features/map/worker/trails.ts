@@ -11,7 +11,7 @@ export const TRAIL_CACHE_CONTROL = `public, max-age=${TRAIL_CACHE_TTL_SECONDS}`;
  * Parses the `bbox=west,south,east,north` query value.
  *
  * The Valibot contract rejects malformed, inverted, antimeridian-crossing, and
- * oversized boxes before they can become an Overpass query.
+ * oversized boxes before they can become an upstream trail query.
  */
 export const parseTrailBbox = (value: string | undefined): TrailBbox | null =>
   parseTrailBboxQuery(value);

@@ -87,7 +87,7 @@ export const test = base.extend<
 
         if (!response) {
           // A test that replaces the handler list should still keep the map
-          // offline instead of reaching the gateway's Overpass proxy.
+          // offline instead of reaching the gateway's trail proxy.
           if (new URL(route.request().url()).pathname === "/api/trails") {
             await route.fulfill({
               status: 200,

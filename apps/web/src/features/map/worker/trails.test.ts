@@ -38,10 +38,16 @@ describe("trailCacheKey", () => {
 });
 
 describe("GET /api/trails", () => {
-  const overpassHandler = (payload: Record<string, unknown>) =>
-    http.post("https://overpass-api.de/api/interpreter", () => HttpResponse.json(payload));
+  const TRAILS_API = "https://hiking.waymarkedtrails.org";
 
-  it("rejects an invalid bbox before calling Overpass", async () => {
+  const trailsUpstreamHandlers = (routes: unknown[], segments: unknown[] = []) => [
+    http.get(`${TRAILS_API}/api/v1/list/by_area`, () => HttpResponse.json({ results: routes })),
+    http.get(`${TRAILS_API}/api/v1/list/segments`, () =>
+      HttpResponse.json({ type: "FeatureCollection", features: segments }),
+    ),
+  ];
+
+  it("rejects an invalid bbox before calling the trail API", async () => {
     const response = await app.request("/api/trails?bbox=nope", {}, createTestEnv());
 
     expect(response.status).toBe(400);
@@ -50,26 +56,28 @@ describe("GET /api/trails", () => {
 
   it("proxies a valid bbox as GeoJSON", async () => {
     server.use(
-      overpassHandler({
-        elements: [
+      ...trailsUpstreamHandlers(
+        [{ id: 42, name: "Standalone path", group: "REG", symbol_id: "osmc_REG_white_red-bar" }],
+        [
           {
-            type: "way",
             id: 42,
-            tags: { name: "Standalone path" },
-            geometry: [
-              { lat: 49.25, lon: 19.86 },
-              { lat: 49.26, lon: 19.87 },
-            ],
+            geometry: {
+              type: "LineString",
+              coordinates: [
+                [2_209_691.89, 6_317_388.12],
+                [2_217_484.26, 6_322_505.77],
+              ],
+            },
           },
         ],
-      }),
+      ),
     );
 
     const response = await app.request(
       "/api/trails?bbox=19.85,49.25,19.92,49.28",
       {},
       createTestEnv({
-        OVERPASS_URL: "https://overpass-api.de/api/interpreter",
+        TRAILS_API_URL: TRAILS_API,
       }),
     );
 
@@ -77,18 +85,27 @@ describe("GET /api/trails", () => {
     expect(response.headers.get("cache-control")).toBe("public, max-age=86400");
     await expect(response.json()).resolves.toMatchObject({
       type: "FeatureCollection",
-      features: [{ id: "w42", properties: { name: "Standalone path" } }],
+      features: [
+        {
+          id: "r42",
+          properties: { name: "Standalone path", network: "rwn", colour: "red" },
+        },
+      ],
     });
   });
 
-  it("turns an Overpass error payload into a 502", async () => {
-    server.use(overpassHandler({ error: "permanently banned" }));
+  it("turns an upstream error payload into a 502", async () => {
+    server.use(
+      http.get(`${TRAILS_API}/api/v1/list/by_area`, () =>
+        HttpResponse.json({ error: "database offline" }, { status: 500 }),
+      ),
+    );
 
     const response = await app.request(
       "/api/trails?bbox=19.85,49.25,19.92,49.28",
       {},
       createTestEnv({
-        OVERPASS_URL: "https://overpass-api.de/api/interpreter",
+        TRAILS_API_URL: TRAILS_API,
       }),
     );
 

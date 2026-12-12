@@ -8,6 +8,6 @@
     "client: lazy maplibre": 249174,
     "client: lazy maplibre worker": 124820,
     "client: all assets": 529661,
-    "worker: bundle": 31615
+    "worker: bundle": 32675
   }
 }

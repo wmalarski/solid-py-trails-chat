@@ -14,7 +14,7 @@ import * as v from "valibot";
 const MAX_TRAIL_LATITUDE = 85.05112878;
 const MAX_TRAIL_LONGITUDE = 180;
 
-/** Reject overly broad boxes before they turn into an expensive Overpass query. */
+/** Reject overly broad boxes before they turn into an expensive upstream query. */
 const MAX_TRAIL_BBOX_SPAN_DEGREES = 4;
 
 const trailLongitudeSchema = v.pipe(
@@ -54,8 +54,9 @@ const trailBboxSchema = v.pipe(
 /**
  * Parses the `bbox=west,south,east,north` query value.
  *
- * Deliberately rejects antimeridian-crossing boxes: Overpass expects
- * `south,west,north,east` and cannot express a wrapped longitude range.
+ * Deliberately rejects antimeridian-crossing boxes: the upstream trail API
+ * takes one projected bounding box and cannot express a wrapped longitude
+ * range.
  */
 const trailBboxQuerySchema = v.pipe(
   v.string(),

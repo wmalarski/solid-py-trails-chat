@@ -5,7 +5,7 @@ import { getTrails } from "./handlers";
 import { parseTrailBbox, TRAIL_CACHE_CONTROL, trailCacheKey } from "./trails";
 
 /**
- * `/api/trails` — Overpass proxy that feeds the map viewport.
+ * `/api/trails` — trail-data proxy that feeds the map viewport.
  *
  * Hono's cache middleware stores successful viewport responses in the Worker's
  * edge cache. The key generator normalizes the bbox and adds the server data

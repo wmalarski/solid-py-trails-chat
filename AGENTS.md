@@ -113,7 +113,7 @@ bindings live.
 
 - `pnpm hono routes src/worker/index.ts` — list the mounted routes.
 - `pnpm hono request /api/health` — send one request through `app.request()`.
-  The Vite runtime provides `c.env`, so vars such as `OVERPASS_URL` and the
+  The Vite runtime provides `c.env`, so vars such as `TRAILS_API_URL` and the
   `CHAT` service binding are available.
 - `pnpm hono batch -` — send a JSONL flow of requests and expectations on
   stdin, and rerun it until `failed: 0`.

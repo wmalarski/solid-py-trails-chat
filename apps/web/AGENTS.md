@@ -49,8 +49,8 @@ const response = await honoClient.api.trails.$get({ query: { bbox } });
 ```
 
 Pass the client instance into non-component modules instead of creating another
-one. Keep `fetch` for third-party origins (tiles, fonts, Overpass) and for code
-running inside the Worker.
+one. Keep `fetch` for third-party origins (tiles, fonts, trail data) and for
+code running inside the Worker.
 
 ## Worker types
 

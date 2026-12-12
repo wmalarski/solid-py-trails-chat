@@ -3,8 +3,8 @@ import { parseTrailCollection } from "~/features/map/worker/contract";
 
 /**
  * IndexedDB cache for viewport tiles. Trail data changes slowly, so a week of
- * reuse is safe and avoids re-asking Overpass while panning back over ground
- * the user has already visited.
+ * reuse is safe and avoids re-asking the gateway while panning back over
+ * ground the user has already visited.
  */
 const TRAIL_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 

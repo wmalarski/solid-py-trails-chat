@@ -4,7 +4,7 @@ import type { HonoClient } from "~/integrations/hono-client/create-client";
 
 import { readCachedTrailTile, writeCachedTrailTile } from "./trails-cache";
 
-/** Same-origin gateway route that proxies and edge-caches Overpass. */
+/** Same-origin gateway route that proxies and edge-caches trail data. */
 export const TRAILS_ENDPOINT = "/api/trails";
 
 const REQUEST_TIMEOUT_MS = 30_000;
@@ -15,7 +15,7 @@ const MAX_MERCATOR_LAT = 85.05112878;
 const MIN_TILE_ZOOM = 7;
 const MAX_TILE_ZOOM = 13;
 
-/** Panning at low zoom must not fan out into dozens of Overpass queries. */
+/** Panning at low zoom must not fan out into dozens of upstream trail queries. */
 const MAX_TILES_PER_LOAD = 24;
 
 export type TrailTile = {
@@ -97,7 +97,7 @@ const tilesForBounds = (bounds: TrailBbox, zoom: number): TrailTile[] => {
 /**
  * Chooses a tile grid for the padded viewport. It starts at the current zoom
  * and steps out until the grid fits the per-load cap; a world view returns no
- * tiles because a single Overpass response for that area would be enormous.
+ * tiles because a single upstream response for that area would be enormous.
  */
 export const trailTilesForViewport = (bounds: TrailBbox, zoom: number): TrailTile[] => {
   const padded = padBounds(bounds);

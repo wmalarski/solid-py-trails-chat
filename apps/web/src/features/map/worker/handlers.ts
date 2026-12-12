@@ -1,14 +1,14 @@
 import { createFactory } from "hono/factory";
 
-import { fetchTrailCollection } from "./overpass";
 import { parseTrailBbox, TRAIL_CACHE_CONTROL } from "./trails";
+import { fetchTrailCollection } from "./waymarkedtrails";
 
 /** Handlers written outside the router still see `Env` through the factory. */
 const factory = createFactory<{ Bindings: Env }>();
 
 /**
- * Validates the viewport bbox and proxies Overpass. The router's cache
- * middleware stores successful responses for a day.
+ * Validates the viewport bbox and proxies the Waymarked Trails hiking API.
+ * The router's cache middleware stores successful responses for a day.
  */
 export const getTrails = factory.defineHandler(async (context) => {
   const bbox = parseTrailBbox(context.req.query("bbox"));
@@ -18,7 +18,7 @@ export const getTrails = factory.defineHandler(async (context) => {
   }
 
   try {
-    const collection = await fetchTrailCollection(bbox, context.env.OVERPASS_URL || undefined);
+    const collection = await fetchTrailCollection(bbox, context.env.TRAILS_API_URL || undefined);
 
     return Response.json(collection, {
       headers: {

@@ -16,7 +16,7 @@
     },
   ],
   "vars": {
-    "OVERPASS_URL": "https://overpass-api.de/api/interpreter",
+    "TRAILS_API_URL": "https://hiking.waymarkedtrails.org",
     // Set these after creating the Worker-level Access application. The
     // gateway fails closed (500 access_not_configured) while they are empty.
     // `CF_ACCESS_TEAM_DOMAIN` is the team URL, without a trailing slash;
