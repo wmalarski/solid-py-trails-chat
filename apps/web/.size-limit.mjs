@@ -13,7 +13,7 @@ export default [
     // The entry chunk the Solid start plugin generates from App.tsx.
     name: "client: initial JS",
     path: "dist/client/assets/virtual_solid-ssr-entry-client-*.js",
-    limit: "68.5 kB",
+    limit: "69 kB",
   },
   {
     // Tailwind output loaded by the document before first paint.
@@ -28,7 +28,7 @@ export default [
       "dist/client/assets/virtual_solid-ssr-entry-client-*.js",
       "dist/client/assets/virtual_solid-ssr-entry-client-*.css",
     ],
-    limit: "84 kB",
+    limit: "84.5 kB",
   },
   {
     // Loaded lazily when the map pane mounts (see README, "Map pane").

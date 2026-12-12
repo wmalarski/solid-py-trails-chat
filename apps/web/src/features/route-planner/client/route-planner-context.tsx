@@ -1,5 +1,5 @@
 import type { Accessor, Component, ParentProps } from "solid-js";
-import { createContext, createSignal, useContext } from "solid-js";
+import { createContext, createEffect, createSignal, useContext } from "solid-js";
 
 import type { NewRoutePoint, RoutePoint, RoutePointTarget } from "./route-planner-model";
 import {
@@ -8,6 +8,7 @@ import {
   removeRoutePoint,
   reverseRoutePoints,
 } from "./route-planner-model";
+import { parseRoutePoints, withRoutePoints } from "./route-planner-url";
 
 export type RoutePlanner = RoutePointTarget & {
   points: Accessor<RoutePoint[]>;
@@ -80,6 +81,10 @@ const createRoutePlanner = (sourcePoints: () => readonly NewRoutePoint[]): Route
 
 const RoutePlannerContext = createContext<RoutePlanner>();
 
+/** URL points win over a seed prop, so a shared link reproduces the sender's route. */
+const readRoutePointsFromUrl = (): readonly NewRoutePoint[] =>
+  typeof window === "undefined" ? [] : parseRoutePoints(window.location.search);
+
 /**
  * Owns the route list used by both the map and the planner panel. A provider
  * rather than a module singleton keeps the state request-scoped if the app
@@ -87,12 +92,32 @@ const RoutePlannerContext = createContext<RoutePlanner>();
  *
  * `sourcePoints` is a source, not a one-time snapshot: changing it re-seeds the
  * list, replacing local edits. Keep the name free of the `initial`/`default`
- * prefix, which Solid's reactivity lint treats as an intentional snapshot.
+ * prefix, which Solid's reactivity lint treats as an intentional snapshot. A
+ * non-empty route in the page URL takes precedence over this seed, and every
+ * later edit is mirrored back into the URL with `replaceState`.
  */
 export const RoutePlannerProvider: Component<
   ParentProps<{ sourcePoints?: readonly NewRoutePoint[] }>
 > = (props) => {
-  const planner = createRoutePlanner(() => props.sourcePoints ?? []);
+  const urlPoints = readRoutePointsFromUrl();
+  const planner = createRoutePlanner(() =>
+    urlPoints.length > 0 ? urlPoints : (props.sourcePoints ?? []),
+  );
+
+  createEffect(
+    () => planner.points(),
+    (points) => {
+      if (typeof window === "undefined") {
+        return;
+      }
+
+      const url = withRoutePoints(new URL(window.location.href), points);
+
+      if (url.href !== window.location.href) {
+        window.history.replaceState(window.history.state, "", url);
+      }
+    },
+  );
 
   return <RoutePlannerContext value={planner}>{props.children}</RoutePlannerContext>;
 };
