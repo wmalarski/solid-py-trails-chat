@@ -12,12 +12,18 @@ import { Show } from "solid-js";
 
 import type { TrailCollection } from "~/features/map/trails";
 import { EMPTY_TRAILS } from "~/features/map/trails";
+import { AddToRouteButton } from "~/features/route-planner/client/route-planner-add-button";
+import type {
+  NewRoutePoint,
+  RoutePointTarget,
+} from "~/features/route-planner/client/route-planner-model";
 import type { useI18n } from "~/integrations/i18n";
 
 import type { TrailEndpointCollection } from "./data/trail-endpoints";
 import { EMPTY_TRAIL_ENDPOINTS } from "./data/trail-endpoints";
 import { withNumericTrailIds } from "./data/trails";
 import {
+  featureCoordinate,
   isRouteColour,
   legendLabel,
   networkLabel,
@@ -35,7 +41,11 @@ const TRAIL_ENDPOINTS_SOURCE = "trail-endpoints";
 const TRAIL_ENDPOINTS_LAYER = "trail-endpoints-dot";
 const HOVER_STATE = "hover";
 const FEATURE_STATE = "feature-state";
+const ENDPOINT_LABEL = "map.popup.endpoint";
 const INTERACTIVE_LAYERS = [TRAILS_LAYER, TRAIL_ENDPOINTS_LAYER];
+
+/** Layers a bare-map click must ignore when it looks for empty space. */
+export const TRAIL_LAYER_IDS = INTERACTIVE_LAYERS;
 
 /** Adds the hillshade under the basemap roads and labels. */
 export const addTerrainLayer = (map: MapLibreMap) => {
@@ -169,6 +179,12 @@ const TrailPopup = (props: {
   network: string | null;
   marking: string | null;
   caption?: string | null;
+  add?: {
+    point: NewRoutePoint;
+    route: RoutePointTarget;
+    label: string;
+    addedLabel: string;
+  };
 }) => (
   <Card size="sm" class="w-56 gap-1 rounded-none bg-transparent py-0 ring-0">
     <CardHeader class="gap-1 px-0">
@@ -187,6 +203,16 @@ const TrailPopup = (props: {
     <Show when={props.marking}>
       {(marking) => <CardDescription class="text-xs">{marking()}</CardDescription>}
     </Show>
+    <Show when={props.add}>
+      {(add) => (
+        <AddToRouteButton
+          added={add().route.hasPoint(add().point.key)}
+          label={add().label}
+          addedLabel={add().addedLabel}
+          onAdd={() => add().route.addPoint(add().point)}
+        />
+      )}
+    </Show>
   </Card>
 );
 
@@ -195,7 +221,12 @@ const TrailPopup = (props: {
  * start/end markers. Returns a disposer for the popup's Solid tree; call it
  * before the map is removed.
  */
-export const bindTrailInteractions = (map: MapLibreMap, maplibre: MaplibreModule, t: Translate) => {
+export const bindTrailInteractions = (
+  map: MapLibreMap,
+  maplibre: MaplibreModule,
+  t: Translate,
+  route: RoutePointTarget,
+) => {
   let hovered: { source: string; id: string | number } | undefined;
   let popup: MapLibrePopup | undefined;
   let disposePopup: (() => void) | undefined;
@@ -233,6 +264,11 @@ export const bindTrailInteractions = (map: MapLibreMap, maplibre: MaplibreModule
     event: MapLayerMouseEvent,
     properties: Record<string, unknown> | null | undefined,
     caption: string | null,
+    add?: {
+      point: NewRoutePoint;
+      label: string;
+      addedLabel: string;
+    },
   ) => {
     const name =
       typeof properties?.name === "string" ? properties.name : t("map.popup.fallbackName");
@@ -250,6 +286,16 @@ export const bindTrailInteractions = (map: MapLibreMap, maplibre: MaplibreModule
             isRouteColour(routeColour)
               ? t("map.popup.marking", { colour: legendLabel(t, routeColour) })
               : null
+          }
+          add={
+            add
+              ? {
+                  point: add.point,
+                  route,
+                  label: add.label,
+                  addedLabel: add.addedLabel,
+                }
+              : undefined
           }
         />
       ),
@@ -301,10 +347,28 @@ export const bindTrailInteractions = (map: MapLibreMap, maplibre: MaplibreModule
       return;
     }
 
+    const endpoint = feature.layer?.id === TRAIL_ENDPOINTS_LAYER;
+    const coordinates = featureCoordinate(feature, [event.lngLat.lng, event.lngLat.lat]);
+    const name =
+      typeof feature.properties?.name === "string" ? feature.properties.name : t(ENDPOINT_LABEL);
+
     openPopup(
       event,
       feature.properties,
-      feature.layer?.id === TRAIL_ENDPOINTS_LAYER ? t("map.popup.endpoint") : null,
+      endpoint ? t(ENDPOINT_LABEL) : null,
+      endpoint
+        ? {
+            point: {
+              key: `endpoint:${feature.id ?? `${coordinates[0]},${coordinates[1]}`}`,
+              name,
+              detail: t(ENDPOINT_LABEL),
+              kind: "endpoint",
+              coordinates,
+            },
+            label: t("route.add"),
+            addedLabel: t("route.added"),
+          }
+        : undefined,
     );
   });
 

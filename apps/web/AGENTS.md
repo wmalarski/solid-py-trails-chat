@@ -23,6 +23,11 @@ Rules that matter most:
   There are no path setters and no `produce`.
 - Read reactive values inside JSX, a memo, or an effect, never at the top of a
   component body.
+- Seed local editable state with the writable-derived form,
+  `createSignal(() => source())`, and pass an accessor to helpers instead of a
+  snapshot. Keep `initial*`/`default*` only for deliberate one-time snapshots:
+  Solid's reactivity lint exempts those names, so a reactive source must stay
+  named for its data (`sourcePoints`, not `initialPoints`).
 - Do not write a signal or store from a memo, an effect's compute function, or a
   component body. Write from event handlers, `onSettled`, or actions.
 

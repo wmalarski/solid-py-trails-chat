@@ -12,9 +12,16 @@ import type {
 } from "maplibre-gl";
 import { Show } from "solid-js";
 
+import { AddToRouteButton } from "~/features/route-planner/client/route-planner-add-button";
+import type {
+  NewRoutePoint,
+  RoutePointTarget,
+} from "~/features/route-planner/client/route-planner-model";
+import { formatRouteCoordinate } from "~/features/route-planner/client/route-planner-model";
 import type { useI18n } from "~/integrations/i18n";
 
 import {
+  featureCoordinate,
   MARKER_STYLES,
   PEAK_KINDS,
   placeElevation,
@@ -38,6 +45,9 @@ const POI_MARKER_LAYER = "places-poi-marker";
 const POI_LABEL_LAYER = "places-poi-label";
 
 const PLACE_LAYERS = [PEAK_MARKER_LAYER, PEAK_LABEL_LAYER, POI_MARKER_LAYER, POI_LABEL_LAYER];
+
+/** Layers a bare-map click must ignore when it looks for empty space. */
+export const PLACE_LAYER_IDS = PLACE_LAYERS;
 
 const HOVER_STATE = "hover";
 const FEATURE_STATE = "feature-state";
@@ -202,7 +212,15 @@ export const addPlaceLayers = (map: MapLibreMap) => {
 };
 
 /** Popup contents, rendered into MapLibre's DOM rather than the app tree. */
-const PlacePopup = (props: { name: string | null; kind: string; elevation: string | null }) => (
+const PlacePopup = (props: {
+  name: string | null;
+  kind: string;
+  elevation: string | null;
+  routePoint: NewRoutePoint;
+  route: RoutePointTarget;
+  addLabel: string;
+  addedLabel: string;
+}) => (
   <Card size="sm" class="w-56 gap-1 rounded-none bg-transparent py-0 ring-0">
     <CardHeader class="gap-1 px-0">
       <CardTitle class="pe-4 text-sm">{props.name ?? props.kind}</CardTitle>
@@ -215,6 +233,12 @@ const PlacePopup = (props: { name: string | null; kind: string; elevation: strin
     <Show when={props.elevation}>
       {(elevation) => <CardDescription class="text-xs">{elevation()}</CardDescription>}
     </Show>
+    <AddToRouteButton
+      added={props.route.hasPoint(props.routePoint.key)}
+      label={props.addLabel}
+      addedLabel={props.addedLabel}
+      onAdd={() => props.route.addPoint(props.routePoint)}
+    />
   </Card>
 );
 
@@ -242,7 +266,12 @@ const sourceLayerOf = (feature: MapGeoJSONFeature): string | null => {
  * the trail interaction. Returns a disposer for the popup's Solid tree; call it
  * before the map is removed.
  */
-export const bindPlaceInteractions = (map: MapLibreMap, maplibre: MaplibreModule, t: Translate) => {
+export const bindPlaceInteractions = (
+  map: MapLibreMap,
+  maplibre: MaplibreModule,
+  t: Translate,
+  route: RoutePointTarget,
+) => {
   let hovered: { sourceLayer: string; id: string | number } | undefined;
   let popup: MapLibrePopup | undefined;
   let disposePopup: (() => void) | undefined;
@@ -283,15 +312,29 @@ export const bindPlaceInteractions = (map: MapLibreMap, maplibre: MaplibreModule
     }
 
     const elevation = placeElevation(feature.properties);
+    const kindLabel = placeKindLabel(t, kind);
+    const name = placeName(feature.properties);
+    const coordinates = featureCoordinate(feature, [event.lngLat.lng, event.lngLat.lat]);
+    const elevationLabel =
+      elevation === null ? null : t("map.places.elevation", { metres: Math.round(elevation) });
+    const routePoint: NewRoutePoint = {
+      key: `place:${sourceLayer}:${feature.id ?? formatRouteCoordinate(coordinates)}`,
+      name: name ?? kindLabel,
+      detail: [kindLabel, elevationLabel].filter(Boolean).join(" · "),
+      kind: "place",
+      coordinates,
+    };
     const content = document.createElement("div");
     const dispose = render(
       () => (
         <PlacePopup
-          name={placeName(feature.properties)}
-          kind={placeKindLabel(t, kind)}
-          elevation={
-            elevation === null ? null : t("map.places.elevation", { metres: Math.round(elevation) })
-          }
+          name={name}
+          kind={kindLabel}
+          elevation={elevationLabel}
+          routePoint={routePoint}
+          route={route}
+          addLabel={t("route.add")}
+          addedLabel={t("route.added")}
         />
       ),
       content,

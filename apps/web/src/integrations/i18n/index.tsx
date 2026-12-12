@@ -79,6 +79,24 @@ const enDict = {
       international: "International route",
     },
   },
+  route: {
+    title: "Route planner",
+    description:
+      "Add markers or any point on the map, then drag the list to set the visiting order.",
+    empty: "No route points yet. Open a marker or click anywhere on the map to add a point.",
+    count: "Route points: {{count}}",
+    add: "Add to route",
+    added: "Added to route",
+    reverse: "Reverse order",
+    clear: "Clear route",
+    remove: "Remove {{name}}",
+    moveUp: "Move {{name}} up",
+    moveDown: "Move {{name}} down",
+    custom: {
+      name: "Point on map",
+      detail: "Custom map point",
+    },
+  },
 };
 
 type Locale = "en";

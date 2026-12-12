@@ -1,0 +1,341 @@
+import type { Map as MapLibreMap } from "maplibre-gl";
+import mapLibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
+import type { Accessor } from "solid-js";
+import { createEffect, createMemo, createSignal, lazyModule } from "solid-js";
+
+import type { TrailCollection } from "~/features/map/trails";
+import { useRoutePlanner } from "~/features/route-planner/client/route-planner-context";
+import {
+  addRouteLayers,
+  ROUTE_LAYER_IDS,
+  setRouteData,
+} from "~/features/route-planner/client/route-planner-layer";
+import type { HonoClient } from "~/integrations/hono-client/create-client";
+import { useI18n } from "~/integrations/i18n";
+
+import { EMPTY_TRAIL_ENDPOINTS, trailEndpointCollection } from "./data/trail-endpoints";
+import { loadTrailTile, mergeTrailCollections, trailTilesForViewport } from "./data/trails";
+import {
+  addTerrainLayer,
+  addTrailLayers,
+  bindTrailInteractions,
+  setTrailData,
+  setTrailEndpointData,
+  TRAIL_LAYER_IDS,
+} from "./trail-map-maplibre";
+import type { MapStatus, TrailLoadStatus } from "./trail-map-model";
+import { INITIAL_CENTER, STYLE_URL } from "./trail-map-model";
+import { addPlaceLayers, bindPlaceInteractions, PLACE_LAYER_IDS } from "./trail-map-places";
+import { bindRoutePointPicker } from "./trail-map-route-picker";
+
+/**
+ * Reactive primitives behind the map canvas.
+ *
+ * MapLibre is imperative: one object owns the canvas, sources, layers, and DOM
+ * listeners. Rather than wire all of that in one effect, each primitive below
+ * owns a single concern and reacts to the shared map accessor. The canvas then
+ * reads as a list of intents: create the map, add layers, bind interactions,
+ * mirror the route, load viewport trails.
+ */
+
+/** MapLibre is a stable vendor dependency, so keep it in its own cached chunk. */
+const loadMapLibre = lazyModule(() => import("maplibre-gl"));
+type MaplibreModule = Awaited<ReturnType<typeof loadMapLibre>>;
+const MAP_LOAD_TIMEOUT_MS = 15_000;
+
+/** Keep enough explored tiles for a smooth pan back without unbounded memory. */
+const LOADED_TILE_LIMIT = 64;
+
+export type TrailMapInstance = {
+  /** The map, published once its style has loaded and layers can be added. */
+  map: Accessor<MapLibreMap | undefined>;
+  /** The resolved MapLibre module, for classes such as `Popup`. */
+  maplibre: Accessor<MaplibreModule | undefined>;
+  status: Accessor<MapStatus>;
+};
+
+/**
+ * Creates the MapLibre instance and publishes it after the style loads. The
+ * `loading` timeout only reports an error; a late style can still flip the map
+ * to `ready`, matching what users see when the vendor tiles are slow.
+ */
+export const createTrailMap = (
+  container: Accessor<HTMLDivElement | undefined>,
+): TrailMapInstance => {
+  const maplibre = createMemo(() => loadMapLibre());
+  const [map, setMap] = createSignal<MapLibreMap>();
+  const [instance, setInstance] = createSignal<MaplibreModule>();
+  const [status, setStatus] = createSignal<MapStatus>("loading");
+
+  createEffect(
+    () => maplibre(),
+    (module) => {
+      let live: MapLibreMap | undefined;
+      let disposed = false;
+
+      setInstance(() => module);
+
+      const timeout = setTimeout(() => {
+        if (status() === "loading") {
+          setStatus("error");
+        }
+      }, MAP_LOAD_TIMEOUT_MS);
+
+      try {
+        const element = container();
+
+        if (!element) {
+          throw new Error("Map container was not attached.");
+        }
+
+        const finePointer = window.matchMedia("(pointer: fine)").matches;
+
+        // Vite emits the worker as an asset; point MapLibre at it explicitly so
+        // the production chunk does not look for a sibling file that Vite never
+        // copied. The `?url` import resolves to the real module in dev too.
+        module.setWorkerUrl(mapLibreWorkerUrl);
+
+        const created = new module.Map({
+          container: element,
+          style: STYLE_URL,
+          center: INITIAL_CENTER,
+          zoom: 12.2,
+          // Attribution lives in the caption below the map, so the control does
+          // not cover the legend or clip when the chat column narrows the pane.
+          attributionControl: false,
+          // Touch users should scroll the page, not zoom the map by accident.
+          scrollZoom: finePointer,
+        });
+
+        live = created;
+
+        created.addControl(new module.NavigationControl({ visualizePitch: true }), "top-right");
+        created.addControl(
+          new module.ScaleControl({ unit: "metric", maxWidth: 96 }),
+          "bottom-right",
+        );
+
+        created.once("load", () => {
+          if (disposed) {
+            return;
+          }
+
+          clearTimeout(timeout);
+          setStatus("ready");
+          setMap(created);
+        });
+      } catch {
+        setStatus("error");
+      }
+
+      return () => {
+        disposed = true;
+        clearTimeout(timeout);
+        setMap(undefined);
+        setInstance(undefined);
+        live?.remove();
+      };
+    },
+  );
+
+  return { map, maplibre: instance, status };
+};
+
+/** Adds the basemap decoration, trail data, places, and route planners' layers. */
+export const createTrailMapLayers = (map: Accessor<MapLibreMap | undefined>) => {
+  const { t } = useI18n();
+
+  createEffect(
+    () => map(),
+    (loaded) => {
+      if (!loaded) {
+        return;
+      }
+
+      addTerrainLayer(loaded);
+      addTrailLayers(loaded, t("map.attribution"));
+      addPlaceLayers(loaded);
+      addRouteLayers(loaded);
+    },
+  );
+};
+
+/** Binds hover highlighting and the click popups for trails, places, and bare map points. */
+export const createTrailMapInteractions = (options: {
+  map: Accessor<MapLibreMap | undefined>;
+  maplibre: Accessor<MaplibreModule | undefined>;
+}) => {
+  const { t } = useI18n();
+  const route = useRoutePlanner();
+
+  createEffect(
+    () => ({ map: options.map(), maplibre: options.maplibre() }),
+    ({ map, maplibre }) => {
+      if (!map || !maplibre) {
+        return undefined;
+      }
+
+      const stopTrail = bindTrailInteractions(map, maplibre, t, route);
+      const stopPlaces = bindPlaceInteractions(map, maplibre, t, route);
+      const stopRoutePicker = bindRoutePointPicker(map, maplibre, t, {
+        route,
+        interactiveLayers: [...PLACE_LAYER_IDS, ...TRAIL_LAYER_IDS, ...ROUTE_LAYER_IDS],
+      });
+
+      return () => {
+        stopTrail();
+        stopPlaces();
+        stopRoutePicker();
+      };
+    },
+  );
+};
+
+/** Mirrors the planner list into the route source, including the seed after load. */
+export const createTrailRouteData = (map: Accessor<MapLibreMap | undefined>) => {
+  const routePlanner = useRoutePlanner();
+
+  createEffect(
+    () => ({ map: map(), points: routePlanner.points() }),
+    (state) => {
+      if (state.map) {
+        setRouteData(state.map, state.points);
+      }
+    },
+  );
+};
+
+export type TrailViewportState = {
+  trailStatus: Accessor<TrailLoadStatus>;
+  routeCount: Accessor<number>;
+};
+
+/**
+ * Loads the trails for the current viewport and keeps the source in sync on
+ * every `moveend`. Tiles are cached by key, touched on each visit so eviction
+ * drops the least recently seen ones, and merged before they reach the map.
+ */
+export const createTrailViewport = (options: {
+  map: Accessor<MapLibreMap | undefined>;
+  client: HonoClient;
+}): TrailViewportState => {
+  const [trailStatus, setTrailStatus] = createSignal<TrailLoadStatus>("idle");
+  const [routeCount, setRouteCount] = createSignal(0);
+
+  createEffect(
+    () => options.map(),
+    (map) => {
+      if (!map) {
+        return undefined;
+      }
+
+      let disposed = false;
+      let refreshId = 0;
+      const loadedTiles = new Map<string, TrailCollection>();
+      let visibleTileKeys = new Set<string>();
+
+      const loadViewport = async () => {
+        if (disposed) {
+          return;
+        }
+
+        refreshId += 1;
+        const currentRefresh = refreshId;
+        const bounds = map.getBounds();
+        const viewport = {
+          west: bounds.getWest(),
+          south: bounds.getSouth(),
+          east: bounds.getEast(),
+          north: bounds.getNorth(),
+        };
+        const tiles = trailTilesForViewport(viewport, map.getZoom());
+
+        if (tiles.length === 0) {
+          setTrailEndpointData(map, EMPTY_TRAIL_ENDPOINTS);
+          setTrailStatus(routeCount() > 0 ? "ready" : "idle");
+          return;
+        }
+
+        visibleTileKeys = new Set(tiles.map((tile) => tile.key));
+
+        // Touch visible tiles so eviction drops the least recently seen ones
+        // first. Deleting a tile that is still on screen would blank its
+        // trails until the next move reloaded it from IndexedDB.
+        for (const key of visibleTileKeys) {
+          const collection = loadedTiles.get(key);
+
+          if (collection !== undefined) {
+            loadedTiles.delete(key);
+            loadedTiles.set(key, collection);
+          }
+        }
+
+        const missing = tiles.filter((tile) => !loadedTiles.has(tile.key));
+
+        if (missing.length === 0) {
+          const merged = mergeTrailCollections(loadedTiles.values());
+
+          setTrailEndpointData(map, trailEndpointCollection(merged, viewport));
+          setTrailStatus("ready");
+          return;
+        }
+
+        setTrailStatus("loading");
+
+        const results = await Promise.allSettled(
+          missing.map(async (tile) => {
+            const collection = await loadTrailTile(options.client, tile);
+
+            if (disposed) {
+              return;
+            }
+
+            loadedTiles.set(tile.key, collection);
+
+            // Bound the in-memory union; evicted tiles still live in IndexedDB.
+            // Tiles for the current viewport are never evicted, so the merge
+            // below always covers everything on screen.
+            for (const key of loadedTiles.keys()) {
+              if (loadedTiles.size <= LOADED_TILE_LIMIT) {
+                break;
+              }
+
+              if (!visibleTileKeys.has(key)) {
+                loadedTiles.delete(key);
+              }
+            }
+
+            const merged = mergeTrailCollections(loadedTiles.values());
+
+            setTrailData(map, merged);
+            setRouteCount(merged.features.length);
+          }),
+        );
+
+        if (disposed || currentRefresh !== refreshId) {
+          return;
+        }
+
+        const merged = mergeTrailCollections(loadedTiles.values());
+        setTrailEndpointData(map, trailEndpointCollection(merged, viewport));
+
+        const failed = results.some((result) => result.status === "rejected");
+        setTrailStatus(failed && routeCount() === 0 ? "error" : "ready");
+      };
+
+      const handleMoveEnd = () => {
+        void loadViewport();
+      };
+
+      map.on("moveend", handleMoveEnd);
+      void loadViewport();
+
+      return () => {
+        disposed = true;
+        map.off("moveend", handleMoveEnd);
+      };
+    },
+  );
+
+  return { trailStatus, routeCount };
+};

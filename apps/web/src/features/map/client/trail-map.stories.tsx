@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 import { createJSXDecorator } from "storybook-solidjs-vite";
 
+import { RoutePlannerProvider } from "~/features/route-planner/client/route-planner-context";
+
 import {
   trailEmptyHandler,
   trailErrorHandler,
@@ -28,13 +30,19 @@ const withMapFrame = createJSXDecorator((Story) => (
   </div>
 ));
 
+const withRoutePlanner = createJSXDecorator((Story) => (
+  <RoutePlannerProvider>
+    <Story />
+  </RoutePlannerProvider>
+));
+
 const meta = {
   title: "Web/Trail Map",
   component: TrailMap,
   parameters: {
     msw: { handlers: trailHandlers() },
   },
-  decorators: [withMapFrame],
+  decorators: [withRoutePlanner, withMapFrame],
 } satisfies Meta<typeof TrailMap>;
 
 export default meta;

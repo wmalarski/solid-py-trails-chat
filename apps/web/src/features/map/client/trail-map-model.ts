@@ -1,4 +1,4 @@
-import type { ExpressionSpecification } from "maplibre-gl";
+import type { ExpressionSpecification, MapGeoJSONFeature } from "maplibre-gl";
 
 import type { useI18n } from "~/integrations/i18n";
 
@@ -140,6 +140,27 @@ export const placeName = (properties: Record<string, unknown> | null | undefined
   placeText(properties?.name) ??
   placeText(properties?.["name:en"]) ??
   placeText(properties?.name_int);
+
+/**
+ * The rendered feature's own point, falling back to the click location when
+ * the feature is a line or its geometry is not a point.
+ */
+export const featureCoordinate = (
+  feature: MapGeoJSONFeature,
+  fallback: [number, number],
+): [number, number] => {
+  const geometry = feature.geometry;
+
+  if (geometry.type === "Point") {
+    const [longitude, latitude] = geometry.coordinates;
+
+    if (typeof longitude === "number" && typeof latitude === "number") {
+      return [longitude, latitude];
+    }
+  }
+
+  return fallback;
+};
 
 /** Elevation in metres, or `null` when the feature has no usable `ele` tag. */
 export const placeElevation = (

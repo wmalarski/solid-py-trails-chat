@@ -2,6 +2,8 @@ import "./styles.css";
 
 import { ChatView } from "./features/chat/client/chat-view";
 import { TrailMap } from "./features/map/client/trail-map";
+import { RoutePlannerProvider } from "./features/route-planner/client/route-planner-context";
+import { RoutePlannerPanel } from "./features/route-planner/client/route-planner-panel";
 import { HonoClientContextProvider } from "./integrations/hono-client/hono-client-context";
 import { I18nContextProvider, useI18n } from "./integrations/i18n";
 
@@ -17,6 +19,7 @@ function AppShell() {
             <p class="text-muted-foreground">{t("app.tagline")}</p>
           </header>
           <ChatView />
+          <RoutePlannerPanel />
         </section>
 
         <section class="px-4 pb-8 sm:px-6 lg:h-full lg:min-h-0 lg:min-w-0 lg:flex-1 lg:p-4">
@@ -31,7 +34,9 @@ export default function App() {
   return (
     <I18nContextProvider>
       <HonoClientContextProvider>
-        <AppShell />
+        <RoutePlannerProvider>
+          <AppShell />
+        </RoutePlannerProvider>
       </HonoClientContextProvider>
     </I18nContextProvider>
   );
