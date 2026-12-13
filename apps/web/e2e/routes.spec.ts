@@ -4,9 +4,11 @@ const ALTA_VIA = "Alta Via 1";
 
 test("saves a new route into the library", async ({ page }) => {
   await page.goto("/");
+  await page.getByRole("tab", { name: "Planner" }).click();
 
-  await page.getByLabel("Route name").fill("Giewont loop");
   await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByLabel("Route name").fill("Giewont loop");
+  await page.getByRole("button", { name: "Save route" }).click();
 
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();
 
@@ -23,7 +25,7 @@ test("opens a saved route in the planner and removes it from the library", async
   await expect(page.getByText(ALTA_VIA)).toBeVisible();
 
   await page.getByRole("button", { name: "Edit Alta Via 1" }).click();
-  await expect(page.getByRole("tab", { name: "Plan" })).toHaveAttribute("data-selected", "");
+  await expect(page.getByRole("tab", { name: "Planner" })).toHaveAttribute("data-selected", "");
   await expect(page.getByLabel("Route name")).toHaveValue(ALTA_VIA);
 
   await page.getByRole("tab", { name: "Routes" }).click();

@@ -14,12 +14,12 @@ import {
 import { HonoClientContextProvider } from "./integrations/hono-client/hono-client-context";
 import { I18nContextProvider, useI18n } from "./integrations/i18n";
 
-type WorkspaceTab = "plan" | "routes";
+type WorkspaceTab = "chat" | "planner" | "routes";
 
 function AppShell() {
   const { t } = useI18n();
   const workspace = useRouteWorkspace();
-  const [tab, setTab] = createSignal<WorkspaceTab>("plan");
+  const [tab, setTab] = createSignal<WorkspaceTab>("chat");
 
   return (
     <main class="min-h-dvh">
@@ -33,30 +33,49 @@ function AppShell() {
           <Tabs
             value={tab()}
             onValueChange={(value) => {
-              if (value === "plan" || value === "routes") {
+              if (value === "chat" || value === "planner" || value === "routes") {
                 setTab(value);
               }
             }}
             class="flex min-h-0 flex-1 flex-col gap-4"
           >
             <TabsList aria-label={t("tabs.label")} class="w-full">
-              <TabsTrigger value="plan">{t("tabs.plan")}</TabsTrigger>
+              <TabsTrigger value="chat">{t("tabs.chat")}</TabsTrigger>
+              <TabsTrigger value="planner">{t("tabs.planner")}</TabsTrigger>
               <TabsTrigger value="routes">{t("tabs.routes")}</TabsTrigger>
             </TabsList>
 
-            {/* Both panels stay mounted so switching tabs keeps the chat transcript
-                and the current route draft. */}
-            <TabsContent value="plan" keepMounted class="flex flex-col gap-6">
+            {/* All panels stay mounted so switching tabs keeps the chat transcript
+                and the current route draft. `hidden` wins over the panel's flex
+                layout and `data-[selected]:flex` shows only the active panel, so
+                the outgoing panel never paints beside the incoming one while the
+                tabs primitive plays its exit step. */}
+            <TabsContent
+              value="chat"
+              keepMounted
+              class="hidden flex-col gap-6 data-[selected]:flex"
+            >
               <ChatView />
+            </TabsContent>
+
+            <TabsContent
+              value="planner"
+              keepMounted
+              class="hidden flex-col gap-6 data-[selected]:flex"
+            >
               <RoutePlannerPanel />
             </TabsContent>
 
-            <TabsContent value="routes" keepMounted class="flex flex-col gap-6">
+            <TabsContent
+              value="routes"
+              keepMounted
+              class="hidden flex-col gap-6 data-[selected]:flex"
+            >
               <RouteLibraryPanel
-                onOpenRoute={() => setTab("plan")}
+                onOpenRoute={() => setTab("planner")}
                 onNewRoute={() => {
                   workspace.newDraft();
-                  setTab("plan");
+                  setTab("planner");
                 }}
               />
             </TabsContent>

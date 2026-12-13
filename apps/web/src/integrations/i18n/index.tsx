@@ -9,7 +9,8 @@ const enDict = {
   },
   tabs: {
     label: "Workspace view",
-    plan: "Plan",
+    chat: "Chat",
+    planner: "Planner",
     routes: "Routes",
   },
   chat: {
