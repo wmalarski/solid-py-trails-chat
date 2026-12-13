@@ -24,6 +24,13 @@ error path. Keep new mock handlers beside their router, as
 `apps/web/src/features/chat/worker/chat.mocks.ts` does, rather
 than stubbing `fetch` in individual tests or stories.
 
+Worker routes that read D1 use `createTestDatabase` from
+`apps/web/src/test/d1.ts`. It starts Miniflare's in-memory D1, applies every
+checked-in migration from `apps/web/drizzle/`, and returns the real
+`D1Database` binding, so tests exercise the schema and Drizzle queries together.
+`route-plans.test.ts` is the reference: seed with `database.batch(...)`, pass
+the binding through `createTestEnv`, and call the route with `app.request`.
+
 ## Component accessibility tests
 
 `packages/ui` components and `apps/web` views have collocated

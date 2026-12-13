@@ -4,6 +4,7 @@ import { defineHandler } from "hono/handler";
 
 import chat from "~/features/chat/worker";
 import trails from "~/features/map/worker";
+import routePlans from "~/features/route-planner/worker";
 
 import type { AccessEnv } from "./access";
 import { accessGuard } from "./access";
@@ -40,6 +41,7 @@ const app = new Hono<AccessEnv>()
   )
   .route("/api/trails", trails)
   .route("/api/chat", chat)
+  .route("/api/route-plans", routePlans)
   .notFound((context) => context.json({ error: "not_found" }, 404));
 
 export default app;

@@ -72,12 +72,54 @@ pnpm verify
 
 # Build the Solid client and the gateway Worker
 pnpm --filter @app/web build
+
+# Generate a D1 migration from the Drizzle schema
+pnpm --filter @app/web db:generate
+
+# Apply pending migrations to the local and production D1 databases
+pnpm --filter @app/web db:migrate:local
+pnpm --filter @app/web db:migrate:remote
 ```
 
 `apps/web/worker-configuration.d.ts` is generated from `apps/web/wrangler.jsonc`
 by `wrangler types`. Commit it and rerun `cf-typegen` after changing bindings or
 vars; `pnpm --filter @app/web cf-typegen:check` verifies the checked-in file is
 up to date.
+
+## Database (D1 and Drizzle)
+
+Saved route folders and plans live in the `prod-d1-trails` D1 database, bound to
+the gateway Worker as `prod_d1_trails`. Drizzle owns the table definitions and
+migration generation; Wrangler applies the SQL to D1.
+
+- Schema: `apps/web/src/db/schema.ts`
+- Generated migrations: `apps/web/drizzle/` (commit this directory)
+- Client helper: `createDatabase(context.env.prod_d1_trails)` in
+  `apps/web/src/db/client.ts`
+- Wrangler config: `d1_databases[].migrations_dir` points at `drizzle`, so
+  `wrangler d1 migrations apply` reads the Drizzle-generated files
+
+Change the schema, then generate and apply:
+
+```bash
+# 1. Write an SQL migration from the schema change
+pnpm --filter @app/web db:generate
+
+# 2. Apply it to the local database used by `vp dev`
+pnpm --filter @app/web db:migrate:local
+
+# 3. Apply it to Cloudflare once the migration is reviewed
+pnpm --filter @app/web db:migrate:remote
+```
+
+Running `vp dev` before `db:migrate:local` leaves the local D1 database empty,
+so `/api/route-plans` fails until the migration is applied. `wrangler` tracks
+applied files in D1's `d1_migrations` table; do not run `drizzle-kit migrate` or
+`drizzle-kit push` against the same database, or the two histories will drift.
+
+Worker tests exercise the real D1 binding through Miniflare:
+`apps/web/src/test/d1.ts` starts an in-memory database and applies every
+checked-in migration, so a schema change that was not generated fails the suite.
 
 ## Tooling
 

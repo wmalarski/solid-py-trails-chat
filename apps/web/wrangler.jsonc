@@ -15,6 +15,16 @@
       "service": "chat-python",
     },
   ],
+  "d1_databases": [
+    {
+      "binding": "prod_d1_trails",
+      "database_name": "prod-d1-trails",
+      "database_id": "7d0b88e5-12f2-4cda-ae3d-a27425395c71",
+      // Drizzle Kit writes the migration SQL here; Wrangler applies it and
+      // tracks progress in D1's `d1_migrations` table.
+      "migrations_dir": "drizzle",
+    },
+  ],
   "vars": {
     "TRAILS_API_URL": "https://hiking.waymarkedtrails.org",
     // Set these after creating the Worker-level Access application. The
