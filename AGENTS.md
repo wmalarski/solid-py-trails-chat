@@ -39,23 +39,24 @@ holds the rules that apply to every task and points to the rest.
 
 ## Where to look
 
-| Task                                   | Read                               | Skill                 |
-| -------------------------------------- | ---------------------------------- | --------------------- |
-| Architecture and rationale             | `docs/architecture.md`             | —                     |
-| Setup, dev servers, and tooling        | `docs/development.md`              | —                     |
-| Tests, accessibility, e2e, Web Vitals  | `docs/testing.md`                  | `e2e-performance`     |
-| Bundle-size regression                 | `docs/testing.md`                  | `bundle-size`         |
-| Gateway code: Solid 2, imports, Hono   | `apps/web/AGENTS.md`               | `solid-2`             |
-| Feature slices and endpoint validation | `apps/web/src/features/AGENTS.md`  | `add-worker-endpoint` |
-| Shared UI component library            | `packages/ui/AGENTS.md`            | `add-ui-component`    |
-| Gateway ⇄ Python wire contract         | `packages/contracts/AGENTS.md`     | `wire-contract`       |
-| Python Worker constraints              | `services/chat-python/AGENTS.md`   | —                     |
-| Chat agent design and transit data     | `docs/python-chat-architecture.md` | —                     |
-| Deploy, secrets, Access                | `docs/deploy.md`                   | —                     |
+| Task                                    | Read                               | Skill                 |
+| --------------------------------------- | ---------------------------------- | --------------------- |
+| Architecture and rationale              | `docs/architecture.md`             | —                     |
+| Setup, dev servers, and tooling         | `docs/development.md`              | —                     |
+| Tests, accessibility, e2e, Web Vitals   | `docs/testing.md`                  | `e2e-performance`     |
+| Bundle-size regression                  | `docs/testing.md`                  | `bundle-size`         |
+| Gateway code: Solid 2, imports, Hono    | `apps/web/AGENTS.md`               | `solid-2`             |
+| Feature slices and endpoint validation  | `apps/web/src/features/AGENTS.md`  | `add-worker-endpoint` |
+| Shared UI component library             | `packages/ui/AGENTS.md`            | `add-ui-component`    |
+| Drizzle schema, migrations, and queries | `apps/web/drizzle.config.ts`       | `drizzle`             |
+| Gateway ⇄ Python wire contract          | `packages/contracts/AGENTS.md`     | `wire-contract`       |
+| Python Worker constraints               | `services/chat-python/AGENTS.md`   | —                     |
+| Chat agent design and transit data      | `docs/python-chat-architecture.md` | —                     |
+| Deploy, secrets, Access                 | `docs/deploy.md`                   | —                     |
 
-Skills live in `.opencode/skills/`; load one with the `skill` tool when the task
-matches its description. Nested `AGENTS.md` files load when you read a file in
-that area, so each area keeps its own rules.
+Skills live in `.opencode/skills/` and `.agents/skills/`; load one with the
+`skill` tool when the task matches its description. Nested `AGENTS.md` files load
+when you read a file in that area, so each area keeps its own rules.
 
 ## Invariants
 

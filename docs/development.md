@@ -96,7 +96,8 @@ migration generation; Wrangler applies the SQL to D1.
 - Generated migrations: `apps/web/drizzle/` (commit this directory)
 - Client helper: `createDatabase(context.env.prod_d1_trails)` in
   `apps/web/src/db/client.ts`
-- Wrangler config: `d1_databases[].migrations_dir` points at `drizzle`, so
+- Wrangler config: `d1_databases[].migrations_dir` points at `drizzle` and
+  `migrations_pattern` selects `drizzle/*/migration.sql`, so
   `wrangler d1 migrations apply` reads the Drizzle-generated files
 
 Change the schema, then generate and apply:
@@ -113,9 +114,12 @@ pnpm --filter @app/web db:migrate:remote
 ```
 
 Running `vp dev` before `db:migrate:local` leaves the local D1 database empty,
-so `/api/route-plans` fails until the migration is applied. `wrangler` tracks
-applied files in D1's `d1_migrations` table; do not run `drizzle-kit migrate` or
-`drizzle-kit push` against the same database, or the two histories will drift.
+so `/api/route-plans` fails until the migration is applied. Drizzle Kit v1
+writes one `<timestamp>_<name>/migration.sql` folder per migration (the snapshot
+sits beside it), so keep the folder layout intact when editing migration SQL.
+`wrangler` tracks applied files in D1's `d1_migrations` table; do not run
+`drizzle-kit migrate` or `drizzle-kit push` against the same database, or the
+two histories will drift.
 
 Worker tests exercise the real D1 binding through Miniflare:
 `apps/web/src/test/d1.ts` starts an in-memory database and applies every

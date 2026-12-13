@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -16,12 +16,16 @@ const MIGRATIONS_DIRECTORY = fileURLToPath(new URL("../../drizzle/", import.meta
 export type TestDatabase = Awaited<ReturnType<Miniflare["getD1Database"]>>;
 
 const applyMigrations = async (database: TestDatabase) => {
-  const files = readdirSync(MIGRATIONS_DIRECTORY)
-    .filter((file) => file.endsWith(".sql"))
+  // Drizzle Kit writes one folder per migration with the SQL inside.
+  // Folder names start with the timestamp, so lexical order is apply order.
+  const files = readdirSync(MIGRATIONS_DIRECTORY, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => join(MIGRATIONS_DIRECTORY, entry.name, "migration.sql"))
+    .filter((file) => existsSync(file))
     .toSorted();
 
   for (const file of files) {
-    const sql = readFileSync(join(MIGRATIONS_DIRECTORY, file), "utf8");
+    const sql = readFileSync(file, "utf8");
     const statements = sql
       .split("--> statement-breakpoint")
       .map((statement) => statement.trim())
