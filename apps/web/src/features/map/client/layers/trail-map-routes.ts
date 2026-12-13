@@ -10,7 +10,7 @@ import type { RoutePlan } from "~/features/route-planner/worker/contract";
 import type { WorkspaceTab } from "~/features/workspace/client/workspace-tab-context";
 
 import type { RouteFeatureCollection } from "./trail-map-route-geojson";
-import { routeFeatureCollection, routeLinesFeatureCollection } from "./trail-map-route-geojson";
+import { routeFeatureCollection, routesFeatureCollection } from "./trail-map-route-geojson";
 
 /** The route sources the map can draw, read lazily for the active tab. */
 export type RouteOverlaySource = {
@@ -35,10 +35,10 @@ export const routeOverlayCollection = (source: RouteOverlaySource): RouteFeature
       return routeFeatureCollection(source.draftPoints());
     }
     case "chat": {
-      return routeLinesFeatureCollection(source.chatRoutes().map((route) => route.points));
+      return routesFeatureCollection(source.chatRoutes().map((route) => route.points));
     }
     case "routes": {
-      return routeLinesFeatureCollection(
+      return routesFeatureCollection(
         source
           .libraryRoutes()
           .filter((route) => route.visible)

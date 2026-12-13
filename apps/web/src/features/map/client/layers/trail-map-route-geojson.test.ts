@@ -2,7 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import type { RoutePoint } from "~/features/route-planner/client/workspace/route-planner-model";
 
-import { routeFeatureCollection, routeLinesFeatureCollection } from "./trail-map-route-geojson";
+import { routeFeatureCollection, routesFeatureCollection } from "./trail-map-route-geojson";
 
 const point = (id: string, key = id, coordinates: [number, number] = [19, 49]): RoutePoint => ({
   id,
@@ -41,18 +41,22 @@ describe("routeFeatureCollection", () => {
   });
 });
 
-describe("routeLinesFeatureCollection", () => {
-  it("draws one line per route and no stop markers", () => {
-    const collection = routeLinesFeatureCollection([
+describe("routesFeatureCollection", () => {
+  it("draws one line per route and numbers each route's stops from one", () => {
+    const collection = routesFeatureCollection([
       [point("a", "a", [1, 1]), point("b", "b", [2, 2])],
       [point("c", "c", [3, 3]), point("d", "d", [4, 4])],
     ]);
 
     expect(collection.features.map((feature) => feature.properties)).toStrictEqual([
       { kind: "line" },
+      { kind: "point", order: 1, name: "a" },
+      { kind: "point", order: 2, name: "b" },
       { kind: "line" },
+      { kind: "point", order: 1, name: "c" },
+      { kind: "point", order: 2, name: "d" },
     ]);
-    expect(collection.features[1]?.geometry).toStrictEqual({
+    expect(collection.features[3]?.geometry).toStrictEqual({
       type: "LineString",
       coordinates: [
         [3, 3],
@@ -61,9 +65,15 @@ describe("routeLinesFeatureCollection", () => {
     });
   });
 
-  it("skips routes with fewer than two points", () => {
-    const collection = routeLinesFeatureCollection([[point("a")], []]);
+  it("keeps a single stop marker when a route is too short for a line", () => {
+    const collection = routesFeatureCollection([[point("a")], []]);
 
-    expect(collection.features).toStrictEqual([]);
+    expect(collection.features).toStrictEqual([
+      {
+        type: "Feature",
+        properties: { kind: "point", order: 1, name: "a" },
+        geometry: { type: "Point", coordinates: [19, 49] },
+      },
+    ]);
   });
 });

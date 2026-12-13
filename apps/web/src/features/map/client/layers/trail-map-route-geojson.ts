@@ -36,6 +36,19 @@ const lineFeature = (
   },
 });
 
+const pointFeature = (
+  point: NewRoutePoint,
+  order: number,
+): {
+  type: "Feature";
+  properties: { kind: "point"; order: number; name: string };
+  geometry: { type: "Point"; coordinates: [number, number] };
+} => ({
+  type: "Feature",
+  properties: { kind: "point", order, name: point.name },
+  geometry: { type: "Point", coordinates: [...point.coordinates] },
+});
+
 /** Builds the GeoJSON the map line and marker layers read for the edited draft. */
 export const routeFeatureCollection = (
   points: readonly NewRoutePoint[],
@@ -47,22 +60,18 @@ export const routeFeatureCollection = (
   }
 
   for (const [index, point] of points.entries()) {
-    features.push({
-      type: "Feature",
-      properties: { kind: "point", order: index + 1, name: point.name },
-      geometry: { type: "Point", coordinates: [...point.coordinates] },
-    });
+    features.push(pointFeature(point, index + 1));
   }
 
   return { type: "FeatureCollection", features };
 };
 
 /**
- * Builds line features for routes shown as context rather than edited: the
- * chat's selected routes and the library's visible routes. Stop markers stay
- * with the planner draft so several routes cannot stack numbered labels.
+ * Builds line and numbered stop features for routes shown as context: the
+ * chat's selected routes and the library's visible routes. Each route numbers
+ * its own stops from one, matching the planner draft.
  */
-export const routeLinesFeatureCollection = (
+export const routesFeatureCollection = (
   routes: readonly (readonly NewRoutePoint[])[],
 ): RouteFeatureCollection => {
   const features: RouteFeatureCollection["features"] = [];
@@ -70,6 +79,10 @@ export const routeLinesFeatureCollection = (
   for (const points of routes) {
     if (points.length > 1) {
       features.push(lineFeature(points));
+    }
+
+    for (const [index, point] of points.entries()) {
+      features.push(pointFeature(point, index + 1));
     }
   }
 

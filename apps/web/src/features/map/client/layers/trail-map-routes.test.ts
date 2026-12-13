@@ -52,7 +52,7 @@ describe("routeOverlayCollection", () => {
     ]);
   });
 
-  it("draws the chat selection as lines", () => {
+  it("draws the chat selection with numbered stops", () => {
     const collection = routeOverlayCollection(source("chat"));
 
     expect(collection.features).toStrictEqual([
@@ -67,10 +67,20 @@ describe("routeOverlayCollection", () => {
           ],
         },
       },
+      {
+        type: "Feature",
+        properties: { kind: "point", order: 1, name: "a" },
+        geometry: { type: "Point", coordinates: [1, 1] },
+      },
+      {
+        type: "Feature",
+        properties: { kind: "point", order: 2, name: "b" },
+        geometry: { type: "Point", coordinates: [2, 2] },
+      },
     ]);
   });
 
-  it("draws only visible library routes on the routes tab", () => {
+  it("draws only visible library routes on the routes tab, with numbered stops", () => {
     const collection = routeOverlayCollection(source("routes"));
 
     expect(collection.features).toStrictEqual([
@@ -84,6 +94,16 @@ describe("routeOverlayCollection", () => {
             [4, 4],
           ],
         },
+      },
+      {
+        type: "Feature",
+        properties: { kind: "point", order: 1, name: "c" },
+        geometry: { type: "Point", coordinates: [3, 3] },
+      },
+      {
+        type: "Feature",
+        properties: { kind: "point", order: 2, name: "d" },
+        geometry: { type: "Point", coordinates: [4, 4] },
       },
     ]);
   });
