@@ -11,7 +11,7 @@ import {
 import { MapViewProvider } from "~/features/map/client/view/map-view-context";
 import type { RoutePlannerClient } from "~/features/route-planner/client/workspace/route-planner-client";
 import { RouteWorkspaceProvider } from "~/features/route-planner/client/workspace/route-workspace-context";
-import type { RoutePlan } from "~/features/route-planner/worker/contract";
+import type { RoutePlan, UpdateRouteInput } from "~/features/route-planner/worker/contract";
 import {
   useWorkspaceTab,
   WorkspaceTabProvider,
@@ -125,6 +125,11 @@ afterEach(() => {
 });
 
 describe("Route library item actions", () => {
+  const openRouteActions = async (name = route.name) => {
+    await page.getByRole("button", { name: `More actions for ${name}` }).click();
+    await expect.element(page.getByRole("menuitem", { name: "Delete" })).toBeVisible();
+  };
+
   it("enumerates the route points with their descriptions", async () => {
     mountLibrary();
 
@@ -137,7 +142,8 @@ describe("Route library item actions", () => {
   it("hands the saved route to the chat context and opens the chat tab", async () => {
     mountLibrary({ initialTab: "routes" });
 
-    await page.getByRole("button", { name: "Use in chat: Alta Via 1" }).click();
+    await openRouteActions();
+    await page.getByRole("menuitem", { name: "Use in chat" }).click();
 
     await expect.element(page.getByTestId("selected-routes")).toHaveTextContent(route.id);
     await expect.element(page.getByTestId("active-tab")).toHaveTextContent("chat");
@@ -155,8 +161,10 @@ describe("Route library item actions", () => {
   it("hides the action once the route is in the chat context", async () => {
     mountLibrary({ initialSelected: [route] });
 
+    await openRouteActions();
+
     await expect
-      .element(page.getByRole("button", { name: "Use in chat: Alta Via 1" }))
+      .element(page.getByRole("menuitem", { name: "Use in chat" }))
       .not.toBeInTheDocument();
     await expect.element(page.getByRole("button", { name: "Edit Alta Via 1" })).toBeVisible();
   });
@@ -174,11 +182,67 @@ describe("Route library item actions", () => {
     await expect.element(page.getByTestId("active-tab")).toHaveTextContent("routes");
   });
 
+  it("toggles route visibility from the actions menu", async () => {
+    const update = vi.fn<(routeId: string, input: UpdateRouteInput) => Promise<RoutePlan>>(
+      (_routeId, input) => Promise.resolve({ ...route, ...input }),
+    );
+    mountLibrary({ client: { ...client, update } });
+
+    await openRouteActions();
+    await page.getByRole("menuitem", { name: "Hide" }).click();
+
+    await vi.waitFor(() => {
+      expect(update).toHaveBeenCalledWith(route.id, { visible: false });
+    });
+  });
+
+  it("marks a route done from the actions menu", async () => {
+    const update = vi.fn<(routeId: string, input: UpdateRouteInput) => Promise<RoutePlan>>(
+      (_routeId, input) => Promise.resolve({ ...route, ...input }),
+    );
+    mountLibrary({ client: { ...client, update } });
+
+    await openRouteActions();
+    await page.getByRole("menuitem", { name: "Mark done" }).click();
+
+    await vi.waitFor(() => {
+      expect(update).toHaveBeenCalledWith(route.id, { done: true });
+    });
+  });
+
+  it("moves a route to another folder from the actions menu", async () => {
+    const folder = {
+      id: "folder-alpine",
+      name: "Alpine",
+      createdAt: timestamp,
+      updatedAt: timestamp,
+    };
+    const update = vi.fn<(routeId: string, input: UpdateRouteInput) => Promise<RoutePlan>>(
+      (_routeId, input) => Promise.resolve({ ...route, ...input }),
+    );
+    mountLibrary({
+      client: {
+        ...client,
+        list: () => Promise.resolve({ routes: [route], folders: [folder] }),
+        update,
+      },
+    });
+
+    await openRouteActions();
+    await page.getByRole("menuitem", { name: "Change folder" }).click();
+    await page.getByRole("menuitemradio", { name: "Alpine" }).click();
+
+    await vi.waitFor(() => {
+      expect(update).toHaveBeenCalledWith(route.id, { folderId: folder.id });
+    });
+  });
+
   it("waits for confirmation in an alert dialog before deleting a route", async () => {
     const remove = vi.fn<(routeId: string) => Promise<void>>(() => Promise.resolve());
     mountLibrary({ client: { ...client, remove } });
 
-    await page.getByRole("button", { name: "Delete route Alta Via 1" }).click();
+    await openRouteActions();
+    await page.getByRole("menuitem", { name: "Delete" }).click();
 
     const dialog = page.getByRole("alertdialog");
 
@@ -202,7 +266,8 @@ describe("Route library item actions", () => {
     const remove = vi.fn<(routeId: string) => Promise<void>>(() => Promise.resolve());
     mountLibrary({ client: { ...client, remove } });
 
-    await page.getByRole("button", { name: "Delete route Alta Via 1" }).click();
+    await openRouteActions();
+    await page.getByRole("menuitem", { name: "Delete" }).click();
     await expect.element(page.getByRole("alertdialog")).toBeVisible();
 
     await page.getByRole("button", { name: "Cancel" }).click();

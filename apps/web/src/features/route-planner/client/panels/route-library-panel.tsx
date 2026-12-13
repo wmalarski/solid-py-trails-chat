@@ -2,9 +2,21 @@ import { Alert, AlertDescription, AlertTitle } from "@app/ui/alert";
 import { Badge } from "@app/ui/badge";
 import { Button } from "@app/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@app/ui/card";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from "@app/ui/dropdown-menu";
+import { EllipsisVertical } from "@app/ui/icons";
 import { Input } from "@app/ui/input";
 import { Label } from "@app/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@app/ui/select";
 import { createMemo, createSignal, Errored, For, Loading, Show } from "solid-js";
 
 import { useChatRouteSelection } from "~/features/chat/client/chat-route-selection";
@@ -51,35 +63,17 @@ const RouteRow = (props: { route: RoutePlan; folders: RouteFolder[] }) => {
     setTab("chat");
   };
 
+  const changeFolder = (value: string) => {
+    void workspace.moveRouteToFolder(props.route.id, value === NO_FOLDER ? null : value);
+  };
+
   return (
     <li class="flex flex-col gap-2 rounded-lg border bg-muted/30 p-2.5">
-      <div class="flex flex-wrap items-start justify-between gap-2">
-        <div class="flex min-w-0 flex-col gap-1">
-          <span class="truncate text-sm font-medium">{props.route.name}</span>
-          <div class="flex flex-wrap items-center gap-1.5">
-            <Badge variant={props.route.done ? "secondary" : "outline"}>
-              {props.route.done ? t("library.badges.done") : t("library.badges.notDone")}
-            </Badge>
-            <Badge variant={props.route.visible ? "secondary" : "outline"}>
-              {props.route.visible ? t("library.badges.visible") : t("library.badges.hidden")}
-            </Badge>
-          </div>
-          <RoutePointList points={props.route.points} />
-        </div>
+      <div class="flex min-w-0 items-center justify-between gap-2">
+        <span class="min-w-0 truncate text-sm font-medium">{props.route.name}</span>
 
-        <div class="flex flex-wrap items-center justify-end gap-1">
+        <div class="flex shrink-0 items-center gap-1">
           <ShowOnMapButton name={props.route.name} points={props.route.points} />
-          <Show when={!isInChatContext()}>
-            <Button
-              type="button"
-              size="xs"
-              variant="secondary"
-              aria-label={t("library.useInChat", { name: props.route.name })}
-              onClick={useInChat}
-            >
-              {t("library.useInChatLabel")}
-            </Button>
-          </Show>
           <Button
             type="button"
             size="xs"
@@ -89,67 +83,79 @@ const RouteRow = (props: { route: RoutePlan; folders: RouteFolder[] }) => {
           >
             {t("library.editLabel")}
           </Button>
-          <Button
-            type="button"
-            size="xs"
-            variant="ghost"
-            aria-label={
-              props.route.visible
-                ? t("library.hide", { name: props.route.name })
-                : t("library.show", { name: props.route.name })
-            }
-            onClick={() => void workspace.setRouteVisibility(props.route.id, !props.route.visible)}
-          >
-            {props.route.visible ? t("library.hideLabel") : t("library.showLabel")}
-          </Button>
-          <Button
-            type="button"
-            size="xs"
-            variant="ghost"
-            aria-label={
-              props.route.done
-                ? t("library.markNotDone", { name: props.route.name })
-                : t("library.markDone", { name: props.route.name })
-            }
-            onClick={() => void workspace.setRouteDone(props.route.id, !props.route.done)}
-          >
-            {props.route.done ? t("library.markNotDoneLabel") : t("library.markDoneLabel")}
-          </Button>
-          <Button
-            type="button"
-            size="xs"
-            variant="outline"
-            aria-label={t("library.deleteRoute", { name: props.route.name })}
-            onClick={() => setConfirmingDelete(true)}
-          >
-            {t(DELETE_LABEL)}
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={(triggerProps) => (
+                <Button
+                  {...triggerProps}
+                  size="icon-xs"
+                  variant="outline"
+                  aria-label={t("library.moreActions", { name: props.route.name })}
+                />
+              )}
+            >
+              <EllipsisVertical aria-hidden="true" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <Show when={!isInChatContext()}>
+                <DropdownMenuItem value="use-in-chat" onSelect={useInChat}>
+                  {t("library.useInChatLabel")}
+                </DropdownMenuItem>
+              </Show>
+              <DropdownMenuItem
+                value="toggle-visibility"
+                onSelect={() =>
+                  void workspace.setRouteVisibility(props.route.id, !props.route.visible)
+                }
+              >
+                {props.route.visible ? t("library.hideLabel") : t("library.showLabel")}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                value="toggle-done"
+                onSelect={() => void workspace.setRouteDone(props.route.id, !props.route.done)}
+              >
+                {props.route.done ? t("library.markNotDoneLabel") : t("library.markDoneLabel")}
+              </DropdownMenuItem>
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger>{t("library.changeFolder")}</DropdownMenuSubTrigger>
+                <DropdownMenuSubContent>
+                  <DropdownMenuRadioGroup value={folderValue()} onValueChange={changeFolder}>
+                    <DropdownMenuRadioItem value={NO_FOLDER}>
+                      {t("route.noFolder")}
+                    </DropdownMenuRadioItem>
+                    <For each={props.folders} keyed={(folder) => folder.id}>
+                      {(folder) => (
+                        <DropdownMenuRadioItem value={folder().id}>
+                          {folder().name}
+                        </DropdownMenuRadioItem>
+                      )}
+                    </For>
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                value="delete"
+                variant="destructive"
+                onSelect={() => setConfirmingDelete(true)}
+              >
+                {t(DELETE_LABEL)}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2">
-        <Select
-          value={folderValue()}
-          onValueChange={(value) =>
-            void workspace.moveRouteToFolder(
-              props.route.id,
-              value === null || value === NO_FOLDER ? null : value,
-            )
-          }
-        >
-          <SelectTrigger
-            size="sm"
-            aria-label={t("library.moveToFolder", { name: props.route.name })}
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={NO_FOLDER}>{t("route.noFolder")}</SelectItem>
-            <For each={props.folders} keyed={(folder) => folder.id}>
-              {(folder) => <SelectItem value={folder().id}>{folder().name}</SelectItem>}
-            </For>
-          </SelectContent>
-        </Select>
+      <div class="flex flex-col gap-1">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <Badge variant={props.route.done ? "secondary" : "outline"}>
+            {props.route.done ? t("library.badges.done") : t("library.badges.notDone")}
+          </Badge>
+          <Badge variant={props.route.visible ? "secondary" : "outline"}>
+            {props.route.visible ? t("library.badges.visible") : t("library.badges.hidden")}
+          </Badge>
+        </div>
+        <RoutePointList points={props.route.points} />
       </div>
 
       <RouteDeleteDialog

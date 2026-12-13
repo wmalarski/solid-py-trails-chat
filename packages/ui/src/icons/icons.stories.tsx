@@ -4,6 +4,7 @@ import {
   Check,
   ChevronDown,
   CircleAlert,
+  EllipsisVertical,
   GripVertical,
   LoaderCircle,
   Mountain,
@@ -24,6 +25,10 @@ const IconSet = () => (
     <p class="flex items-center gap-2 rounded-lg border p-2">
       <CircleAlert aria-hidden="true" />
       <span>CircleAlert</span>
+    </p>
+    <p class="flex items-center gap-2 rounded-lg border p-2">
+      <EllipsisVertical aria-hidden="true" />
+      <span>EllipsisVertical</span>
     </p>
     <p class="flex items-center gap-2 rounded-lg border p-2">
       <GripVertical aria-hidden="true" />

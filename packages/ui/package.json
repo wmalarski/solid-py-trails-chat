@@ -35,6 +35,10 @@
       "types": "./src/components/ui/dialog/index.ts",
       "default": "./src/components/ui/dialog/index.ts"
     },
+    "./dropdown-menu": {
+      "types": "./src/components/ui/dropdown-menu/index.ts",
+      "default": "./src/components/ui/dropdown-menu/index.ts"
+    },
     "./input": {
       "types": "./src/components/ui/input/index.ts",
       "default": "./src/components/ui/input/index.ts"

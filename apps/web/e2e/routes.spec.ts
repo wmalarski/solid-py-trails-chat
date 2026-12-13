@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 
 const ALTA_VIA = "Alta Via 1";
-const USE_IN_CHAT = `Use in chat: ${ALTA_VIA}`;
+const ROUTE_ACTIONS = `More actions for ${ALTA_VIA}`;
 const SHOW_ON_MAP = `Show on map: ${ALTA_VIA}`;
 const ZAKOPANE_LATITUDE = /lat=49\./u;
 const ZAKOPANE_LONGITUDE = /lng=19\./u;
@@ -61,8 +61,9 @@ test("opens a saved route in the planner and removes it from the library", async
   await expect(page.getByRole("tabpanel", { name: "Planner" }).getByText(ALTA_VIA)).toBeVisible();
 
   await page.getByRole("tab", { name: "Routes" }).click();
-  await page.getByRole("button", { name: "Delete route Alta Via 1" }).click();
-  await page.getByRole("button", { name: "Confirm delete" }).click();
+  await page.getByRole("button", { name: ROUTE_ACTIONS }).click();
+  await page.getByRole("menuitem", { name: "Delete" }).click();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
 
   await expect(page.getByText(ALTA_VIA)).toHaveCount(0);
 });
@@ -72,26 +73,32 @@ test("adds a saved route to the chat context", async ({ page }) => {
   await page.getByRole("tab", { name: "Routes" }).click();
 
   await expect(page.getByText(ALTA_VIA)).toBeVisible();
-  await expect(page.getByRole("button", { name: USE_IN_CHAT })).toBeVisible();
 
-  await page.getByRole("button", { name: USE_IN_CHAT }).click();
+  await page.getByRole("button", { name: ROUTE_ACTIONS }).click();
+  await page.getByRole("menuitem", { name: "Use in chat" }).click();
 
   await expect(page.getByRole("tab", { name: "Chat" })).toHaveAttribute("data-selected", "");
   await expect(page.getByRole("button", { name: "Remove Alta Via 1" })).toBeVisible();
 
   await page.getByRole("tab", { name: "Routes" }).click();
-  await expect(page.getByRole("button", { name: USE_IN_CHAT })).toHaveCount(0);
+  await page.getByRole("button", { name: ROUTE_ACTIONS }).click();
+  await expect(page.getByRole("menuitem", { name: "Use in chat" })).toHaveCount(0);
 });
 
 test("toggles route visibility, done state, and a whole folder", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("tab", { name: "Routes" }).click();
 
-  await page.getByRole("button", { name: "Hide Alta Via 1" }).click();
-  await expect(page.getByRole("button", { name: "Show Alta Via 1" })).toBeVisible();
+  await page.getByRole("button", { name: ROUTE_ACTIONS }).click();
+  await page.getByRole("menuitem", { name: "Hide" }).click();
 
-  await page.getByRole("button", { name: "Mark done Alta Via 1" }).click();
-  await expect(page.getByRole("button", { name: "Mark not done Alta Via 1" })).toBeVisible();
+  await page.getByRole("button", { name: ROUTE_ACTIONS }).click();
+  await expect(page.getByRole("menuitem", { name: "Show" })).toBeVisible();
+  await page.getByRole("menuitem", { name: "Mark done" }).click();
+
+  await page.getByRole("button", { name: ROUTE_ACTIONS }).click();
+  await expect(page.getByRole("menuitem", { name: "Mark not done" })).toBeVisible();
+  await page.keyboard.press("Escape");
 
   await page.getByRole("button", { name: "Show all" }).first().click();
   await expect(page.getByRole("button", { name: "Hide all" }).first()).toBeVisible();
