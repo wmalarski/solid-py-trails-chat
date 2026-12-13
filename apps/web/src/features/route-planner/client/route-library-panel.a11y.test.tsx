@@ -15,7 +15,15 @@ const route: RoutePlan = {
   id: "route-a11y",
   name: "Giewont loop",
   folderId: "folder-alpine",
-  points: [],
+  points: [
+    {
+      key: "place:peak:101",
+      name: "Giewont",
+      detail: "Mountain peak · 1894 m",
+      kind: "place",
+      coordinates: [19.8972, 49.2513],
+    },
+  ],
   done: true,
   visible: false,
   createdAt: "2026-01-01T08:00:00.000Z",

@@ -100,6 +100,8 @@ describe("ChatView route context", () => {
     await page.getByRole("option", { name: "Alta Via 1" }).click();
 
     await expect.element(page.getByRole("button", { name: "Remove Alta Via 1" })).toBeVisible();
+    await expect.element(page.getByText("Giewont")).toBeVisible();
+    await expect.element(page.getByText("Place · 49.25130° N, 19.89720° E")).toBeVisible();
 
     await page.getByLabelText("Message").fill("When should I hike the Alta Via 1?");
     await page.getByRole("button", { name: "Send" }).click();

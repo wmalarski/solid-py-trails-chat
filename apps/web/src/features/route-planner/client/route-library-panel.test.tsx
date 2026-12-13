@@ -24,7 +24,22 @@ const route: RoutePlan = {
   id: "route-alta-via-1",
   name: "Alta Via 1",
   folderId: null,
-  points: [],
+  points: [
+    {
+      key: "place:peak:101",
+      name: "Giewont",
+      detail: "Mountain peak · 1894 m",
+      kind: "place",
+      coordinates: [19.8972, 49.2513],
+    },
+    {
+      key: "custom:1",
+      name: "Point on map",
+      detail: "49.22000° N, 19.95000° E",
+      kind: "custom",
+      coordinates: [19.95, 49.22],
+    },
+  ],
   done: false,
   visible: true,
   createdAt: timestamp,
@@ -95,6 +110,15 @@ afterEach(() => {
 });
 
 describe("Route library item actions", () => {
+  it("enumerates the route points with their descriptions", async () => {
+    mountLibrary();
+
+    await expect.element(page.getByText("Giewont")).toBeVisible();
+    await expect.element(page.getByText("Mountain peak · 1894 m")).toBeVisible();
+    await expect.element(page.getByText("Point on map")).toBeVisible();
+    await expect.element(page.getByText("49.22000° N, 19.95000° E")).toBeVisible();
+  });
+
   it("hands the saved route to the chat context and opens the chat tab", async () => {
     mountLibrary({ initialTab: "routes" });
 

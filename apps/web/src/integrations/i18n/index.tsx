@@ -22,7 +22,6 @@ const enDict = {
       empty: "No matching saved routes.",
       loading: "Loading routes…",
       selected: "Selected routes",
-      pointCount: "{{count}} points",
       remove: "Remove {{name}}",
       error: {
         title: "Routes unavailable",
@@ -133,6 +132,14 @@ const enDict = {
       name: "Point on map",
       detail: "Custom map point",
     },
+    points: {
+      none: "No points",
+      kind: {
+        place: "Place",
+        endpoint: "Trail start / end",
+        custom: "Custom point",
+      },
+    },
   },
   library: {
     title: "Route library",
@@ -152,8 +159,6 @@ const enDict = {
     cancel: "Cancel",
     ungrouped: "Ungrouped",
     routeCount: "{{count}} routes",
-    pointCount: "{{count}} points",
-    noPoints: "No points",
     empty: "No saved routes yet. Plan a route and save it to see it here.",
     emptyFolder: "No routes in this folder.",
     edit: "Edit {{name}}",

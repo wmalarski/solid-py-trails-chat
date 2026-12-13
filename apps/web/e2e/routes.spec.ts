@@ -44,7 +44,7 @@ test("saves a new route into the library", async ({ page }) => {
     .filter({ hasText: "Giewont loop" });
 
   await expect(savedRoute).toBeVisible();
-  await expect(savedRoute.getByText("1 points")).toBeVisible();
+  await expect(savedRoute.getByText("Point on map")).toBeVisible();
 });
 
 test("opens a saved route in the planner and removes it from the library", async ({ page }) => {

@@ -12,6 +12,7 @@ import type { RouteFolder, RoutePlan } from "~/features/route-planner/worker/con
 import { useWorkspaceTab } from "~/features/workspace/client/workspace-tab-context";
 import { useI18n } from "~/integrations/i18n";
 
+import { RoutePointList } from "./route-point-list";
 import { useRouteWorkspace } from "./route-workspace-context";
 
 const NO_FOLDER = "none";
@@ -69,9 +70,6 @@ const RouteRow = (props: { route: RoutePlan; folders: RouteFolder[] }) => {
         <div class="flex min-w-0 flex-col gap-1">
           <span class="truncate text-sm font-medium">{props.route.name}</span>
           <div class="flex flex-wrap items-center gap-1.5">
-            <Badge variant="outline">
-              {t("library.pointCount", { count: props.route.points.length })}
-            </Badge>
             <Badge variant={props.route.done ? "secondary" : "outline"}>
               {props.route.done ? t("library.badges.done") : t("library.badges.notDone")}
             </Badge>
@@ -79,6 +77,7 @@ const RouteRow = (props: { route: RoutePlan; folders: RouteFolder[] }) => {
               {props.route.visible ? t("library.badges.visible") : t("library.badges.hidden")}
             </Badge>
           </div>
+          <RoutePointList points={props.route.points} />
         </div>
 
         <div class="flex flex-wrap items-center justify-end gap-1">
