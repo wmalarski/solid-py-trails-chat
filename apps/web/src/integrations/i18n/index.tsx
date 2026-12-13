@@ -182,9 +182,10 @@ const enDict = {
     renameFolder: "Rename folder {{name}}",
     deleteRoute: "Delete route {{name}}",
     deleteFolder: "Delete folder {{name}}",
-    confirmDelete: "Confirm delete",
     confirmDeleteRoute: "Delete this route?",
-    confirmDeleteFolder: "Delete this folder? Its routes become ungrouped.",
+    confirmDeleteFolder: "Delete this folder?",
+    deleteRouteDescription: "“{{name}}” will be permanently deleted. This cannot be undone.",
+    deleteFolderDescription: "“{{name}}” will be permanently deleted. Its routes become ungrouped.",
     badges: {
       done: "Done",
       notDone: "Not done",

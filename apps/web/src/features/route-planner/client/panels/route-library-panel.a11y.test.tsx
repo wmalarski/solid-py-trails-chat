@@ -126,4 +126,34 @@ describe("Route library panel", () => {
       },
     );
   });
+
+  it("has no WCAG violations in the delete-route alert dialog", async () => {
+    await expectNoA11yViolations(
+      () => (
+        <I18nContextProvider>
+          <WorkspaceTabProvider initialTab="routes">
+            <RouteWorkspaceProvider client={seededClient}>
+              <ChatRouteSelectionProvider>
+                <MapViewProvider>
+                  <div class="w-[32rem] max-w-full">
+                    <RouteLibraryPanel />
+                  </div>
+                </MapViewProvider>
+              </ChatRouteSelectionProvider>
+            </RouteWorkspaceProvider>
+          </WorkspaceTabProvider>
+        </I18nContextProvider>
+      ),
+      {
+        ready: async () => {
+          await page.getByRole("button", { name: "Delete route Giewont loop" }).click();
+          await expect.element(page.getByRole("alertdialog")).toBeVisible();
+          // Let the open animation settle so axe measures the final target box.
+          await new Promise((resolve) => {
+            setTimeout(resolve, 200);
+          });
+        },
+      },
+    );
+  });
 });

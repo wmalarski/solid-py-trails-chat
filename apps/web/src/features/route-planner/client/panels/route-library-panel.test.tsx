@@ -83,7 +83,13 @@ const map = { fitBounds } as unknown as MapLibreMap;
 
 let cleanup: (() => void) | undefined;
 
-const mountLibrary = (options: { initialTab?: "routes"; initialSelected?: RoutePlan[] } = {}) => {
+const mountLibrary = (
+  options: {
+    initialTab?: "routes";
+    initialSelected?: RoutePlan[];
+    client?: RoutePlannerClient;
+  } = {},
+) => {
   const container = document.createElement("div");
   // oxlint-disable-next-line unicorn/prefer-dom-node-append -- HTMLRewriter merges an incompatible append() signature.
   document.body.appendChild(container);
@@ -91,7 +97,7 @@ const mountLibrary = (options: { initialTab?: "routes"; initialSelected?: RouteP
   const dispose = render(
     (): JSX.Element => (
       <I18nContextProvider>
-        <RouteWorkspaceProvider client={client}>
+        <RouteWorkspaceProvider client={options.client ?? client}>
           <ChatRouteSelectionProvider initialSelected={options.initialSelected}>
             <WorkspaceTabProvider initialTab={options.initialTab}>
               <MapViewProvider initialMap={map}>
@@ -166,5 +172,78 @@ describe("Route library item actions", () => {
       [19.95, 49.2513],
     ]);
     await expect.element(page.getByTestId("active-tab")).toHaveTextContent("routes");
+  });
+
+  it("waits for confirmation in an alert dialog before deleting a route", async () => {
+    const remove = vi.fn<(routeId: string) => Promise<void>>(() => Promise.resolve());
+    mountLibrary({ client: { ...client, remove } });
+
+    await page.getByRole("button", { name: "Delete route Alta Via 1" }).click();
+
+    const dialog = page.getByRole("alertdialog");
+
+    await expect.element(dialog).toBeVisible();
+    await expect.element(page.getByRole("heading", { name: "Delete this route?" })).toBeVisible();
+    await expect
+      .element(dialog)
+      .toHaveTextContent(
+        "Delete this route?“Alta Via 1” will be permanently deleted. This cannot be undone.CancelDelete",
+      );
+    expect(remove).not.toHaveBeenCalled();
+
+    await page.getByRole("button", { name: "Delete" }).click();
+
+    await vi.waitFor(() => {
+      expect(remove).toHaveBeenCalledWith(route.id);
+    });
+  });
+
+  it("keeps the route when deletion is cancelled", async () => {
+    const remove = vi.fn<(routeId: string) => Promise<void>>(() => Promise.resolve());
+    mountLibrary({ client: { ...client, remove } });
+
+    await page.getByRole("button", { name: "Delete route Alta Via 1" }).click();
+    await expect.element(page.getByRole("alertdialog")).toBeVisible();
+
+    await page.getByRole("button", { name: "Cancel" }).click();
+
+    await expect.element(page.getByRole("alertdialog")).not.toBeInTheDocument();
+    expect(remove).not.toHaveBeenCalled();
+  });
+
+  it("waits for confirmation in an alert dialog before deleting a folder", async () => {
+    const folder = {
+      id: "folder-alpine",
+      name: "Alpine",
+      createdAt: timestamp,
+      updatedAt: timestamp,
+    };
+    const removeFolder = vi.fn<(folderId: string) => Promise<void>>(() => Promise.resolve());
+    mountLibrary({
+      client: {
+        ...client,
+        list: () => Promise.resolve({ routes: [], folders: [folder] }),
+        removeFolder,
+      },
+    });
+
+    await page.getByRole("button", { name: "Delete folder Alpine" }).click();
+
+    const dialog = page.getByRole("alertdialog");
+
+    await expect.element(dialog).toBeVisible();
+    await expect.element(page.getByRole("heading", { name: "Delete this folder?" })).toBeVisible();
+    await expect
+      .element(dialog)
+      .toHaveTextContent(
+        "Delete this folder?“Alpine” will be permanently deleted. Its routes become ungrouped.CancelDelete",
+      );
+    expect(removeFolder).not.toHaveBeenCalled();
+
+    await page.getByRole("button", { name: "Delete" }).click();
+
+    await vi.waitFor(() => {
+      expect(removeFolder).toHaveBeenCalledWith(folder.id);
+    });
   });
 });

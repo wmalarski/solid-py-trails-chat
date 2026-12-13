@@ -10,58 +10,16 @@ import {
   CardHeader,
   CardTitle,
 } from "@app/ui/card";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@app/ui/dialog";
-import { Input } from "@app/ui/input";
-import { Label } from "@app/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@app/ui/select";
 import { Sortable, SortableHandle, SortableItem } from "@app/ui/sortable";
-import { createSignal, Errored, For, Loading, Show } from "solid-js";
+import { createSignal, Errored, Loading, Show } from "solid-js";
 
 import { ShowOnMapButton } from "~/features/map/client/view/show-on-map-button";
 import type { RoutePoint } from "~/features/route-planner/client/workspace/route-planner-model";
 import { useRouteWorkspace } from "~/features/route-planner/client/workspace/route-workspace-context";
-import type { RouteFolder } from "~/features/route-planner/worker/contract";
 import { useI18n } from "~/integrations/i18n";
 
-const NO_FOLDER = "none";
-const FOLDER_LABEL = "route.folder";
-
-type SaveDialogMode = "save" | "saveAsNew";
-
-const FolderSelect = (props: {
-  folders: RouteFolder[];
-  value: string | null;
-  onChange: (folderId: string | null) => void;
-}) => {
-  const { t } = useI18n();
-
-  return (
-    <Select
-      value={props.value ?? NO_FOLDER}
-      onValueChange={(value) =>
-        props.onChange(value === null || value === NO_FOLDER ? null : value)
-      }
-    >
-      <SelectTrigger aria-label={t(FOLDER_LABEL)} class="w-full">
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent class="w-(--anchor-width)">
-        <SelectItem value={NO_FOLDER}>{t("route.noFolder")}</SelectItem>
-        <For each={props.folders} keyed={(folder) => folder.id}>
-          {(folder) => <SelectItem value={folder().id}>{folder().name}</SelectItem>}
-        </For>
-      </SelectContent>
-    </Select>
-  );
-};
+import type { SaveDialogMode } from "./route-save-dialog";
+import { RouteSaveDialog } from "./route-save-dialog";
 
 /** The saved route's folder name, shown beside the title once the library loads. */
 const FolderTag = (props: { folderId: string }) => {
@@ -74,18 +32,6 @@ const FolderTag = (props: { folderId: string }) => {
         <Show when={folderName()}>{(name) => <Badge variant="secondary">{name()}</Badge>}</Show>
       </Loading>
     </Errored>
-  );
-};
-
-const DisabledFolderSelect = () => {
-  const { t } = useI18n();
-
-  return (
-    <Select disabled value={NO_FOLDER}>
-      <SelectTrigger aria-label={t(FOLDER_LABEL)} class="w-full">
-        <SelectValue />
-      </SelectTrigger>
-    </Select>
   );
 };
 
@@ -132,8 +78,6 @@ export const RoutePlannerPanel = () => {
     workspace.draft.points.length > 0 &&
     (workspace.draft.id === null || workspace.draft.dirty);
 
-  const canSubmitSave = () => saveName().trim().length > 0 && !workspace.saving();
-
   const title = () => {
     const name = workspace.draft.name.trim();
 
@@ -154,23 +98,6 @@ export const RoutePlannerPanel = () => {
     }
 
     void workspace.saveDraft();
-  };
-
-  const submitSave = async () => {
-    const mode = saveDialog();
-    const name = saveName().trim();
-
-    if (mode === null || name.length === 0) {
-      return;
-    }
-
-    const details = { name, folderId: saveFolderId() };
-    const saved =
-      mode === "save" ? await workspace.saveDraft(details) : await workspace.saveAsNew(details);
-
-    if (saved) {
-      setSaveDialog(null);
-    }
   };
 
   return (
@@ -341,80 +268,18 @@ export const RoutePlannerPanel = () => {
         </CardFooter>
       </Card>
 
-      <Dialog
-        open={saveDialog() !== null}
+      <RouteSaveDialog
+        mode={saveDialog()}
+        name={saveName()}
+        folderId={saveFolderId()}
+        onNameChange={setSaveName}
+        onFolderChange={setSaveFolderId}
         onOpenChange={(open) => {
           if (!open) {
             setSaveDialog(null);
           }
         }}
-      >
-        <DialogContent>
-          <form
-            class="flex flex-col gap-4"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void submitSave();
-            }}
-          >
-            <DialogHeader>
-              <DialogTitle>
-                {saveDialog() === "saveAsNew"
-                  ? t("route.saveDialog.titleAsNew")
-                  : t("route.saveDialog.title")}
-              </DialogTitle>
-              <DialogDescription>
-                {saveDialog() === "saveAsNew"
-                  ? t("route.saveDialog.descriptionAsNew")
-                  : t("route.saveDialog.description")}
-              </DialogDescription>
-            </DialogHeader>
-
-            <div class="flex flex-col gap-2">
-              <Label for="route-save-name">{t("route.name")}</Label>
-              <Input
-                id="route-save-name"
-                value={saveName()}
-                placeholder={t("route.namePlaceholder")}
-                onValueChange={(name) => setSaveName(name)}
-              />
-            </div>
-
-            <div class="flex flex-col gap-2">
-              <span class="text-sm font-medium">{t(FOLDER_LABEL)}</span>
-              <Errored fallback={<DisabledFolderSelect />}>
-                <Loading fallback={<DisabledFolderSelect />}>
-                  <FolderSelect
-                    folders={workspace.folders()}
-                    value={saveFolderId()}
-                    onChange={(folderId) => setSaveFolderId(folderId)}
-                  />
-                </Loading>
-              </Errored>
-            </div>
-
-            <Show when={workspace.error()}>
-              {(failure) => (
-                <Alert variant="destructive">
-                  <AlertTitle>{t("library.error.title")}</AlertTitle>
-                  <AlertDescription>{failure().message}</AlertDescription>
-                </Alert>
-              )}
-            </Show>
-
-            <DialogFooter>
-              <DialogClose
-                render={(partProps) => <Button {...partProps} type="button" variant="outline" />}
-              >
-                {t("library.cancel")}
-              </DialogClose>
-              <Button type="submit" disabled={!canSubmitSave()}>
-                {workspace.saving() ? t("route.saving") : t("route.saveDialog.confirm")}
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+      />
     </>
   );
 };

@@ -14,10 +14,13 @@ import type { RouteFolder, RoutePlan } from "~/features/route-planner/worker/con
 import { useWorkspaceTab } from "~/features/workspace/client/workspace-tab-context";
 import { useI18n } from "~/integrations/i18n";
 
+import { FolderDeleteDialog } from "./folder-delete-dialog";
+import { RouteDeleteDialog } from "./route-delete-dialog";
 import { RoutePointList } from "./route-point-list";
 
 const NO_FOLDER = "none";
 const CANCEL_LABEL = "library.cancel";
+const DELETE_LABEL = "library.deleteLabel";
 
 type FolderSectionData = {
   id: string | null;
@@ -27,23 +30,6 @@ type FolderSectionData = {
 };
 
 const routeCount = (routes: readonly RoutePlan[]) => routes.length;
-
-/** Inline confirmation shared by route and folder deletion. */
-const ConfirmDelete = (props: { label: string; onConfirm: () => void; onCancel: () => void }) => {
-  const { t } = useI18n();
-
-  return (
-    <div class="flex flex-wrap items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-2 py-1.5">
-      <span class="text-xs text-destructive">{props.label}</span>
-      <Button type="button" size="xs" variant="outline" onClick={() => props.onConfirm()}>
-        {t("library.confirmDelete")}
-      </Button>
-      <Button type="button" size="xs" variant="ghost" onClick={() => props.onCancel()}>
-        {t(CANCEL_LABEL)}
-      </Button>
-    </div>
-  );
-};
 
 const RouteRow = (props: { route: RoutePlan; folders: RouteFolder[] }) => {
   const { t } = useI18n();
@@ -136,7 +122,7 @@ const RouteRow = (props: { route: RoutePlan; folders: RouteFolder[] }) => {
             aria-label={t("library.deleteRoute", { name: props.route.name })}
             onClick={() => setConfirmingDelete(true)}
           >
-            {t("library.deleteLabel")}
+            {t(DELETE_LABEL)}
           </Button>
         </div>
       </div>
@@ -166,16 +152,11 @@ const RouteRow = (props: { route: RoutePlan; folders: RouteFolder[] }) => {
         </Select>
       </div>
 
-      <Show when={confirmingDelete()}>
-        <ConfirmDelete
-          label={t("library.confirmDeleteRoute")}
-          onCancel={() => setConfirmingDelete(false)}
-          onConfirm={() => {
-            setConfirmingDelete(false);
-            void workspace.deleteRoute(props.route.id);
-          }}
-        />
-      </Show>
+      <RouteDeleteDialog
+        route={props.route}
+        open={confirmingDelete()}
+        onOpenChange={setConfirmingDelete}
+      />
     </li>
   );
 };
@@ -281,18 +262,11 @@ const FolderSection = (props: { section: FolderSectionData; folders: RouteFolder
         )}
       </Show>
 
-      <Show when={confirmingDelete() && folder()}>
-        {(current) => (
-          <ConfirmDelete
-            label={t("library.confirmDeleteFolder")}
-            onCancel={() => setConfirmingDelete(false)}
-            onConfirm={() => {
-              setConfirmingDelete(false);
-              void workspace.deleteFolder(current().id);
-            }}
-          />
-        )}
-      </Show>
+      <FolderDeleteDialog
+        folder={folder()}
+        open={confirmingDelete()}
+        onOpenChange={setConfirmingDelete}
+      />
 
       <Show
         when={props.section.routes.length > 0}
