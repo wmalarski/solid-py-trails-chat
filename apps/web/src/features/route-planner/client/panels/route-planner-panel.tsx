@@ -78,6 +78,10 @@ export const RoutePlannerPanel = () => {
     workspace.draft.points.length > 0 &&
     (workspace.draft.id === null || workspace.draft.dirty);
 
+  const canReset = () =>
+    !workspace.saving() &&
+    (workspace.draft.id !== null || workspace.draft.dirty || workspace.draft.points.length > 0);
+
   const title = () => {
     const name = workspace.draft.name.trim();
 
@@ -98,6 +102,11 @@ export const RoutePlannerPanel = () => {
     }
 
     void workspace.saveDraft();
+  };
+
+  const resetPlanner = () => {
+    workspace.clearError();
+    workspace.newDraft();
   };
 
   return (
@@ -249,6 +258,15 @@ export const RoutePlannerPanel = () => {
         </CardContent>
 
         <CardFooter class="justify-end gap-1.5">
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            disabled={!canReset()}
+            onClick={resetPlanner}
+          >
+            {t("route.reset")}
+          </Button>
           <Button type="button" size="sm" disabled={!canSave()} onClick={requestSave}>
             {workspace.saving() ? t("route.saving") : t("route.save")}
           </Button>

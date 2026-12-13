@@ -230,6 +230,27 @@ describe("Route planner save flow", () => {
     await expect.element(page.getByRole("listitem").first()).toMatchTextContent(pointOnMapText);
   });
 
+  it("resets the planner back to an empty draft", async () => {
+    const created: CreateRouteInput[] = [];
+    mountPanel(
+      () => (
+        <>
+          <SavedRoutePanel />
+          <OrderProbe />
+        </>
+      ),
+      createClient(created),
+    );
+
+    await expect.element(page.getByText("Giewont loop", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Reset", exact: true }).click();
+
+    await expect.element(page.getByTestId("order")).toHaveTextContent("");
+    await expect.element(page.getByText("Route planner", { exact: true })).toBeVisible();
+    await expect.element(page.getByText("No route points yet", { exact: false })).toBeVisible();
+    await expect.element(page.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
+  });
+
   it("frames the drafted route on the map", async () => {
     const created: CreateRouteInput[] = [];
     mountPanel(() => <SavedRoutePanel />, createClient(created));

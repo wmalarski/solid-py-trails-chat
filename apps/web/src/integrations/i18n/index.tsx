@@ -113,6 +113,7 @@ const enDict = {
     added: "Added to route",
     reverse: "Reverse order",
     clear: "Clear route",
+    reset: "Reset",
     remove: "Remove {{name}}",
     reorder: "Reorder {{name}}",
     moveUp: "Move {{name}} up",
