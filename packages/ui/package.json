@@ -19,6 +19,10 @@
       "types": "./src/components/ui/card/index.ts",
       "default": "./src/components/ui/card/index.ts"
     },
+    "./dialog": {
+      "types": "./src/components/ui/dialog/index.ts",
+      "default": "./src/components/ui/dialog/index.ts"
+    },
     "./input": {
       "types": "./src/components/ui/input/index.ts",
       "default": "./src/components/ui/input/index.ts"

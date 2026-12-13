@@ -139,8 +139,9 @@ selector, markup, and suggested fixes. Use `checkA11y` instead when a test also
 needs to assert on `passes` or `incomplete` results.
 
 The package's `vite.config.ts` defines a browser project that loads
-`packages/ui/src/styles.css` and the dark theme from `src/test/browser-setup.ts`,
-so axe checks the palette consumers get. It runs every `.test.tsx` suite in the
+`src/test/styles.css` (Tailwind, the package stylesheet, and the component
+sources) and the dark theme from `src/test/browser-setup.ts`, so axe checks the
+utilities and palette consumers get. It runs every `.test.tsx` suite in the
 package; the `.a11y` suffix is descriptive, not what selects browser mode. App
 views get the same treatment from the `apps/web` project. Use the `ready` hook
 to drive the component into an interactive or async state before the scan:

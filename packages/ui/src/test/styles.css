@@ -1,0 +1,6 @@
+@layer ui-sdk;
+
+@import "tailwindcss";
+@import "../styles.css";
+
+@source "../";

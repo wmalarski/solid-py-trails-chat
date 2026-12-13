@@ -1,0 +1,187 @@
+import type { JSX } from "@solidjs/web";
+import { render } from "@solidjs/web";
+import { onSettled } from "solid-js";
+import { afterEach, describe, expect, it } from "vite-plus/test";
+import { page } from "vite-plus/test/browser/context";
+
+import type {
+  CreateRouteInput,
+  RoutePlan,
+  UpdateRouteInput,
+} from "~/features/route-planner/worker/contract";
+import { I18nContextProvider } from "~/integrations/i18n";
+
+import type { RoutePlannerClient } from "./route-planner-client";
+import type { NewRoutePoint } from "./route-planner-model";
+import { RoutePlannerPanel } from "./route-planner-panel";
+import { RouteWorkspaceProvider, useRouteWorkspace } from "./route-workspace-context";
+
+const timestamp = "2026-01-01T08:00:00.000Z";
+
+const points: NewRoutePoint[] = [
+  {
+    key: "place:mountain_peak:101",
+    name: "Giewont",
+    detail: "Mountain peak · 1894 m",
+    kind: "place",
+    coordinates: [19.8972, 49.2513],
+  },
+  {
+    key: "custom:19.95000,49.22000",
+    name: "Point on map",
+    detail: "49.22000° N, 19.95000° E",
+    kind: "custom",
+    coordinates: [19.95, 49.22],
+  },
+];
+
+const savedRoute: RoutePlan = {
+  id: "route-saved",
+  name: "Giewont loop",
+  folderId: "folder-alpine",
+  points: points.map(({ key, name, detail, kind, coordinates }) => ({
+    key,
+    name,
+    detail,
+    kind,
+    coordinates,
+  })),
+  done: false,
+  visible: true,
+  createdAt: timestamp,
+  updatedAt: timestamp,
+};
+
+const folder = {
+  id: "folder-alpine",
+  name: "Alpine",
+  createdAt: timestamp,
+  updatedAt: timestamp,
+};
+
+const createClient = (created: CreateRouteInput[]): RoutePlannerClient => ({
+  list: () => Promise.resolve({ routes: [savedRoute], folders: [folder] }),
+  create: (input) => {
+    created.push(input);
+    return Promise.resolve({
+      id: "route-new",
+      name: input.name,
+      folderId: input.folderId,
+      points: input.points,
+      done: input.done,
+      visible: input.visible,
+      createdAt: timestamp,
+      updatedAt: timestamp,
+    });
+  },
+  update: (routeId: string, input: UpdateRouteInput) =>
+    Promise.resolve({
+      ...savedRoute,
+      ...input,
+      id: routeId,
+      points: input.points ?? savedRoute.points,
+      folderId: input.folderId ?? savedRoute.folderId,
+    }),
+  remove: () => Promise.resolve(),
+  createFolder: () => Promise.resolve(folder),
+  updateFolder: () => Promise.resolve(folder),
+  removeFolder: () => Promise.resolve(),
+  setFolderVisibility: () => Promise.resolve([savedRoute]),
+});
+
+const NewRoutePanel = () => {
+  const workspace = useRouteWorkspace();
+
+  onSettled(() => {
+    for (const point of points) {
+      workspace.addPoint(point);
+    }
+  });
+
+  return <RoutePlannerPanel />;
+};
+
+const SavedRoutePanel = () => {
+  const workspace = useRouteWorkspace();
+
+  onSettled(() => workspace.openRoute(savedRoute));
+
+  return <RoutePlannerPanel />;
+};
+
+let cleanup: (() => void) | undefined;
+
+afterEach(() => {
+  cleanup?.();
+  cleanup = undefined;
+});
+
+const mountPanel = (panel: () => JSX.Element, client: RoutePlannerClient) => {
+  const container = document.createElement("div");
+  // oxlint-disable-next-line unicorn/prefer-dom-node-append -- HTMLRewriter merges an incompatible append() signature.
+  document.body.appendChild(container);
+
+  const dispose = render(
+    () => (
+      <I18nContextProvider>
+        <RouteWorkspaceProvider client={client}>{panel()}</RouteWorkspaceProvider>
+      </I18nContextProvider>
+    ),
+    container,
+  );
+
+  cleanup = () => {
+    dispose();
+    container.remove();
+  };
+};
+
+describe("Route planner save flow", () => {
+  it("collects the name and folder in a dialog when saving a new route", async () => {
+    const created: CreateRouteInput[] = [];
+    mountPanel(() => <NewRoutePanel />, createClient(created));
+
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect.element(page.getByRole("dialog")).toBeVisible();
+    await page.getByLabelText("Route name").fill("Giewont loop");
+    await page.getByRole("button", { name: "Save route" }).click();
+
+    await expect.poll(() => created.length).toBe(1);
+    expect(created[0]).toMatchObject({
+      name: "Giewont loop",
+      folderId: null,
+      done: false,
+      visible: true,
+    });
+    expect(created[0]?.points.map((point) => point.key)).toStrictEqual(
+      points.map((point) => point.key),
+    );
+    await expect.element(page.getByText("Giewont loop", { exact: true })).toBeVisible();
+  });
+
+  it("prefills the dialog with the saved route when saving as new", async () => {
+    const created: CreateRouteInput[] = [];
+    mountPanel(() => <SavedRoutePanel />, createClient(created));
+
+    await expect.element(page.getByText("Giewont loop", { exact: true })).toBeVisible();
+    await expect.element(page.getByText("Alpine", { exact: true })).toBeVisible();
+
+    await page.getByRole("button", { name: "Save as new" }).click();
+    await expect.element(page.getByRole("dialog")).toBeVisible();
+    await expect.element(page.getByLabelText("Route name")).toHaveValue("Giewont loop");
+    await expect
+      .element(page.getByRole("combobox", { name: "Folder" }))
+      .toHaveTextContent("Alpine");
+
+    await page.getByLabelText("Route name").fill("Giewont loop copy");
+    await page.getByRole("button", { name: "Save route" }).click();
+
+    await expect.poll(() => created.length).toBe(1);
+    expect(created[0]).toMatchObject({
+      name: "Giewont loop copy",
+      folderId: "folder-alpine",
+      done: false,
+      visible: true,
+    });
+  });
+});

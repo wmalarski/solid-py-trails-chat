@@ -62,7 +62,19 @@ const UnsavedPanel = () => {
 
   onSettled(() => {
     workspace.openRoute(seededRoute);
-    workspace.setDraftName("Giewont loop (new)");
+    workspace.reverse();
+  });
+
+  return <RoutePlannerPanel />;
+};
+
+const NewRoutePanel = () => {
+  const workspace = useRouteWorkspace();
+
+  onSettled(() => {
+    for (const point of points) {
+      workspace.addPoint(point);
+    }
   });
 
   return <RoutePlannerPanel />;
@@ -108,12 +120,23 @@ export const WithPoints: Story = {
   ),
 };
 
-/** The unsaved-changes marker appears as soon as a field or point changes. */
+/** The unsaved-changes marker appears as soon as a point changes. */
 export const Unsaved: Story = {
   render: () => (
     <RouteWorkspaceProvider>
       <div class="w-[32rem] max-w-full">
         <UnsavedPanel />
+      </div>
+    </RouteWorkspaceProvider>
+  ),
+};
+
+/** A new route with points; Save opens the dialog that names it and files it. */
+export const NewRoute: Story = {
+  render: () => (
+    <RouteWorkspaceProvider>
+      <div class="w-[32rem] max-w-full">
+        <NewRoutePanel />
       </div>
     </RouteWorkspaceProvider>
   ),

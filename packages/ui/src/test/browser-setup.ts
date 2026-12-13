@@ -1,14 +1,10 @@
-import "tailwindcss";
-import "../styles.css";
+import "./styles.css";
 
 /**
- * Browser-mode accessibility tests use the package's real stylesheet, so
- * Tailwind utilities, theme tokens, layout, and colors match the components as
- * consumers render them. Without it, axe would see unstyled markup and could
- * not judge color contrast.
- *
- * Tailwind scans the package root automatically, so it picks up the utilities
- * used by the component sources.
+ * Browser-mode accessibility tests use the package's real stylesheet plus the
+ * component sources, so Tailwind utilities, theme tokens, layout, and colors
+ * match the components as consumers render them. Without it, axe would see
+ * unstyled markup and could not judge color contrast or target size.
  */
 document.documentElement.lang = "en";
 

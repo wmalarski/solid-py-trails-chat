@@ -35,6 +35,12 @@ type RouteDraft = {
   dirty: boolean;
 };
 
+/** The library metadata collected by the save dialog. */
+type RouteDraftDetails = {
+  name: string;
+  folderId: string | null;
+};
+
 /** A stable failure the UI can translate without parsing an Error message. */
 type RouteWorkspaceFailure = {
   code: string;
@@ -58,12 +64,8 @@ export type RouteWorkspace = {
   clearPoints: () => void;
   newDraft: () => void;
   openRoute: (route: RoutePlan) => void;
-  setDraftName: (name: string) => void;
-  setDraftFolder: (folderId: string | null) => void;
-  setDraftDone: (done: boolean) => void;
-  setDraftVisible: (visible: boolean) => void;
-  saveDraft: () => Promise<RoutePlan | null>;
-  saveAsNew: () => Promise<RoutePlan | null>;
+  saveDraft: (details?: RouteDraftDetails) => Promise<RoutePlan | null>;
+  saveAsNew: (details?: RouteDraftDetails) => Promise<RoutePlan | null>;
   deleteRoute: (routeId: string) => Promise<void>;
   setRouteVisibility: (routeId: string, visible: boolean) => Promise<void>;
   setRouteDone: (routeId: string, done: boolean) => Promise<void>;
@@ -193,10 +195,13 @@ export const RouteWorkspaceProvider: Component<ParentProps<{ client?: RoutePlann
     }
   });
 
-  const persistDraft = action(async function* (mode: "save" | "saveAsNew") {
+  const persistDraft = action(async function* (
+    mode: "save" | "saveAsNew",
+    details?: RouteDraftDetails,
+  ) {
     const currentId = mode === "save" ? draft.id : null;
-    const name = draft.name.trim();
-    const folderId = draft.folderId;
+    const name = (details?.name ?? draft.name).trim();
+    const folderId = details ? details.folderId : draft.folderId;
     const points = toRoutePlanPoints(draft.points);
     const done = draft.done;
     const visible = draft.visible;
@@ -388,36 +393,8 @@ export const RouteWorkspaceProvider: Component<ParentProps<{ client?: RoutePlann
       });
     },
 
-    setDraftName: (name) => {
-      setDraft((current) => {
-        current.name = name;
-        current.dirty = true;
-      });
-    },
-
-    setDraftFolder: (folderId) => {
-      setDraft((current) => {
-        current.folderId = folderId;
-        current.dirty = true;
-      });
-    },
-
-    setDraftDone: (done) => {
-      setDraft((current) => {
-        current.done = done;
-        current.dirty = true;
-      });
-    },
-
-    setDraftVisible: (visible) => {
-      setDraft((current) => {
-        current.visible = visible;
-        current.dirty = true;
-      });
-    },
-
-    saveDraft: () => persistDraft("save"),
-    saveAsNew: () => persistDraft("saveAsNew"),
+    saveDraft: (details) => persistDraft("save", details),
+    saveAsNew: (details) => persistDraft("saveAsNew", details),
     deleteRoute: (routeId) => removeRoute(routeId),
     setRouteVisibility: (routeId, visible) => updateRoute(routeId, { visible }),
     setRouteDone: (routeId, done) => updateRoute(routeId, { done }),

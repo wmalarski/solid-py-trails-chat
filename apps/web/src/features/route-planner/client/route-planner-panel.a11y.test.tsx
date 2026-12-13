@@ -88,6 +88,18 @@ const SeededPanel = () => {
   return <RoutePlannerPanel />;
 };
 
+const NewRoutePanel = () => {
+  const workspace = useRouteWorkspace();
+
+  onSettled(() => {
+    for (const point of points) {
+      workspace.addPoint(point);
+    }
+  });
+
+  return <RoutePlannerPanel />;
+};
+
 const Panel = (props: { children?: JSX.Element }) => (
   <I18nContextProvider>
     <RouteWorkspaceProvider client={client}>
@@ -115,6 +127,26 @@ describe("Route planner panel", () => {
       {
         ready: async () => {
           await expect.element(page.getByRole("button", { name: "Remove Giewont" })).toBeVisible();
+        },
+      },
+    );
+  });
+
+  it("has no WCAG violations in the save dialog", async () => {
+    await expectNoA11yViolations(
+      () => (
+        <Panel>
+          <NewRoutePanel />
+        </Panel>
+      ),
+      {
+        ready: async () => {
+          await page.getByRole("button", { name: "Save", exact: true }).click();
+          await expect.element(page.getByRole("dialog")).toBeVisible();
+          // Let the open animation settle so axe checks the final colors.
+          await new Promise((resolve) => {
+            setTimeout(resolve, 200);
+          });
         },
       },
     );
