@@ -3,6 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser/context";
 
 import { ChatRouteSelectionProvider } from "~/features/chat/client/chat-route-selection";
+import { MapViewProvider } from "~/features/map/client/map-view-context";
 import type { RoutePlan } from "~/features/route-planner/worker/contract";
 import { WorkspaceTabProvider } from "~/features/workspace/client/workspace-tab-context";
 import { I18nContextProvider } from "~/integrations/i18n";
@@ -77,9 +78,11 @@ describe("Route library panel", () => {
           <WorkspaceTabProvider initialTab="routes">
             <RouteWorkspaceProvider client={emptyClient}>
               <ChatRouteSelectionProvider>
-                <div class="w-[32rem] max-w-full">
-                  <RouteLibraryPanel />
-                </div>
+                <MapViewProvider>
+                  <div class="w-[32rem] max-w-full">
+                    <RouteLibraryPanel />
+                  </div>
+                </MapViewProvider>
               </ChatRouteSelectionProvider>
             </RouteWorkspaceProvider>
           </WorkspaceTabProvider>
@@ -104,9 +107,11 @@ describe("Route library panel", () => {
           <WorkspaceTabProvider initialTab="routes">
             <RouteWorkspaceProvider client={seededClient}>
               <ChatRouteSelectionProvider>
-                <div class="w-[32rem] max-w-full">
-                  <RouteLibraryPanel />
-                </div>
+                <MapViewProvider>
+                  <div class="w-[32rem] max-w-full">
+                    <RouteLibraryPanel />
+                  </div>
+                </MapViewProvider>
               </ChatRouteSelectionProvider>
             </RouteWorkspaceProvider>
           </WorkspaceTabProvider>

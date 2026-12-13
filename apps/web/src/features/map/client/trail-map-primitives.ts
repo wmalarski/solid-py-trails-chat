@@ -47,23 +47,23 @@ const MAP_LOAD_TIMEOUT_MS = 15_000;
 const LOADED_TILE_LIMIT = 64;
 
 export type TrailMapInstance = {
-  /** The map, published once its style has loaded and layers can be added. */
-  map: Accessor<MapLibreMap | undefined>;
   /** The resolved MapLibre module, for classes such as `Popup`. */
   maplibre: Accessor<MaplibreModule | undefined>;
   status: Accessor<MapStatus>;
 };
 
 /**
- * Creates the MapLibre instance and publishes it after the style loads. The
- * `loading` timeout only reports an error; a late style can still flip the map
- * to `ready`, matching what users see when the vendor tiles are slow.
+ * Creates the MapLibre instance and publishes it through `publishMap` once the
+ * style loads, so the map view context can hand the live map to the panels and
+ * to the primitives below. The `loading` timeout only reports an error; a late
+ * style can still flip the map to `ready`, matching what users see when the
+ * vendor tiles are slow.
  */
 export const createTrailMap = (
   container: Accessor<HTMLDivElement | undefined>,
+  publishMap: (map: MapLibreMap | undefined) => void,
 ): TrailMapInstance => {
   const maplibre = createMemo(() => loadMapLibre());
-  const [map, setMap] = createSignal<MapLibreMap>();
   const [instance, setInstance] = createSignal<MaplibreModule>();
   const [status, setStatus] = createSignal<MapStatus>("loading");
 
@@ -126,7 +126,7 @@ export const createTrailMap = (
 
           clearTimeout(timeout);
           setStatus("ready");
-          setMap(created);
+          publishMap(created);
         });
       } catch {
         setStatus("error");
@@ -135,14 +135,14 @@ export const createTrailMap = (
       return () => {
         disposed = true;
         clearTimeout(timeout);
-        setMap(undefined);
+        publishMap(undefined);
         setInstance(undefined);
         live?.remove();
       };
     },
   );
 
-  return { map, maplibre: instance, status };
+  return { maplibre: instance, status };
 };
 
 /**

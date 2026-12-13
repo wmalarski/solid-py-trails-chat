@@ -53,6 +53,46 @@ Markdown.
   component body.
 - Do not write a signal or store from a memo, an effect's compute function, or a
   component body. Write from event handlers, `onSettled`, or actions.
+- Do not turn a user command into a signal plus an effect. Call the imperative
+  API in the event handler (see "Commands are not state").
+
+## Commands are not state
+
+A command — "show this route", "focus this field", "scroll to the end", "play"
+— is not state. Do not write it to a signal and react with `createEffect`.
+
+```ts
+// Wrong: the click writes a request, an invisible caller replays it later.
+const [request, setRequest] = createSignal<Bounds | null>(null);
+createEffect(
+  () => request(),
+  (bounds) => map()?.fitBounds(bounds),
+);
+// onClick={() => setRequest(bounds)}
+
+// Right: the click calls the imperative API it actually triggers.
+// onClick={() => showRoute(points)}  ->  map.fitBounds(bounds)
+```
+
+Why it matters: the effect is a second caller that runs after a flush, cannot
+tell a fresh request from a replayed one, and fires again when the map instance
+or any other dependency changes. The handler call is traceable, synchronous, and
+runs exactly once.
+
+Share the handle, not the request, when the command crosses components:
+
+- The provider owns `Accessor<Handle | undefined>` and the command that uses it.
+- The component that creates the handle publishes it (`setMap(created)` on load,
+  `setMap(undefined)` on teardown).
+- The button calls the command in `onClick` and reads the accessor only to
+  reflect readiness: `disabled={!map()}`.
+- Seed the handle for tests and stories (`initialMap`), then assert on the
+  handle's method (`expect(fitBounds).toHaveBeenCalledWith(...)`) instead of
+  probing a signal.
+
+Continuous mirroring is the valid effect use: `createEffect` that copies state
+the map must draw (route data, the URL viewport, viewport trails) is
+synchronization, not a one-shot intent.
 
 ## Diagnostics
 

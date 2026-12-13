@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 
 import { ChatRouteSelectionProvider } from "~/features/chat/client/chat-route-selection";
+import { MapViewProvider } from "~/features/map/client/map-view-context";
 import {
   createRoutePlannerHandlers,
   createRoutePlannerMockState,
@@ -21,9 +22,11 @@ const LibraryStory = () => (
   <WorkspaceTabProvider initialTab="routes">
     <RouteWorkspaceProvider>
       <ChatRouteSelectionProvider>
-        <div class="w-[32rem] max-w-full">
-          <RouteLibraryPanel />
-        </div>
+        <MapViewProvider>
+          <div class="w-[32rem] max-w-full">
+            <RouteLibraryPanel />
+          </div>
+        </MapViewProvider>
       </ChatRouteSelectionProvider>
     </RouteWorkspaceProvider>
   </WorkspaceTabProvider>

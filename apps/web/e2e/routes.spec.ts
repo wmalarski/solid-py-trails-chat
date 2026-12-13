@@ -4,6 +4,9 @@ import { expect, test } from "./fixtures";
 
 const ALTA_VIA = "Alta Via 1";
 const USE_IN_CHAT = `Use in chat: ${ALTA_VIA}`;
+const SHOW_ON_MAP = `Show on map: ${ALTA_VIA}`;
+const ZAKOPANE_LATITUDE = /lat=49\./u;
+const ZAKOPANE_LONGITUDE = /lng=19\./u;
 
 /**
  * Opens the planner on an empty stretch of ocean and adds one custom point
@@ -92,4 +95,23 @@ test("toggles route visibility, done state, and a whole folder", async ({ page }
 
   await page.getByRole("button", { name: "Show all" }).first().click();
   await expect(page.getByRole("button", { name: "Hide all" }).first()).toBeVisible();
+});
+
+/**
+ * The map publishes its settled viewport to the URL, so the params prove the
+ * fit landed on the route near Zakopane instead of the ocean view the page
+ * opened with. A route's own points span 49.23–49.25 N and 19.89–19.94 E.
+ */
+test("moves the map to a saved route from the library", async ({ page }) => {
+  await page.goto("/?lat=0&lng=0&zoom=4");
+  await page.getByRole("tab", { name: "Routes" }).click();
+
+  // The legend mounts only after MapLibre's style loads, and a fit needs a map.
+  await expect(page.getByText("Route marking")).toBeVisible({ timeout: 15_000 });
+
+  await expect(page.getByText(ALTA_VIA)).toBeVisible();
+  await page.getByRole("button", { name: SHOW_ON_MAP }).click();
+
+  await expect(page).toHaveURL(ZAKOPANE_LATITUDE);
+  await expect(page).toHaveURL(ZAKOPANE_LONGITUDE);
 });

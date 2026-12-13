@@ -2,6 +2,7 @@ import { expectNoA11yViolations } from "@ui/test/a11y";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser/context";
 
+import { MapViewProvider } from "~/features/map/client/map-view-context";
 import type { RoutePlannerClient } from "~/features/route-planner/client/route-planner-client";
 import { RouteWorkspaceProvider } from "~/features/route-planner/client/route-workspace-context";
 import type { RoutePlan } from "~/features/route-planner/worker/contract";
@@ -56,9 +57,11 @@ const ChatShell = () => (
     <HonoClientContextProvider>
       <RouteWorkspaceProvider client={client}>
         <ChatRouteSelectionProvider>
-          <main class="mx-auto w-full max-w-2xl p-4">
-            <ChatView />
-          </main>
+          <MapViewProvider>
+            <main class="mx-auto w-full max-w-2xl p-4">
+              <ChatView />
+            </main>
+          </MapViewProvider>
         </ChatRouteSelectionProvider>
       </RouteWorkspaceProvider>
     </HonoClientContextProvider>

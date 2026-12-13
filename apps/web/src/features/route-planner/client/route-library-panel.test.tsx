@@ -1,12 +1,14 @@
 import type { JSX } from "@solidjs/web";
 import { render } from "@solidjs/web";
-import { afterEach, describe, expect, it } from "vite-plus/test";
+import type { Map as MapLibreMap } from "maplibre-gl";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser/context";
 
 import {
   ChatRouteSelectionProvider,
   useChatRouteSelection,
 } from "~/features/chat/client/chat-route-selection";
+import { MapViewProvider } from "~/features/map/client/map-view-context";
 import type { RoutePlan } from "~/features/route-planner/worker/contract";
 import {
   useWorkspaceTab,
@@ -75,6 +77,10 @@ const ContextProbe = () => {
   );
 };
 
+/** The library needs a live map to frame a route; a spy stands in for MapLibre. */
+const fitBounds = vi.fn<(bounds: [[number, number], [number, number]]) => void>();
+const map = { fitBounds } as unknown as MapLibreMap;
+
 let cleanup: (() => void) | undefined;
 
 const mountLibrary = (options: { initialTab?: "routes"; initialSelected?: RoutePlan[] } = {}) => {
@@ -88,8 +94,10 @@ const mountLibrary = (options: { initialTab?: "routes"; initialSelected?: RouteP
         <RouteWorkspaceProvider client={client}>
           <ChatRouteSelectionProvider initialSelected={options.initialSelected}>
             <WorkspaceTabProvider initialTab={options.initialTab}>
-              <RouteLibraryPanel />
-              <ContextProbe />
+              <MapViewProvider initialMap={map}>
+                <RouteLibraryPanel />
+                <ContextProbe />
+              </MapViewProvider>
             </WorkspaceTabProvider>
           </ChatRouteSelectionProvider>
         </RouteWorkspaceProvider>
@@ -107,6 +115,7 @@ const mountLibrary = (options: { initialTab?: "routes"; initialSelected?: RouteP
 afterEach(() => {
   cleanup?.();
   cleanup = undefined;
+  fitBounds.mockReset();
 });
 
 describe("Route library item actions", () => {
@@ -144,5 +153,18 @@ describe("Route library item actions", () => {
       .element(page.getByRole("button", { name: "Use in chat: Alta Via 1" }))
       .not.toBeInTheDocument();
     await expect.element(page.getByRole("button", { name: "Edit Alta Via 1" })).toBeVisible();
+  });
+
+  it("frames the route's points on the map without changing tabs", async () => {
+    mountLibrary({ initialTab: "routes" });
+
+    await page.getByRole("button", { name: "Show on map: Alta Via 1" }).click();
+
+    expect(fitBounds).toHaveBeenCalledTimes(1);
+    expect(fitBounds.mock.calls[0]?.[0]).toStrictEqual([
+      [19.8972, 49.22],
+      [19.95, 49.2513],
+    ]);
+    await expect.element(page.getByTestId("active-tab")).toHaveTextContent("routes");
   });
 });

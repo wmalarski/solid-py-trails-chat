@@ -30,6 +30,10 @@ Rules that matter most:
   named for its data (`sourcePoints`, not `initialPoints`).
 - Do not write a signal or store from a memo, an effect's compute function, or a
   component body. Write from event handlers, `onSettled`, or actions.
+- Do not model a user command as a signal write plus an effect that reacts to it.
+  Call the imperative API from the event handler and share the handle (map
+  instance, DOM ref) through context; keep signals for state the UI renders. See
+  the `solid-2` skill, "Commands are not state".
 
 The full 1.x → 2.0 rename map, diagnostics, and tooling are in the `solid-2`
 skill; load it when you need the reference.

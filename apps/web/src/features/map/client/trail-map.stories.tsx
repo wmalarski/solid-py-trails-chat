@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "storybook-solidjs-vite";
 import { createJSXDecorator } from "storybook-solidjs-vite";
 
 import { ChatRouteSelectionProvider } from "~/features/chat/client/chat-route-selection";
+import { MapViewProvider } from "~/features/map/client/map-view-context";
 import { RouteWorkspaceProvider } from "~/features/route-planner/client/route-workspace-context";
 import { WorkspaceTabProvider } from "~/features/workspace/client/workspace-tab-context";
 
@@ -36,7 +37,9 @@ const withWorkspace = createJSXDecorator((Story) => (
   <RouteWorkspaceProvider>
     <ChatRouteSelectionProvider>
       <WorkspaceTabProvider>
-        <Story />
+        <MapViewProvider>
+          <Story />
+        </MapViewProvider>
       </WorkspaceTabProvider>
     </ChatRouteSelectionProvider>
   </RouteWorkspaceProvider>

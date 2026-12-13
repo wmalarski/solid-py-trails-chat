@@ -1,8 +1,10 @@
 import type { JSX } from "@solidjs/web";
 import { render } from "@solidjs/web";
+import type { Map as MapLibreMap } from "maplibre-gl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser/context";
 
+import { MapViewProvider } from "~/features/map/client/map-view-context";
 import type { RoutePlannerClient } from "~/features/route-planner/client/route-planner-client";
 import { RouteWorkspaceProvider } from "~/features/route-planner/client/route-workspace-context";
 import type { RoutePlan } from "~/features/route-planner/worker/contract";
@@ -49,12 +51,18 @@ const client: RoutePlannerClient = {
   setFolderVisibility: () => Promise.resolve([route]),
 };
 
+/** The chat needs a live map to frame a route; a spy stands in for MapLibre. */
+const fitBounds = vi.fn<(bounds: [[number, number], [number, number]]) => void>();
+const map = { fitBounds } as unknown as MapLibreMap;
+
 const chatView = () => (
   <I18nContextProvider>
     <HonoClientContextProvider>
       <RouteWorkspaceProvider client={client}>
         <ChatRouteSelectionProvider>
-          <ChatView />
+          <MapViewProvider initialMap={map}>
+            <ChatView />
+          </MapViewProvider>
         </ChatRouteSelectionProvider>
       </RouteWorkspaceProvider>
     </HonoClientContextProvider>
@@ -88,6 +96,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup?.();
   cleanup = undefined;
+  fitBounds.mockReset();
 });
 
 describe("ChatView route context", () => {
@@ -130,5 +139,19 @@ describe("ChatView route context", () => {
       },
       expect.any(AbortSignal),
     );
+  });
+
+  it("frames a selected route on the map", async () => {
+    mountChatView(chatView);
+
+    await page.getByRole("combobox", { name: "Route context" }).click();
+    await page.getByRole("option", { name: "Alta Via 1" }).click();
+    await page.getByRole("button", { name: "Show on map: Alta Via 1" }).click();
+
+    expect(fitBounds).toHaveBeenCalledTimes(1);
+    expect(fitBounds.mock.calls[0]?.[0]).toStrictEqual([
+      [19.8972, 49.2513],
+      [19.8972, 49.2513],
+    ]);
   });
 });

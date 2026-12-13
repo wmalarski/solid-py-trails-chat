@@ -25,6 +25,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Sortable, SortableHandle, SortableItem } from "@app/ui/sortable";
 import { createSignal, Errored, For, Loading, Show } from "solid-js";
 
+import { ShowOnMapButton } from "~/features/map/client/show-on-map-button";
 import type { RouteFolder } from "~/features/route-planner/worker/contract";
 import { useI18n } from "~/integrations/i18n";
 
@@ -221,6 +222,7 @@ export const RoutePlannerPanel = () => {
               {t("route.count", { count: workspace.draft.points.length })}
             </Badge>
             <div class="flex items-center gap-1.5">
+              <ShowOnMapButton variant="outline" name={title()} points={workspace.draft.points} />
               <Button
                 type="button"
                 size="xs"

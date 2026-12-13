@@ -1,9 +1,11 @@
 import type { JSX } from "@solidjs/web";
 import { render } from "@solidjs/web";
+import type { Map as MapLibreMap } from "maplibre-gl";
 import { onSettled } from "solid-js";
-import { afterEach, describe, expect, it } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser/context";
 
+import { MapViewProvider } from "~/features/map/client/map-view-context";
 import type {
   CreateRouteInput,
   RoutePlan,
@@ -120,11 +122,16 @@ const OrderProbe = () => {
   );
 };
 
+/** The planner needs a live map to frame a route; a spy stands in for MapLibre. */
+const fitBounds = vi.fn<(bounds: [[number, number], [number, number]]) => void>();
+const map = { fitBounds } as unknown as MapLibreMap;
+
 let cleanup: (() => void) | undefined;
 
 afterEach(() => {
   cleanup?.();
   cleanup = undefined;
+  fitBounds.mockReset();
 });
 
 const mountPanel = (panel: () => JSX.Element, client: RoutePlannerClient) => {
@@ -135,7 +142,9 @@ const mountPanel = (panel: () => JSX.Element, client: RoutePlannerClient) => {
   const dispose = render(
     () => (
       <I18nContextProvider>
-        <RouteWorkspaceProvider client={client}>{panel()}</RouteWorkspaceProvider>
+        <RouteWorkspaceProvider client={client}>
+          <MapViewProvider initialMap={map}>{panel()}</MapViewProvider>
+        </RouteWorkspaceProvider>
       </I18nContextProvider>
     ),
     container,
@@ -216,5 +225,19 @@ describe("Route planner save flow", () => {
 
     await expect.element(page.getByTestId("order")).toHaveTextContent("Point on map|Giewont");
     await expect.element(page.getByRole("listitem").first()).toMatchTextContent(pointOnMapText);
+  });
+
+  it("frames the drafted route on the map", async () => {
+    const created: CreateRouteInput[] = [];
+    mountPanel(() => <SavedRoutePanel />, createClient(created));
+
+    await expect.element(page.getByText("Giewont loop", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Show on map: Giewont loop" }).click();
+
+    expect(fitBounds).toHaveBeenCalledTimes(1);
+    expect(fitBounds.mock.calls[0]?.[0]).toStrictEqual([
+      [19.8972, 49.22],
+      [19.95, 49.2513],
+    ]);
   });
 });

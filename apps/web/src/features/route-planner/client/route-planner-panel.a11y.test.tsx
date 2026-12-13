@@ -4,6 +4,7 @@ import { onSettled } from "solid-js";
 import { describe, expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser/context";
 
+import { MapViewProvider } from "~/features/map/client/map-view-context";
 import type { RoutePlan } from "~/features/route-planner/worker/contract";
 import { I18nContextProvider } from "~/integrations/i18n";
 
@@ -103,7 +104,9 @@ const NewRoutePanel = () => {
 const Panel = (props: { children?: JSX.Element }) => (
   <I18nContextProvider>
     <RouteWorkspaceProvider client={client}>
-      <div class="w-[32rem] max-w-full">{props.children}</div>
+      <MapViewProvider>
+        <div class="w-[32rem] max-w-full">{props.children}</div>
+      </MapViewProvider>
     </RouteWorkspaceProvider>
   </I18nContextProvider>
 );

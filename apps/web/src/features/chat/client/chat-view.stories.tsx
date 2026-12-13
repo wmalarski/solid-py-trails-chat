@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 
 import { chatErrorHandler, chatHandler } from "~/features/chat/worker/chat.mocks";
+import { MapViewProvider } from "~/features/map/client/map-view-context";
 import { RouteWorkspaceProvider } from "~/features/route-planner/client/route-workspace-context";
 import { createRoutePlannerHandlers } from "~/features/route-planner/worker/route-planner.mocks";
 
@@ -23,9 +24,11 @@ const meta = {
   render: () => (
     <RouteWorkspaceProvider>
       <ChatRouteSelectionProvider>
-        <main class="mx-auto w-full max-w-2xl py-4">
-          <ChatView />
-        </main>
+        <MapViewProvider>
+          <main class="mx-auto w-full max-w-2xl py-4">
+            <ChatView />
+          </main>
+        </MapViewProvider>
       </ChatRouteSelectionProvider>
     </RouteWorkspaceProvider>
   ),

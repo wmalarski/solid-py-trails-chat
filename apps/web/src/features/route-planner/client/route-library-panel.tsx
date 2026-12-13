@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { createMemo, createSignal, Errored, For, Loading, Show } from "solid-js";
 
 import { useChatRouteSelection } from "~/features/chat/client/chat-route-selection";
+import { ShowOnMapButton } from "~/features/map/client/show-on-map-button";
 import type { RouteFolder, RoutePlan } from "~/features/route-planner/worker/contract";
 import { useWorkspaceTab } from "~/features/workspace/client/workspace-tab-context";
 import { useI18n } from "~/integrations/i18n";
@@ -81,6 +82,7 @@ const RouteRow = (props: { route: RoutePlan; folders: RouteFolder[] }) => {
         </div>
 
         <div class="flex flex-wrap items-center justify-end gap-1">
+          <ShowOnMapButton name={props.route.name} points={props.route.points} />
           <Show when={!isInChatContext()}>
             <Button
               type="button"

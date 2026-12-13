@@ -4,6 +4,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@app/ui/tabs";
 
 import { ChatRouteSelectionProvider } from "./features/chat/client/chat-route-selection";
 import { ChatView } from "./features/chat/client/chat-view";
+import { MapViewProvider } from "./features/map/client/map-view-context";
 import { TrailMap } from "./features/map/client/trail-map";
 import { RouteLibraryPanel } from "./features/route-planner/client/route-library-panel";
 import { RoutePlannerPanel } from "./features/route-planner/client/route-planner-panel";
@@ -97,7 +98,9 @@ export default function App() {
         <RouteWorkspaceProvider>
           <ChatRouteSelectionProvider>
             <WorkspaceTabProvider>
-              <AppShell />
+              <MapViewProvider>
+                <AppShell />
+              </MapViewProvider>
             </WorkspaceTabProvider>
           </ChatRouteSelectionProvider>
         </RouteWorkspaceProvider>

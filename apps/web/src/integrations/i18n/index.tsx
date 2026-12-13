@@ -59,6 +59,8 @@ const enDict = {
     },
     attribution: "Map data © OpenStreetMap contributors",
     routes: "Marked routes: {{count}}",
+    showRoute: "Show on map: {{name}}",
+    showRouteLabel: "Show on map",
     places: {
       peak: "Mountain peak",
       volcano: "Volcano",

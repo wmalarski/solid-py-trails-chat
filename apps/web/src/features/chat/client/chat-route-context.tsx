@@ -11,6 +11,7 @@ import {
 import { Label } from "@app/ui/label";
 import { Errored, For, Loading, Show } from "solid-js";
 
+import { ShowOnMapButton } from "~/features/map/client/show-on-map-button";
 import { RoutePointList } from "~/features/route-planner/client/route-point-list";
 import { useRouteWorkspace } from "~/features/route-planner/client/route-workspace-context";
 import type { RoutePlan } from "~/features/route-planner/worker/contract";
@@ -87,19 +88,22 @@ const SelectedRouteList = (props: {
               <li class="flex flex-col gap-1.5 rounded-lg border bg-muted/30 px-2.5 py-1.5">
                 <div class="flex items-start justify-between gap-2">
                   <span class="min-w-0 truncate text-sm font-medium">{route.name}</span>
-                  <Button
-                    type="button"
-                    size="icon-xs"
-                    variant="ghost"
-                    aria-label={t("chat.context.remove", { name: route.name })}
-                    onClick={() =>
-                      props.onChange(
-                        props.selected.filter((candidate) => candidate.id !== route.id),
-                      )
-                    }
-                  >
-                    ×
-                  </Button>
+                  <div class="flex shrink-0 items-center gap-1">
+                    <ShowOnMapButton name={route.name} points={route.points} />
+                    <Button
+                      type="button"
+                      size="icon-xs"
+                      variant="ghost"
+                      aria-label={t("chat.context.remove", { name: route.name })}
+                      onClick={() =>
+                        props.onChange(
+                          props.selected.filter((candidate) => candidate.id !== route.id),
+                        )
+                      }
+                    >
+                      ×
+                    </Button>
+                  </div>
                 </div>
                 <RoutePointList points={route.points} />
               </li>

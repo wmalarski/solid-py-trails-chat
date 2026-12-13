@@ -1,6 +1,7 @@
 import { onSettled } from "solid-js";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 
+import { MapViewProvider } from "~/features/map/client/map-view-context";
 import type { RoutePlan } from "~/features/route-planner/worker/contract";
 import { createRoutePlannerHandlers } from "~/features/route-planner/worker/route-planner.mocks";
 
@@ -102,9 +103,11 @@ type Story = StoryObj<typeof meta>;
 export const Empty: Story = {
   render: () => (
     <RouteWorkspaceProvider>
-      <div class="w-[32rem] max-w-full">
-        <RoutePlannerPanel />
-      </div>
+      <MapViewProvider>
+        <div class="w-[32rem] max-w-full">
+          <RoutePlannerPanel />
+        </div>
+      </MapViewProvider>
     </RouteWorkspaceProvider>
   ),
 };
@@ -113,9 +116,11 @@ export const Empty: Story = {
 export const WithPoints: Story = {
   render: () => (
     <RouteWorkspaceProvider>
-      <div class="w-[32rem] max-w-full">
-        <SeededPanel />
-      </div>
+      <MapViewProvider>
+        <div class="w-[32rem] max-w-full">
+          <SeededPanel />
+        </div>
+      </MapViewProvider>
     </RouteWorkspaceProvider>
   ),
 };
@@ -124,9 +129,11 @@ export const WithPoints: Story = {
 export const Unsaved: Story = {
   render: () => (
     <RouteWorkspaceProvider>
-      <div class="w-[32rem] max-w-full">
-        <UnsavedPanel />
-      </div>
+      <MapViewProvider>
+        <div class="w-[32rem] max-w-full">
+          <UnsavedPanel />
+        </div>
+      </MapViewProvider>
     </RouteWorkspaceProvider>
   ),
 };
@@ -135,9 +142,11 @@ export const Unsaved: Story = {
 export const NewRoute: Story = {
   render: () => (
     <RouteWorkspaceProvider>
-      <div class="w-[32rem] max-w-full">
-        <NewRoutePanel />
-      </div>
+      <MapViewProvider>
+        <div class="w-[32rem] max-w-full">
+          <NewRoutePanel />
+        </div>
+      </MapViewProvider>
     </RouteWorkspaceProvider>
   ),
 };

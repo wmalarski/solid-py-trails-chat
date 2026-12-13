@@ -2,6 +2,7 @@ import { Show } from "solid-js";
 
 import { useHonoClientContext } from "~/integrations/hono-client/hono-client-context";
 
+import { useMapView } from "./map-view-context";
 import {
   createTrailMap,
   createTrailMapInteractions,
@@ -14,16 +15,17 @@ import { TrailMapLegend, TrailMapStatus, TrailMapTrailStatus } from "./trail-map
 
 /**
  * The map pane. It composes the reactive map primitives: one creates the
- * MapLibre instance, then independent effects add layers, bind interactions,
- * mirror the routes owned by the active tab, and load viewport trails as the
- * map becomes ready.
+ * MapLibre instance and publishes it to the map view context, then independent
+ * effects add layers, bind interactions, mirror the routes owned by the active
+ * tab, and load viewport trails as the map becomes ready.
  */
 export default function TrailMapCanvas() {
   const honoClient = useHonoClientContext();
+  const { map, setMap } = useMapView();
 
   let container: HTMLDivElement | undefined;
 
-  const { map, maplibre, status } = createTrailMap(() => container);
+  const { maplibre, status } = createTrailMap(() => container, setMap);
 
   createTrailMapLayers(map);
   createTrailMapInteractions({ map, maplibre });
