@@ -2,12 +2,16 @@ import type { JSX } from "@solidjs/web";
 import { render } from "@solidjs/web";
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { page } from "vite-plus/test/browser/context";
+import { page, userEvent } from "vite-plus/test/browser/context";
 
 import { MapViewProvider } from "~/features/map/client/view/map-view-context";
 import type { RoutePlannerClient } from "~/features/route-planner/client/workspace/route-planner-client";
 import { RouteWorkspaceProvider } from "~/features/route-planner/client/workspace/route-workspace-context";
 import type { RoutePlan } from "~/features/route-planner/worker/contract";
+import {
+  useWorkspaceTab,
+  WorkspaceTabProvider,
+} from "~/features/workspace/client/workspace-tab-context";
 import { HonoClientContextProvider } from "~/integrations/hono-client/hono-client-context";
 import { I18nContextProvider } from "~/integrations/i18n";
 
@@ -40,6 +44,20 @@ const route: RoutePlan = {
   updatedAt: "2026-01-01T08:00:00.000Z",
 };
 
+const folderRoute: RoutePlan = {
+  ...route,
+  id: "route-tour-du-mont-blanc",
+  name: "Tour du Mont Blanc",
+  folderId: "folder-alps",
+};
+
+const alpsFolder = {
+  id: "folder-alps",
+  name: "Alps",
+  createdAt: "2026-01-01T08:00:00.000Z",
+  updatedAt: "2026-01-01T08:00:00.000Z",
+};
+
 const client: RoutePlannerClient = {
   list: () => Promise.resolve({ routes: [route], folders: [] }),
   create: () => Promise.resolve(route),
@@ -51,17 +69,32 @@ const client: RoutePlannerClient = {
   setFolderVisibility: () => Promise.resolve([route]),
 };
 
+const groupedClient: RoutePlannerClient = {
+  ...client,
+  list: () => Promise.resolve({ routes: [route, folderRoute], folders: [alpsFolder] }),
+};
+
+/** Reads the tab a route action switched to, without going through ChatView props. */
+const TabProbe = () => {
+  const { tab } = useWorkspaceTab();
+
+  return <output data-testid="active-tab">{tab()}</output>;
+};
+
 /** The chat needs a live map to frame a route; a spy stands in for MapLibre. */
 const fitBounds = vi.fn<(bounds: [[number, number], [number, number]]) => void>();
 const map = { fitBounds } as unknown as MapLibreMap;
 
-const chatView = () => (
+const chatView = (plannerClient: RoutePlannerClient) => () => (
   <I18nContextProvider>
     <HonoClientContextProvider>
-      <RouteWorkspaceProvider client={client}>
+      <RouteWorkspaceProvider client={plannerClient}>
         <ChatRouteSelectionProvider>
           <MapViewProvider initialMap={map}>
-            <ChatView />
+            <WorkspaceTabProvider>
+              <ChatView />
+              <TabProbe />
+            </WorkspaceTabProvider>
           </MapViewProvider>
         </ChatRouteSelectionProvider>
       </RouteWorkspaceProvider>
@@ -101,7 +134,7 @@ afterEach(() => {
 
 describe("ChatView route context", () => {
   it("sends the selected routes beside the question", async () => {
-    mountChatView(chatView);
+    mountChatView(chatView(client));
 
     await expect.element(page.getByRole("combobox", { name: "Route context" })).toBeVisible();
 
@@ -142,10 +175,11 @@ describe("ChatView route context", () => {
   });
 
   it("frames a selected route on the map", async () => {
-    mountChatView(chatView);
+    mountChatView(chatView(client));
 
     await page.getByRole("combobox", { name: "Route context" }).click();
     await page.getByRole("option", { name: "Alta Via 1" }).click();
+    await userEvent.keyboard("{Escape}");
     await page.getByRole("button", { name: "Show on map: Alta Via 1" }).click();
 
     expect(fitBounds).toHaveBeenCalledTimes(1);
@@ -155,8 +189,30 @@ describe("ChatView route context", () => {
     ]);
   });
 
+  it("groups saved routes by folder", async () => {
+    mountChatView(chatView(groupedClient));
+
+    await page.getByRole("combobox", { name: "Route context" }).click();
+
+    await expect.element(page.getByText("Alps")).toBeVisible();
+    await expect.element(page.getByText("Ungrouped")).toBeVisible();
+    await expect.element(page.getByRole("option", { name: "Tour du Mont Blanc" })).toBeVisible();
+    await expect.element(page.getByRole("option", { name: "Alta Via 1" })).toBeVisible();
+  });
+
+  it("opens a selected route in the planner tab", async () => {
+    mountChatView(chatView(client));
+
+    await page.getByRole("combobox", { name: "Route context" }).click();
+    await page.getByRole("option", { name: "Alta Via 1" }).click();
+    await userEvent.keyboard("{Escape}");
+    await page.getByRole("button", { name: "Edit Alta Via 1" }).click();
+
+    await expect.element(page.getByTestId("active-tab")).toHaveTextContent("planner");
+  });
+
   it("hides the route picker and keeps the conversation visible when collapsed", async () => {
-    mountChatView(chatView);
+    mountChatView(chatView(client));
 
     const toggle = page.getByRole("button", { name: "Route context" });
     const combobox = page.getByRole("combobox", { name: "Route context" });

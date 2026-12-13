@@ -6,6 +6,7 @@ import { MapViewProvider } from "~/features/map/client/view/map-view-context";
 import type { RoutePlannerClient } from "~/features/route-planner/client/workspace/route-planner-client";
 import { RouteWorkspaceProvider } from "~/features/route-planner/client/workspace/route-workspace-context";
 import type { RoutePlan } from "~/features/route-planner/worker/contract";
+import { WorkspaceTabProvider } from "~/features/workspace/client/workspace-tab-context";
 import { HonoClientContextProvider } from "~/integrations/hono-client/hono-client-context";
 import { I18nContextProvider } from "~/integrations/i18n";
 
@@ -58,9 +59,11 @@ const ChatShell = () => (
       <RouteWorkspaceProvider client={client}>
         <ChatRouteSelectionProvider>
           <MapViewProvider>
-            <main class="mx-auto w-full max-w-2xl p-4">
-              <ChatView />
-            </main>
+            <WorkspaceTabProvider>
+              <main class="mx-auto w-full max-w-2xl p-4">
+                <ChatView />
+              </main>
+            </WorkspaceTabProvider>
           </MapViewProvider>
         </ChatRouteSelectionProvider>
       </RouteWorkspaceProvider>

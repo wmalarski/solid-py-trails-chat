@@ -4,6 +4,7 @@ import { chatErrorHandler, chatHandler } from "~/features/chat/worker/chat.mocks
 import { MapViewProvider } from "~/features/map/client/view/map-view-context";
 import { RouteWorkspaceProvider } from "~/features/route-planner/client/workspace/route-workspace-context";
 import { createRoutePlannerHandlers } from "~/features/route-planner/worker/route-planner.mocks";
+import { WorkspaceTabProvider } from "~/features/workspace/client/workspace-tab-context";
 
 import { ChatRouteSelectionProvider } from "./chat-route-selection";
 import { ChatView } from "./chat-view";
@@ -25,9 +26,11 @@ const meta = {
     <RouteWorkspaceProvider>
       <ChatRouteSelectionProvider>
         <MapViewProvider>
-          <main class="mx-auto w-full max-w-2xl py-4">
-            <ChatView />
-          </main>
+          <WorkspaceTabProvider>
+            <main class="mx-auto w-full max-w-2xl py-4">
+              <ChatView />
+            </main>
+          </WorkspaceTabProvider>
         </MapViewProvider>
       </ChatRouteSelectionProvider>
     </RouteWorkspaceProvider>

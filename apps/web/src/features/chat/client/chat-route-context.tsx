@@ -5,26 +5,37 @@ import {
   Combobox,
   ComboboxContent,
   ComboboxEmpty,
+  ComboboxGroup,
   ComboboxInput,
   ComboboxItem,
+  ComboboxLabel,
   ComboboxList,
+  ComboboxSeparator,
 } from "@app/ui/combobox";
 import { ChevronDown } from "@app/ui/icons";
 import { Label } from "@app/ui/label";
-import { Errored, For, Loading, Show } from "solid-js";
+import { createMemo, Errored, For, Loading, Show } from "solid-js";
 
 import { ShowOnMapButton } from "~/features/map/client/view/show-on-map-button";
 import { RoutePointList } from "~/features/route-planner/client/panels/route-point-list";
 import { useRouteWorkspace } from "~/features/route-planner/client/workspace/route-workspace-context";
 import type { RoutePlan } from "~/features/route-planner/worker/contract";
+import { useWorkspaceTab } from "~/features/workspace/client/workspace-tab-context";
 import { useI18n } from "~/integrations/i18n";
 
 const INPUT_ID = "chat-route-context";
 
+type RouteGroup = {
+  id: string | null;
+  name: string;
+  routes: RoutePlan[];
+};
+
 /**
- * The route library's saved routes as a multi-select combobox. The selection is
- * controlled by the chat view, which keeps the chosen route snapshots so a
- * question still carries its context after the library is reloaded.
+ * The route library's saved routes as a multi-select combobox, grouped by
+ * folder. The selection is controlled by the chat view, which keeps the chosen
+ * route snapshots so a question still carries its context after the library is
+ * reloaded.
  */
 const RouteCombobox = (props: {
   selected: RoutePlan[];
@@ -35,6 +46,39 @@ const RouteCombobox = (props: {
 
   const routes = () => workspace.routes();
   const selectedIds = () => props.selected.map((route) => route.id);
+
+  const groups = createMemo<RouteGroup[]>(() => {
+    const folders = workspace.folders();
+    const folderIds = new Set(folders.map((folder) => folder.id));
+    const byFolder = new Map<string, RoutePlan[]>();
+    const ungrouped: RoutePlan[] = [];
+
+    for (const route of routes()) {
+      if (route.folderId === null || !folderIds.has(route.folderId)) {
+        ungrouped.push(route);
+        continue;
+      }
+
+      const group = byFolder.get(route.folderId);
+
+      if (group) {
+        group.push(route);
+      } else {
+        byFolder.set(route.folderId, [route]);
+      }
+    }
+
+    const grouped = folders.flatMap<RouteGroup>((folder) => {
+      const folderRoutes = byFolder.get(folder.id);
+      return folderRoutes ? [{ id: folder.id, name: folder.name, routes: folderRoutes }] : [];
+    });
+
+    if (ungrouped.length > 0) {
+      grouped.push({ id: null, name: t("library.ungrouped"), routes: ungrouped });
+    }
+
+    return grouped;
+  });
 
   const labelFor = (routeId: string) =>
     routes().find((route) => route.id === routeId)?.name ?? routeId;
@@ -61,11 +105,23 @@ const RouteCombobox = (props: {
       <ComboboxContent>
         <ComboboxEmpty>{t("chat.context.empty")}</ComboboxEmpty>
         <ComboboxList>
-          <For each={routes()}>
-            {(route) => (
-              <ComboboxItem value={route.id} label={route.name}>
-                {route.name}
-              </ComboboxItem>
+          <For each={groups()}>
+            {(group, index) => (
+              <>
+                <Show when={index() > 0}>
+                  <ComboboxSeparator />
+                </Show>
+                <ComboboxGroup>
+                  <ComboboxLabel>{group.name}</ComboboxLabel>
+                  <For each={group.routes}>
+                    {(route) => (
+                      <ComboboxItem value={route.id} label={route.name}>
+                        {route.name}
+                      </ComboboxItem>
+                    )}
+                  </For>
+                </ComboboxGroup>
+              </>
             )}
           </For>
         </ComboboxList>
@@ -79,6 +135,13 @@ const SelectedRouteList = (props: {
   onChange: (routes: RoutePlan[]) => void;
 }) => {
   const { t } = useI18n();
+  const workspace = useRouteWorkspace();
+  const { setTab } = useWorkspaceTab();
+
+  const openInPlanner = (route: RoutePlan) => {
+    workspace.openRoute(route);
+    setTab("planner");
+  };
 
   return (
     <Show when={props.selected.length > 0}>
@@ -97,8 +160,17 @@ const SelectedRouteList = (props: {
                     <ShowOnMapButton name={route.name} points={route.points} />
                     <Button
                       type="button"
+                      size="xs"
+                      variant="outline"
+                      aria-label={t("chat.context.edit", { name: route.name })}
+                      onClick={() => openInPlanner(route)}
+                    >
+                      {t("chat.context.editLabel")}
+                    </Button>
+                    <Button
+                      type="button"
                       size="icon-xs"
-                      variant="ghost"
+                      variant="outline"
                       aria-label={t("chat.context.remove", { name: route.name })}
                       onClick={() =>
                         props.onChange(

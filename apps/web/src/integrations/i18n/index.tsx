@@ -24,6 +24,8 @@ const enDict = {
       selected: "Selected routes",
       selectedCount: "{{count}} selected",
       remove: "Remove {{name}}",
+      edit: "Edit {{name}}",
+      editLabel: "Edit",
       error: {
         title: "Routes unavailable",
         fallback: "The saved routes could not be loaded, so no route context can be added.",
