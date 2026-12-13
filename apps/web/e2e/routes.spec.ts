@@ -1,10 +1,33 @@
+import type { Page } from "@playwright/test";
+
 import { expect, test } from "./fixtures";
 
 const ALTA_VIA = "Alta Via 1";
 
-test("saves a new route into the library", async ({ page }) => {
-  await page.goto("/");
+/**
+ * Opens the planner on an empty stretch of ocean and adds one custom point
+ * through the map's click-to-add popup. Routes without points cannot be saved,
+ * so the save flow needs at least one point.
+ */
+const addMapPoint = async (page: Page) => {
+  await page.goto("/?lat=0&lng=0&zoom=4");
   await page.getByRole("tab", { name: "Planner" }).click();
+
+  const canvas = page.locator(".maplibregl-canvas");
+  await expect(canvas).toBeVisible({ timeout: 15_000 });
+
+  // The legend only mounts once MapLibre has loaded and bound its interactions.
+  await expect(page.getByText("Route marking")).toBeVisible({ timeout: 15_000 });
+
+  const box = await canvas.boundingBox();
+  await canvas.click({ position: { x: box!.width / 2, y: box!.height / 2 } });
+  await page.getByRole("button", { name: "Add to route" }).click();
+
+  await expect(page.getByText("Route points: 1")).toBeVisible();
+};
+
+test("saves a new route into the library", async ({ page }) => {
+  await addMapPoint(page);
 
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await page.getByLabel("Route name").fill("Giewont loop");
@@ -14,8 +37,13 @@ test("saves a new route into the library", async ({ page }) => {
 
   await page.getByRole("tab", { name: "Routes" }).click();
 
-  await expect(page.getByText("Giewont loop")).toBeVisible();
-  await expect(page.getByText("0 points")).toBeVisible();
+  const savedRoute = page
+    .getByRole("tabpanel", { name: "Routes" })
+    .getByRole("listitem")
+    .filter({ hasText: "Giewont loop" });
+
+  await expect(savedRoute).toBeVisible();
+  await expect(savedRoute.getByText("1 points")).toBeVisible();
 });
 
 test("opens a saved route in the planner and removes it from the library", async ({ page }) => {
@@ -26,7 +54,7 @@ test("opens a saved route in the planner and removes it from the library", async
 
   await page.getByRole("button", { name: "Edit Alta Via 1" }).click();
   await expect(page.getByRole("tab", { name: "Planner" })).toHaveAttribute("data-selected", "");
-  await expect(page.getByLabel("Route name")).toHaveValue(ALTA_VIA);
+  await expect(page.getByRole("tabpanel", { name: "Planner" }).getByText(ALTA_VIA)).toBeVisible();
 
   await page.getByRole("tab", { name: "Routes" }).click();
   await page.getByRole("button", { name: "Delete route Alta Via 1" }).click();

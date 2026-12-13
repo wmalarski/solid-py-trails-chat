@@ -14,6 +14,11 @@ export default defineConfig({
   testDir: "./e2e",
   globalSetup: "./e2e/global-setup.ts",
   fullyParallel: true,
+  // Every test asserts Web Vitals budgets, and an unbounded worker count on a
+  // many-core machine makes them measure CPU contention between Chromium
+  // instances instead of the page. Four workers keep the suite fast without
+  // starving the innermost paint and interaction timings.
+  workers: 4,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 2 : 0,
   reporter: process.env.CI
