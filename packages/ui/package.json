@@ -39,6 +39,10 @@
       "types": "./src/components/ui/separator/index.ts",
       "default": "./src/components/ui/separator/index.ts"
     },
+    "./sortable": {
+      "types": "./src/components/ui/sortable/index.ts",
+      "default": "./src/components/ui/sortable/index.ts"
+    },
     "./spinner": {
       "types": "./src/components/ui/spinner/index.ts",
       "default": "./src/components/ui/spinner/index.ts"

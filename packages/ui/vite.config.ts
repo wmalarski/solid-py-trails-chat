@@ -7,6 +7,10 @@ import { playwright } from "vite-plus/test/browser-playwright";
 
 export default defineConfig({
   plugins: [solid({ extensions: [".jsx", ".tsx"] }), tailwindcss()],
+  // The UI SDK definition and its Solid adapter must share one core copy.
+  // Otherwise Vite pre-bundles them separately and the primitive throws.
+  // Keep the primitive entry raw so the Solid plugin compiles its JSX.
+  optimizeDeps: { exclude: ["@ui-sdk/core", "@ui-sdk/solid/primitive"] },
   resolve: {
     // The Solid UI CLI and the component tests import through `@ui/*`, which
     // maps to this package's `src` in `tsconfig.json`.

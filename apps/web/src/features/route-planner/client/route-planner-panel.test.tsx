@@ -2,7 +2,7 @@ import type { JSX } from "@solidjs/web";
 import { render } from "@solidjs/web";
 import { onSettled } from "solid-js";
 import { afterEach, describe, expect, it } from "vite-plus/test";
-import { page } from "vite-plus/test/browser/context";
+import { page, userEvent } from "vite-plus/test/browser/context";
 
 import type {
   CreateRouteInput,
@@ -17,6 +17,7 @@ import { RoutePlannerPanel } from "./route-planner-panel";
 import { RouteWorkspaceProvider, useRouteWorkspace } from "./route-workspace-context";
 
 const timestamp = "2026-01-01T08:00:00.000Z";
+const pointOnMapText = /Point on map/u;
 
 const points: NewRoutePoint[] = [
   {
@@ -109,6 +110,16 @@ const SavedRoutePanel = () => {
   return <RoutePlannerPanel />;
 };
 
+const OrderProbe = () => {
+  const workspace = useRouteWorkspace();
+
+  return (
+    <output data-testid="order">
+      {workspace.draft.points.map((point) => point.name).join("|")}
+    </output>
+  );
+};
+
 let cleanup: (() => void) | undefined;
 
 afterEach(() => {
@@ -183,5 +194,27 @@ describe("Route planner save flow", () => {
       done: false,
       visible: true,
     });
+  });
+
+  it("reorders the route points by keyboard from the sortable handle", async () => {
+    const created: CreateRouteInput[] = [];
+    mountPanel(
+      () => (
+        <>
+          <SavedRoutePanel />
+          <OrderProbe />
+        </>
+      ),
+      createClient(created),
+    );
+
+    await expect.element(page.getByRole("button", { name: "Reorder Point on map" })).toBeVisible();
+    await page.getByRole("button", { name: "Reorder Point on map" }).click();
+    await userEvent.keyboard(" ");
+    await userEvent.keyboard("{ArrowUp}");
+    await userEvent.keyboard(" ");
+
+    await expect.element(page.getByTestId("order")).toHaveTextContent("Point on map|Giewont");
+    await expect.element(page.getByRole("listitem").first()).toMatchTextContent(pointOnMapText);
   });
 });

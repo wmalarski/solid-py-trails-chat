@@ -100,6 +100,24 @@ both the package and the web app.
 `init --force` from this directory to switch presets. Put app-specific
 overrides in the app stylesheet instead.
 
+## Vite setup
+
+`sortable` defines its behavior with `@ui-sdk/core`, so keep that package out of
+dependency pre-bundling. Otherwise Vite can bundle the primitive apart from the
+copy `@ui-sdk/solid` loads, and the component throws in development. Keep the
+Solid primitive entry raw too, so the Solid plugin compiles its JSX instead of
+Vite's default React transform:
+
+```ts
+export default defineConfig({
+  // ...
+  optimizeDeps: { exclude: ["@ui-sdk/core", "@ui-sdk/solid/primitive"] },
+});
+```
+
+Every Vite config that loads this package (the UI tests, the web app, and
+Storybook) sets this option.
+
 ## Known upstream warning
 
 `@ui-sdk/solid@0.1.0-beta.24` triggers Solid's `RUN_WITH_ANCESTOR_OWNER`

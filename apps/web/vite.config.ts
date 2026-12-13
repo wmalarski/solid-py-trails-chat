@@ -45,6 +45,10 @@ export default defineConfig(({ mode }) => {
         "@ui": fileURLToPath(new URL("../../packages/ui/src", import.meta.url)),
       },
     },
+    // The UI SDK definition and its Solid adapter must share one core copy.
+    // Otherwise Vite pre-bundles them separately and the primitive throws.
+    // Keep the primitive entry raw so the Solid plugin compiles its JSX.
+    optimizeDeps: { exclude: ["@ui-sdk/core", "@ui-sdk/solid/primitive"] },
     test: {
       // The file extension picks the runtime: `.test.ts` suites stay in Node,
       // and `.test.tsx` suites render components in a real browser. The `.a11y`

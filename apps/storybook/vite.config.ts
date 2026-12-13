@@ -10,6 +10,10 @@ export default defineConfig({
   // Storybook loads this file itself (builder-vite); the Cloudflare plugin
   // stays in `apps/web` so the preview runs as a plain Vite app.
   plugins: [solid({ extensions: [".jsx", ".tsx"] }), tailwindcss()],
+  // The UI SDK definition and its Solid adapter must share one core copy.
+  // Otherwise Vite pre-bundles them separately and the primitive throws.
+  // Keep the primitive entry raw so the Solid plugin compiles its JSX.
+  optimizeDeps: { exclude: ["@ui-sdk/core", "@ui-sdk/solid/primitive"] },
   resolve: {
     alias: {
       // Web stories live beside their components and use the `~/*` alias from
