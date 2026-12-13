@@ -56,6 +56,13 @@ describe("gateway middleware", () => {
     await expect(response.text()).resolves.toBe("Forbidden");
   });
 
+  it("lets a bodyless unsafe request through to the route guard", async () => {
+    const response = await app.request("/api/trails", { method: "DELETE" }, createTestEnv());
+
+    expect(response.status).toBe(404);
+    await expect(response.json()).resolves.toStrictEqual({ error: "not_found" });
+  });
+
   it("returns a JSON 429 when the rate limit binding rejects the request", async () => {
     const response = await app.request(
       "/api/trails?bbox=nope",

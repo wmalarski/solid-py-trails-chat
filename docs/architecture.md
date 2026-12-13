@@ -65,22 +65,25 @@ policy and extend `access.ts` to accept the service-token `common_name` claim.
 The Python service needs none of this: it has no route or `workers.dev` hostname
 and is reachable only through the `CHAT` binding.
 
-## Chat request guards
+## Unsafe request guards
 
-`POST /api/chat` is the only unsafe route. Before the handler buffers the body:
+JSON routes that accept a body share the guards in `src/worker/request-guards.ts`.
+Before a handler buffers the body:
 
 - Hono's `csrf` middleware rejects unsafe form-like requests whose
   `Origin`/`Sec-Fetch-Site` metadata says they come from another site. It checks
   only form-sendable content types and intentionally skips `application/json`,
-  so the chat router applies the shared fetch-metadata guard to its JSON body.
+  so each JSON router also applies the shared fetch-metadata guard, including to
+  a bodyless `DELETE`.
 - The body must be `application/json`; anything else returns
   `415 unsupported_media_type`.
-- Hono's `bodyLimit` caps the raw body at 256 KiB and returns
-  `413 chat_request_too_large`. It runs before the handler reads the body, so an
-  oversized request is never buffered past the ceiling.
-- The shared chat schema caps a conversation at 50 messages and 4,000 characters
-  per message; a violation returns `400 invalid_chat_request`. The Pydantic
-  models in the Python service mirror the same bounds.
+- Hono's `bodyLimit` caps the raw body before the handler reads it: 256 KiB for
+  `POST /api/chat` (`413 chat_request_too_large`) and 128 KiB for route-plan
+  writes (`413 route_request_too_large`).
+- The feature contract validates the parsed body and returns `400` with a stable
+  error code. The chat schema caps a conversation at 50 messages and 4,000
+  characters per message (`400 invalid_chat_request`); the Pydantic models in
+  the Python service mirror the same bounds.
 
 ## Start mode
 

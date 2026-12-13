@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { csrf } from "hono/csrf";
-import { defineHandler } from "hono/handler";
+import { defineHandler, defineMiddleware } from "hono/handler";
 
 import chat from "~/features/chat/worker";
 import trails from "~/features/map/worker";
@@ -16,6 +16,24 @@ import {
   requestTimeout,
   secureHeadersMiddleware,
 } from "./middleware";
+
+const formCsrf = csrf();
+
+/**
+ * Hono's `csrf` treats a missing content type as `text/plain`, so a bodyless
+ * DELETE from a non-browser client would be rejected before the slice's
+ * fetch-metadata guard runs. A form submission always declares its media type,
+ * so requests without one go straight to that guard.
+ */
+const formSubmissionCsrf = defineMiddleware(async (context, next) => {
+  if (!context.req.header("content-type")) {
+    await next();
+    return undefined;
+  }
+
+  await formCsrf(context, next);
+  return undefined;
+});
 
 /**
  * The gateway Worker.
@@ -33,7 +51,7 @@ const app = new Hono<AccessEnv>()
   // forwards and verifies the signed-in email is the owner.
   .use("*", accessGuard)
   .use("*", requestTimeout)
-  .use("/api/*", csrf())
+  .use("/api/*", formSubmissionCsrf)
   .use("/api/*", apiRateLimiter)
   .get(
     "/api/health",
