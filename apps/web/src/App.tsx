@@ -1,30 +1,27 @@
 import "./styles.css";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@app/ui/tabs";
-import { createSignal } from "solid-js";
 
-import {
-  ChatRouteSelectionProvider,
-  useChatRouteSelection,
-} from "./features/chat/client/chat-route-selection";
+import { ChatRouteSelectionProvider } from "./features/chat/client/chat-route-selection";
 import { ChatView } from "./features/chat/client/chat-view";
 import { TrailMap } from "./features/map/client/trail-map";
 import { RouteLibraryPanel } from "./features/route-planner/client/route-library-panel";
 import { RoutePlannerPanel } from "./features/route-planner/client/route-planner-panel";
+import { RouteWorkspaceProvider } from "./features/route-planner/client/route-workspace-context";
+import type { WorkspaceTab } from "./features/workspace/client/workspace-tab-context";
 import {
-  RouteWorkspaceProvider,
-  useRouteWorkspace,
-} from "./features/route-planner/client/route-workspace-context";
+  useWorkspaceTab,
+  WorkspaceTabProvider,
+} from "./features/workspace/client/workspace-tab-context";
 import { HonoClientContextProvider } from "./integrations/hono-client/hono-client-context";
 import { I18nContextProvider, useI18n } from "./integrations/i18n";
 
-type WorkspaceTab = "chat" | "planner" | "routes";
+const isWorkspaceTab = (value: string | null): value is WorkspaceTab =>
+  value === "chat" || value === "planner" || value === "routes";
 
 function AppShell() {
   const { t } = useI18n();
-  const workspace = useRouteWorkspace();
-  const chatRoutes = useChatRouteSelection();
-  const [tab, setTab] = createSignal<WorkspaceTab>("chat");
+  const { tab, setTab } = useWorkspaceTab();
 
   return (
     // The workspace stays inside the viewport: only a tab panel scrolls, so the
@@ -41,7 +38,7 @@ function AppShell() {
           <Tabs
             value={tab()}
             onValueChange={(value) => {
-              if (value === "chat" || value === "planner" || value === "routes") {
+              if (isWorkspaceTab(value)) {
                 setTab(value);
               }
             }}
@@ -80,20 +77,7 @@ function AppShell() {
               keepMounted
               class="hidden min-h-0 flex-1 overflow-y-auto overscroll-contain data-[selected]:block"
             >
-              <RouteLibraryPanel
-                onOpenRoute={() => setTab("planner")}
-                onNewRoute={() => {
-                  workspace.newDraft();
-                  setTab("planner");
-                }}
-                onUseInChat={(route) => {
-                  chatRoutes.addRoute(route);
-                  setTab("chat");
-                }}
-                isInChatContext={(routeId) =>
-                  chatRoutes.selected().some((route) => route.id === routeId)
-                }
-              />
+              <RouteLibraryPanel />
             </TabsContent>
           </Tabs>
         </section>
@@ -112,7 +96,9 @@ export default function App() {
       <HonoClientContextProvider>
         <RouteWorkspaceProvider>
           <ChatRouteSelectionProvider>
-            <AppShell />
+            <WorkspaceTabProvider>
+              <AppShell />
+            </WorkspaceTabProvider>
           </ChatRouteSelectionProvider>
         </RouteWorkspaceProvider>
       </HonoClientContextProvider>

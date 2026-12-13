@@ -34,6 +34,25 @@ Rules that matter most:
 The full 1.x → 2.0 rename map, diagnostics, and tooling are in the `solid-2`
 skill; load it when you need the reference.
 
+## Contexts and prop drilling
+
+Share app state and the actions that mutate it through context, not through
+callbacks threaded down the tree. A provider owns the state above the panels
+that need it (see `WorkspaceTabProvider` and `ChatRouteSelectionProvider`); the
+component that fires an action reads the consumer hook where the action is used:
+a row button, a toolbar, a form submit.
+
+- Do not add or forward callbacks such as `onOpenRoute`, `onNewRoute`,
+  `onUseInChat`, `isInChatContext`, or a tab setter through intermediate
+  components. Read `useWorkspaceTab()`, `useChatRouteSelection()`, or the owning
+  slice's hook in the component that needs it.
+- Pass domain data (`route`, `folder`, form values) as props. Pass behavior and
+  shared state through context.
+- Before adding a callback prop, check whether an existing context already
+  exposes the state or action it would forward.
+- Keep the provider above every consumer. Hooks such as `useWorkspaceTab` throw
+  when their provider is missing, so wrap tests and stories in the providers too.
+
 ## Imports
 
 Inside `apps/web`, import across folders with the `~/*` alias

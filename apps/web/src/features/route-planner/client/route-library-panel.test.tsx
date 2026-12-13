@@ -1,9 +1,17 @@
 import type { JSX } from "@solidjs/web";
 import { render } from "@solidjs/web";
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser/context";
 
+import {
+  ChatRouteSelectionProvider,
+  useChatRouteSelection,
+} from "~/features/chat/client/chat-route-selection";
 import type { RoutePlan } from "~/features/route-planner/worker/contract";
+import {
+  useWorkspaceTab,
+  WorkspaceTabProvider,
+} from "~/features/workspace/client/workspace-tab-context";
 import { I18nContextProvider } from "~/integrations/i18n";
 
 import { RouteLibraryPanel } from "./route-library-panel";
@@ -34,14 +42,46 @@ const client: RoutePlannerClient = {
   setFolderVisibility: () => Promise.resolve([route]),
 };
 
+/** Mirrors what the panels read from the contexts, without touching props. */
+const ContextProbe = () => {
+  const chatRoutes = useChatRouteSelection();
+  const { tab } = useWorkspaceTab();
+
+  return (
+    <>
+      <output data-testid="selected-routes">
+        {chatRoutes
+          .selected()
+          .map((selected) => selected.id)
+          .join(",")}
+      </output>
+      <output data-testid="active-tab">{tab()}</output>
+    </>
+  );
+};
+
 let cleanup: (() => void) | undefined;
 
-const mountLibrary = (view: () => JSX.Element) => {
+const mountLibrary = (options: { initialTab?: "routes"; initialSelected?: RoutePlan[] } = {}) => {
   const container = document.createElement("div");
   // oxlint-disable-next-line unicorn/prefer-dom-node-append -- HTMLRewriter merges an incompatible append() signature.
   document.body.appendChild(container);
 
-  const dispose = render(view, container);
+  const dispose = render(
+    (): JSX.Element => (
+      <I18nContextProvider>
+        <RouteWorkspaceProvider client={client}>
+          <ChatRouteSelectionProvider initialSelected={options.initialSelected}>
+            <WorkspaceTabProvider initialTab={options.initialTab}>
+              <RouteLibraryPanel />
+              <ContextProbe />
+            </WorkspaceTabProvider>
+          </ChatRouteSelectionProvider>
+        </RouteWorkspaceProvider>
+      </I18nContextProvider>
+    ),
+    container,
+  );
 
   cleanup = () => {
     dispose();
@@ -55,40 +95,26 @@ afterEach(() => {
 });
 
 describe("Route library item actions", () => {
-  it("hands the saved route to the chat context", async () => {
-    const onUseInChat = vi.fn<(route: RoutePlan) => void>();
-
-    mountLibrary(() => (
-      <I18nContextProvider>
-        <RouteWorkspaceProvider client={client}>
-          <RouteLibraryPanel
-            onOpenRoute={() => {}}
-            onNewRoute={() => {}}
-            onUseInChat={onUseInChat}
-            isInChatContext={() => false}
-          />
-        </RouteWorkspaceProvider>
-      </I18nContextProvider>
-    ));
+  it("hands the saved route to the chat context and opens the chat tab", async () => {
+    mountLibrary({ initialTab: "routes" });
 
     await page.getByRole("button", { name: "Use in chat: Alta Via 1" }).click();
 
-    expect(onUseInChat).toHaveBeenCalledWith(route);
+    await expect.element(page.getByTestId("selected-routes")).toHaveTextContent(route.id);
+    await expect.element(page.getByTestId("active-tab")).toHaveTextContent("chat");
+  });
+
+  it("opens the saved route in the planner tab", async () => {
+    mountLibrary({ initialTab: "routes" });
+
+    await page.getByRole("button", { name: "Edit Alta Via 1" }).click();
+
+    await expect.element(page.getByTestId("active-tab")).toHaveTextContent("planner");
+    await expect.element(page.getByTestId("selected-routes")).not.toHaveTextContent(route.id);
   });
 
   it("hides the action once the route is in the chat context", async () => {
-    mountLibrary(() => (
-      <I18nContextProvider>
-        <RouteWorkspaceProvider client={client}>
-          <RouteLibraryPanel
-            onOpenRoute={() => {}}
-            onNewRoute={() => {}}
-            onUseInChat={() => {}}
-            isInChatContext={(routeId) => routeId === route.id}
-          />
-        </RouteWorkspaceProvider>
-      </I18nContextProvider>
-    ));
+    mountLibrary({ initialSelected: [route] });
 
     await expect
       .element(page.getByRole("button", { name: "Use in chat: Alta Via 1" }))

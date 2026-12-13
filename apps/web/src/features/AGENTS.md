@@ -1,12 +1,17 @@
 # Feature slices (apps/web/src/features)
 
-Each slice mirrors the two sides of the gateway:
+Each slice mirrors the two sides of the gateway when it owns routes:
 
 - `client/` — Solid views, typed Hono client calls, collocated stories and
   accessibility tests.
 - `worker/` — a small Hono router, its handlers, MSW mocks, and `contract.ts`.
 
 `apps/web/src/worker/index.ts` only mounts those routers with `app.route()`.
+
+A client-only slice holds state shared across the app, such as
+`workspace/client/workspace-tab-context.tsx`. Views read its provider with the
+matching `use*` hook at the point of use; do not thread its actions down as
+callback props. See `apps/web/AGENTS.md` → Contexts and prop drilling.
 
 ## Contracts
 

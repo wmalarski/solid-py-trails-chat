@@ -7,7 +7,9 @@ import { Label } from "@app/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@app/ui/select";
 import { createMemo, createSignal, Errored, For, Loading, Show } from "solid-js";
 
+import { useChatRouteSelection } from "~/features/chat/client/chat-route-selection";
 import type { RouteFolder, RoutePlan } from "~/features/route-planner/worker/contract";
+import { useWorkspaceTab } from "~/features/workspace/client/workspace-tab-context";
 import { useI18n } from "~/integrations/i18n";
 
 import { useRouteWorkspace } from "./route-workspace-context";
@@ -41,18 +43,25 @@ const ConfirmDelete = (props: { label: string; onConfirm: () => void; onCancel: 
   );
 };
 
-const RouteRow = (props: {
-  route: RoutePlan;
-  folders: RouteFolder[];
-  onOpenRoute: () => void;
-  onUseInChat: () => void;
-  isInChatContext: (routeId: string) => boolean;
-}) => {
+const RouteRow = (props: { route: RoutePlan; folders: RouteFolder[] }) => {
   const { t } = useI18n();
   const workspace = useRouteWorkspace();
+  const chatRoutes = useChatRouteSelection();
+  const { setTab } = useWorkspaceTab();
   const [confirmingDelete, setConfirmingDelete] = createSignal(false);
 
   const folderValue = () => props.route.folderId ?? NO_FOLDER;
+  const isInChatContext = () => chatRoutes.selected().some((route) => route.id === props.route.id);
+
+  const openInPlanner = () => {
+    workspace.openRoute(props.route);
+    setTab("planner");
+  };
+
+  const useInChat = () => {
+    chatRoutes.addRoute(props.route);
+    setTab("chat");
+  };
 
   return (
     <li class="flex flex-col gap-2 rounded-lg border bg-muted/30 p-2.5">
@@ -73,13 +82,13 @@ const RouteRow = (props: {
         </div>
 
         <div class="flex flex-wrap items-center justify-end gap-1">
-          <Show when={!props.isInChatContext(props.route.id)}>
+          <Show when={!isInChatContext()}>
             <Button
               type="button"
               size="xs"
               variant="secondary"
               aria-label={t("library.useInChat", { name: props.route.name })}
-              onClick={() => props.onUseInChat()}
+              onClick={useInChat}
             >
               {t("library.useInChatLabel")}
             </Button>
@@ -89,10 +98,7 @@ const RouteRow = (props: {
             size="xs"
             variant="outline"
             aria-label={t("library.edit", { name: props.route.name })}
-            onClick={() => {
-              workspace.openRoute(props.route);
-              props.onOpenRoute();
-            }}
+            onClick={openInPlanner}
           >
             {t("library.editLabel")}
           </Button>
@@ -173,13 +179,7 @@ const RouteRow = (props: {
   );
 };
 
-const FolderSection = (props: {
-  section: FolderSectionData;
-  folders: RouteFolder[];
-  onOpenRoute: () => void;
-  onUseInChat: (route: RoutePlan) => void;
-  isInChatContext: (routeId: string) => boolean;
-}) => {
+const FolderSection = (props: { section: FolderSectionData; folders: RouteFolder[] }) => {
   const { t } = useI18n();
   const workspace = useRouteWorkspace();
   const [renaming, setRenaming] = createSignal(false);
@@ -299,15 +299,7 @@ const FolderSection = (props: {
       >
         <ul class="flex flex-col gap-2">
           <For each={props.section.routes} keyed={(route) => route.id}>
-            {(route) => (
-              <RouteRow
-                route={route()}
-                folders={props.folders}
-                onOpenRoute={props.onOpenRoute}
-                onUseInChat={() => props.onUseInChat(route())}
-                isInChatContext={props.isInChatContext}
-              />
-            )}
+            {(route) => <RouteRow route={route()} folders={props.folders} />}
           </For>
         </ul>
       </Show>
@@ -369,14 +361,10 @@ const NewFolderForm = () => {
   );
 };
 
-const RouteLibraryBody = (props: {
-  onOpenRoute: () => void;
-  onNewRoute: () => void;
-  onUseInChat: (route: RoutePlan) => void;
-  isInChatContext: (routeId: string) => boolean;
-}) => {
+const RouteLibraryBody = () => {
   const { t } = useI18n();
   const workspace = useRouteWorkspace();
+  const { setTab } = useWorkspaceTab();
 
   const sections = createMemo<FolderSectionData[]>(() => {
     const routes = workspace.routes();
@@ -446,7 +434,14 @@ const RouteLibraryBody = (props: {
       </Show>
 
       <div class="flex flex-wrap items-center gap-2">
-        <Button type="button" size="sm" onClick={() => props.onNewRoute()}>
+        <Button
+          type="button"
+          size="sm"
+          onClick={() => {
+            workspace.newDraft();
+            setTab("planner");
+          }}
+        >
           {t("library.newRoute")}
         </Button>
         <NewFolderForm />
@@ -458,15 +453,7 @@ const RouteLibraryBody = (props: {
       >
         <div class="flex flex-col gap-5">
           <For each={sections()} keyed={(section) => section.id ?? "ungrouped"}>
-            {(section) => (
-              <FolderSection
-                section={section()}
-                folders={workspace.folders()}
-                onOpenRoute={props.onOpenRoute}
-                onUseInChat={props.onUseInChat}
-                isInChatContext={props.isInChatContext}
-              />
-            )}
+            {(section) => <FolderSection section={section()} folders={workspace.folders()} />}
           </For>
         </div>
       </Show>
@@ -477,14 +464,10 @@ const RouteLibraryBody = (props: {
 /**
  * Saved routes grouped into folders. The body suspends on the library memo, so
  * the card keeps its header visible while the list loads and shows a retry when
- * the gateway fails.
+ * the gateway fails. The row actions read the tab and chat-selection contexts
+ * directly, so the panel needs no callbacks threaded down from the app shell.
  */
-export const RouteLibraryPanel = (props: {
-  onOpenRoute: () => void;
-  onNewRoute: () => void;
-  onUseInChat: (route: RoutePlan) => void;
-  isInChatContext: (routeId: string) => boolean;
-}) => {
+export const RouteLibraryPanel = () => {
   const { t } = useI18n();
 
   return (
@@ -522,12 +505,7 @@ export const RouteLibraryPanel = (props: {
               </p>
             }
           >
-            <RouteLibraryBody
-              onOpenRoute={props.onOpenRoute}
-              onNewRoute={props.onNewRoute}
-              onUseInChat={props.onUseInChat}
-              isInChatContext={props.isInChatContext}
-            />
+            <RouteLibraryBody />
           </Loading>
         </Errored>
       </CardContent>

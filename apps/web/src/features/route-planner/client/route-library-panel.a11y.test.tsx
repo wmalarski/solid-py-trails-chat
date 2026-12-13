@@ -2,7 +2,9 @@ import { expectNoA11yViolations } from "@ui/test/a11y";
 import { describe, expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser/context";
 
+import { ChatRouteSelectionProvider } from "~/features/chat/client/chat-route-selection";
 import type { RoutePlan } from "~/features/route-planner/worker/contract";
+import { WorkspaceTabProvider } from "~/features/workspace/client/workspace-tab-context";
 import { I18nContextProvider } from "~/integrations/i18n";
 
 import { RouteLibraryPanel } from "./route-library-panel";
@@ -64,16 +66,15 @@ describe("Route library panel", () => {
     await expectNoA11yViolations(
       () => (
         <I18nContextProvider>
-          <RouteWorkspaceProvider client={emptyClient}>
-            <div class="w-[32rem] max-w-full">
-              <RouteLibraryPanel
-                onOpenRoute={() => {}}
-                onNewRoute={() => {}}
-                onUseInChat={() => {}}
-                isInChatContext={() => false}
-              />
-            </div>
-          </RouteWorkspaceProvider>
+          <WorkspaceTabProvider initialTab="routes">
+            <RouteWorkspaceProvider client={emptyClient}>
+              <ChatRouteSelectionProvider>
+                <div class="w-[32rem] max-w-full">
+                  <RouteLibraryPanel />
+                </div>
+              </ChatRouteSelectionProvider>
+            </RouteWorkspaceProvider>
+          </WorkspaceTabProvider>
         </I18nContextProvider>
       ),
       {
@@ -92,16 +93,15 @@ describe("Route library panel", () => {
     await expectNoA11yViolations(
       () => (
         <I18nContextProvider>
-          <RouteWorkspaceProvider client={seededClient}>
-            <div class="w-[32rem] max-w-full">
-              <RouteLibraryPanel
-                onOpenRoute={() => {}}
-                onNewRoute={() => {}}
-                onUseInChat={() => {}}
-                isInChatContext={() => false}
-              />
-            </div>
-          </RouteWorkspaceProvider>
+          <WorkspaceTabProvider initialTab="routes">
+            <RouteWorkspaceProvider client={seededClient}>
+              <ChatRouteSelectionProvider>
+                <div class="w-[32rem] max-w-full">
+                  <RouteLibraryPanel />
+                </div>
+              </ChatRouteSelectionProvider>
+            </RouteWorkspaceProvider>
+          </WorkspaceTabProvider>
         </I18nContextProvider>
       ),
       {

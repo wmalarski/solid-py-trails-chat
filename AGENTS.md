@@ -75,6 +75,10 @@ when you read a file in that area, so each area keeps its own rules.
   hand-roll panels, buttons, inputs, badges, alerts, or overlays when a
   design-system component already exists.
 - Read the Solid 2 rules in `apps/web/AGENTS.md` before writing components.
+- Share state and actions through a context provider, and call the consumer hook
+  in the component that uses them. Do not drill callbacks such as `onOpen…`,
+  `onUse…`, or tab setters through intermediate components. See
+  `apps/web/AGENTS.md` → Contexts and prop drilling.
 - Treat a console warning with a bracketed code, such as
   `[REACTIVE_WRITE_IN_OWNED_SCOPE]`, as a defect. Look it up in the repair guide;
   do not suppress it.

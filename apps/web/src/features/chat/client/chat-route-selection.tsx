@@ -15,10 +15,13 @@ const ChatRouteSelectionContext = createContext<ChatRouteSelection>();
 
 /**
  * Keeps the chat's route context beside the transcript, outside the chat tab,
- * so another panel can hand a saved route to the next question.
+ * so another panel can hand a saved route to the next question. `initialSelected`
+ * seeds the selection once for tests and stories.
  */
-export const ChatRouteSelectionProvider: Component<ParentProps> = (props) => {
-  const [selected, setSelected] = createSignal<RoutePlan[]>([]);
+export const ChatRouteSelectionProvider: Component<
+  ParentProps<{ initialSelected?: RoutePlan[] }>
+> = (props) => {
+  const [selected, setSelected] = createSignal<RoutePlan[]>(props.initialSelected ?? []);
 
   const addRoute = (route: RoutePlan) => {
     setSelected((current) =>
