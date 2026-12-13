@@ -23,6 +23,10 @@
       "types": "./src/components/ui/card/index.ts",
       "default": "./src/components/ui/card/index.ts"
     },
+    "./collapsible": {
+      "types": "./src/components/ui/collapsible/index.ts",
+      "default": "./src/components/ui/collapsible/index.ts"
+    },
     "./combobox": {
       "types": "./src/components/ui/combobox/index.ts",
       "default": "./src/components/ui/combobox/index.ts"
@@ -70,6 +74,10 @@
     "./cn": {
       "types": "./src/lib/utils.ts",
       "default": "./src/lib/utils.ts"
+    },
+    "./icons": {
+      "types": "./src/icons/index.ts",
+      "default": "./src/icons/index.ts"
     },
     "./styles.css": "./src/styles.css"
   },

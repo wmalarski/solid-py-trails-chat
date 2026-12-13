@@ -18,6 +18,7 @@ packages/ui/
 │  │     ├─ <component>.stories.tsx
 │  │     ├─ <component>.a11y.test.tsx
 │  │     └─ index.ts               # package entrypoint
+│  ├─ icons/              # Lucide icon components (@app/ui/icons)
 │  ├─ lib/utils.ts        # cn() helper (clsx + tailwind-merge)
 │  ├─ solid-ui.css        # generated theme tokens + shared utilities
 │  └─ styles.css          # package stylesheet entrypoint
@@ -44,6 +45,25 @@ import { Card, CardContent, CardHeader, CardTitle } from "@app/ui/card";
 
 `@app/ui/cn` exposes the `cn()` class-name helper, and
 `@app/ui/styles.css` is the theme entrypoint.
+
+### Icons
+
+Lucide icons live in `packages/ui/src/icons/` and are imported from
+`@app/ui/icons`:
+
+```tsx
+import { ChevronDown } from "@app/ui/icons";
+
+<button type="button" aria-expanded={open()} onClick={() => setOpen(!open())}>
+  <span>Route context</span>
+  <ChevronDown aria-hidden="true" />
+</button>;
+```
+
+Icons render a plain `<svg>` and take SVG props, including `class`. Mark a
+decorative icon with `aria-hidden="true"`; give the surrounding control an
+accessible name. Add a new icon as its own kebab-case file and export it from
+`src/icons/index.ts` instead of inlining `<svg>` in a component or feature.
 
 Import the theme once in the app stylesheet, after Tailwind CSS:
 

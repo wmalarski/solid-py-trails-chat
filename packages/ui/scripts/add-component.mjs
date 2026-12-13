@@ -95,7 +95,7 @@ for (const name of componentNames) {
 
 // Keep component subpaths alphabetical, then leave the non-component exports in
 // their existing order at the end of the map.
-const nonComponentExports = ["./cn", "./styles.css"];
+const nonComponentExports = ["./cn", "./icons", "./styles.css"];
 const componentExports = Object.keys(exportsMap)
   .filter((subpath) => !nonComponentExports.includes(subpath))
   .sort();

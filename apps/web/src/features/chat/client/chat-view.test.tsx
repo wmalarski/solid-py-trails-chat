@@ -154,4 +154,28 @@ describe("ChatView route context", () => {
       [19.8972, 49.2513],
     ]);
   });
+
+  it("hides the route picker and keeps the conversation visible when collapsed", async () => {
+    mountChatView(chatView);
+
+    const toggle = page.getByRole("button", { name: "Route context" });
+    const combobox = page.getByRole("combobox", { name: "Route context" });
+
+    await expect.element(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect.element(combobox).toBeVisible();
+
+    await page.getByRole("combobox", { name: "Route context" }).click();
+    await page.getByRole("option", { name: "Alta Via 1" }).click();
+
+    await expect.element(page.getByText("1 selected")).toBeVisible();
+
+    await toggle.click();
+
+    await expect.element(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect.element(combobox).not.toBeInTheDocument();
+    await expect.element(page.getByText("Selected routes")).not.toBeInTheDocument();
+    await expect
+      .element(page.getByText("No messages yet. Ask about a trail to get started."))
+      .toBeVisible();
+  });
 });

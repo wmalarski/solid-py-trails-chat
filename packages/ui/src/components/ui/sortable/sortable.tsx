@@ -1,5 +1,5 @@
-// Inline SVG icons from Lucide (https://lucide.dev), ISC License, Copyright (c) Lucide Icons and Contributors.
 import type { ComponentProps, JSX } from "@solidjs/web";
+import { GripVertical } from "@ui/icons";
 import { cn } from "@ui/lib/utils";
 import type { ChangeDetails, ReorderDraft, ReorderOrientation, ReorderReason } from "@ui-sdk/core";
 import { createChange, createReorder, definePrimitive } from "@ui-sdk/core";
@@ -161,26 +161,7 @@ const SortableHandle = (props: SortableHandleProps) => {
         props.class,
       )}
     >
-      {props.children ?? (
-        <svg
-          width="24"
-          height="24"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <circle cx="9" cy="12" r="1" />
-          <circle cx="9" cy="5" r="1" />
-          <circle cx="9" cy="19" r="1" />
-          <circle cx="15" cy="12" r="1" />
-          <circle cx="15" cy="5" r="1" />
-          <circle cx="15" cy="19" r="1" />
-        </svg>
-      )}
+      {props.children ?? <GripVertical aria-hidden="true" />}
     </SortableHandlePart>
   );
 };

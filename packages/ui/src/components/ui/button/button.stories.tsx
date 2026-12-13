@@ -1,24 +1,8 @@
 import { Spinner } from "@ui/components/ui/spinner";
+import { Route } from "@ui/icons";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 
 import { Button } from "./button";
-
-/** Inline Lucide "route" mark; the UI package does not ship an icon set. */
-const RouteIcon = () => (
-  <svg
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    stroke-width="2"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-    aria-hidden="true"
-  >
-    <circle cx="6" cy="19" r="3" />
-    <path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15" />
-    <circle cx="18" cy="5" r="3" />
-  </svg>
-);
 
 const meta = {
   title: "UI/Button",
@@ -52,13 +36,13 @@ export const Sizes: Story = {
       <Button>Default</Button>
       <Button size="lg">Large</Button>
       <Button size="icon" aria-label="Route">
-        <RouteIcon />
+        <Route aria-hidden="true" />
       </Button>
       <Button size="icon-sm" aria-label="Route">
-        <RouteIcon />
+        <Route aria-hidden="true" />
       </Button>
       <Button size="icon-lg" aria-label="Route">
-        <RouteIcon />
+        <Route aria-hidden="true" />
       </Button>
     </div>
   ),
@@ -67,7 +51,7 @@ export const Sizes: Story = {
 export const WithIcon: Story = {
   render: () => (
     <Button>
-      <RouteIcon data-icon="inline-start" />
+      <Route aria-hidden="true" data-icon="inline-start" />
       Plan a route
     </Button>
   ),

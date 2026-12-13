@@ -22,6 +22,7 @@ const enDict = {
       empty: "No matching saved routes.",
       loading: "Loading routes…",
       selected: "Selected routes",
+      selectedCount: "{{count}} selected",
       remove: "Remove {{name}}",
       error: {
         title: "Routes unavailable",

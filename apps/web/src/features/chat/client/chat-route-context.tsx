@@ -1,5 +1,6 @@
 import { Alert, AlertDescription, AlertTitle } from "@app/ui/alert";
 import { Button } from "@app/ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@app/ui/collapsible";
 import {
   Combobox,
   ComboboxContent,
@@ -8,6 +9,7 @@ import {
   ComboboxItem,
   ComboboxList,
 } from "@app/ui/combobox";
+import { ChevronDown } from "@app/ui/icons";
 import { Label } from "@app/ui/label";
 import { Errored, For, Loading, Show } from "solid-js";
 
@@ -80,9 +82,12 @@ const SelectedRouteList = (props: {
 
   return (
     <Show when={props.selected.length > 0}>
-      <div class="flex flex-col gap-1.5">
+      <div class="flex min-h-0 flex-col gap-1.5">
         <p class="text-xs font-medium text-muted-foreground">{t("chat.context.selected")}</p>
-        <ul aria-label={t("chat.context.selected")} class="flex flex-col gap-1.5">
+        <ul
+          aria-label={t("chat.context.selected")}
+          class="flex max-h-[min(16rem,40dvh)] flex-col gap-1.5 overflow-y-auto overscroll-contain pe-1"
+        >
           <For each={props.selected}>
             {(route) => (
               <li class="flex flex-col gap-1.5 rounded-lg border bg-muted/30 px-2.5 py-1.5">
@@ -121,32 +126,64 @@ export const ChatRouteContextPicker = (props: {
   onChange: (routes: RoutePlan[]) => void;
 }) => {
   const { t } = useI18n();
+  const selectedCount = () => props.selected.length;
+  const label = () => t("chat.context.label");
 
   return (
-    <section class="flex flex-col gap-2" aria-label={t("chat.context.label")}>
-      <div class="flex flex-col gap-1.5">
-        <Label for={INPUT_ID}>{t("chat.context.label")}</Label>
-        <Errored
-          fallback={
-            <Alert variant="destructive">
-              <AlertTitle>{t("chat.context.error.title")}</AlertTitle>
-              <AlertDescription>{t("chat.context.error.fallback")}</AlertDescription>
-            </Alert>
-          }
+    <section class="flex shrink-0 flex-col gap-2" aria-label={label()}>
+      <Collapsible defaultOpen class="gap-2">
+        <CollapsibleTrigger
+          render={(triggerProps) => (
+            <Button
+              {...triggerProps}
+              variant="ghost"
+              size="sm"
+              class="group/trigger w-full justify-between"
+            />
+          )}
         >
-          <Loading
-            fallback={
-              <p role="status" class="text-sm text-muted-foreground">
-                {t("chat.context.loading")}
-              </p>
-            }
-          >
-            <RouteCombobox selected={props.selected} onChange={props.onChange} />
-          </Loading>
-        </Errored>
-      </div>
+          <span class="truncate">{label()}</span>
+          <span class="flex shrink-0 items-center gap-2">
+            <Show when={selectedCount() > 0}>
+              <span class="text-xs font-normal text-muted-foreground" aria-hidden="true">
+                {t("chat.context.selectedCount", { count: selectedCount() })}
+              </span>
+            </Show>
+            <ChevronDown
+              aria-hidden="true"
+              class="transition-transform group-aria-expanded/trigger:rotate-180"
+            />
+          </span>
+        </CollapsibleTrigger>
 
-      <SelectedRouteList selected={props.selected} onChange={props.onChange} />
+        <CollapsibleContent class="flex flex-col gap-2">
+          <div class="flex flex-col gap-1.5">
+            <Label for={INPUT_ID} class="sr-only">
+              {label()}
+            </Label>
+            <Errored
+              fallback={
+                <Alert variant="destructive">
+                  <AlertTitle>{t("chat.context.error.title")}</AlertTitle>
+                  <AlertDescription>{t("chat.context.error.fallback")}</AlertDescription>
+                </Alert>
+              }
+            >
+              <Loading
+                fallback={
+                  <p role="status" class="text-sm text-muted-foreground">
+                    {t("chat.context.loading")}
+                  </p>
+                }
+              >
+                <RouteCombobox selected={props.selected} onChange={props.onChange} />
+              </Loading>
+            </Errored>
+          </div>
+
+          <SelectedRouteList selected={props.selected} onChange={props.onChange} />
+        </CollapsibleContent>
+      </Collapsible>
     </section>
   );
 };

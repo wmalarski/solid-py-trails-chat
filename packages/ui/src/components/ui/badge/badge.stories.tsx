@@ -1,3 +1,4 @@
+import { Mountain } from "@ui/icons";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 
 import type { BadgeProps } from "./badge";
@@ -32,17 +33,7 @@ export const Variants: Story = {
 export const WithIcon: Story = {
   render: () => (
     <Badge variant="secondary">
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        aria-hidden="true"
-      >
-        <path d="m8 3 4 8 5-5 5 15H2L8 3z" />
-      </svg>
+      <Mountain aria-hidden="true" />
       1,200 m
     </Badge>
   ),

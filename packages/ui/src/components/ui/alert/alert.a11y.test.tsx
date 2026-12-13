@@ -1,16 +1,10 @@
 import { Button } from "@ui/components/ui/button";
+import { CircleAlert } from "@ui/icons";
 import { expectNoA11yViolations } from "@ui/test/a11y";
 import { describe, expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser/context";
 
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "./alert";
-
-const AlertIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <circle cx="12" cy="12" r="10" />
-    <path d="M12 16v-4M12 8h.01" />
-  </svg>
-);
 
 describe("Alert", () => {
   it("announces a titled message", async () => {
@@ -43,7 +37,7 @@ describe("Alert", () => {
   it("keeps the icon decorative and the title in the accessible tree", async () => {
     await expectNoA11yViolations(() => (
       <Alert>
-        <AlertIcon />
+        <CircleAlert aria-hidden="true" />
         <AlertTitle>Season note</AlertTitle>
         <AlertDescription>Rifugi usually open in mid-June.</AlertDescription>
       </Alert>

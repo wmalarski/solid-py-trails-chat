@@ -1,6 +1,6 @@
-// Inline SVG icons from Lucide (https://lucide.dev), ISC License, Copyright (c) Lucide Icons and Contributors.
 import type { ComponentProps, JSX } from "@solidjs/web";
 import { InputGroup, InputGroupAddon, InputGroupButton } from "@ui/components/ui/input-group";
+import { Check, ChevronDown, X } from "@ui/icons";
 import { cn } from "@ui/lib/utils";
 import * as ComboboxPrimitive from "@ui-sdk/solid/combobox";
 import { omit, Show } from "solid-js";
@@ -21,20 +21,7 @@ const ComboboxTrigger = (
     class={cn("[&_svg:not([class*='size-'])]:size-4", props.class)}
   >
     {props.children ?? (
-      <svg
-        width="24"
-        height="24"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        aria-hidden="true"
-        class="size-4 text-muted-foreground pointer-events-none"
-      >
-        <path d="m6 9 6 6 6-6" />
-      </svg>
+      <ChevronDown aria-hidden="true" class="size-4 text-muted-foreground pointer-events-none" />
     )}
   </ComboboxPrimitive.ComboboxTrigger>
 );
@@ -50,21 +37,7 @@ const ComboboxClear = (
     {...props}
     class={cn("", props.class)}
   >
-    <svg
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-      aria-hidden="true"
-      class="pointer-events-none"
-    >
-      <path d="M18 6 6 18" />
-      <path d="m6 6 12 12" />
-    </svg>
+    <X aria-hidden="true" class="pointer-events-none" />
   </ComboboxPrimitive.ComboboxClear>
 );
 
@@ -145,20 +118,7 @@ const ComboboxItem = (
   >
     {props.children}
     <ComboboxPrimitive.ComboboxItemIndicator class="pointer-events-none absolute right-2 flex size-4 items-center justify-center">
-      <svg
-        width="24"
-        height="24"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        aria-hidden="true"
-        class="pointer-events-none"
-      >
-        <path d="M20 6 9 17l-5-5" />
-      </svg>
+      <Check aria-hidden="true" class="pointer-events-none" />
     </ComboboxPrimitive.ComboboxItemIndicator>
   </ComboboxPrimitive.ComboboxItem>
 );
@@ -245,23 +205,7 @@ const ComboboxChipRemove = (
     {...props}
     class={cn("-ml-1 opacity-50 hover:opacity-100", props.class)}
   >
-    {props.children ?? (
-      <svg
-        width="24"
-        height="24"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        aria-hidden="true"
-        class=""
-      >
-        <path d="M18 6 6 18" />
-        <path d="m6 6 12 12" />
-      </svg>
-    )}
+    {props.children ?? <X aria-hidden="true" />}
   </ComboboxPrimitive.ComboboxChipRemove>
 );
 const ComboboxChipInput = (

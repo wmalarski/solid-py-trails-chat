@@ -1,4 +1,5 @@
 import { Spinner } from "@ui/components/ui/spinner";
+import { Route } from "@ui/icons";
 import { expectNoA11yViolations } from "@ui/test/a11y";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -6,14 +7,6 @@ import { Button } from "./button";
 
 const variants = ["default", "outline", "secondary", "ghost", "destructive", "link"] as const;
 const sizes = ["xs", "sm", "default", "lg"] as const;
-
-const RouteIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <circle cx="6" cy="19" r="3" />
-    <path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15" />
-    <circle cx="18" cy="5" r="3" />
-  </svg>
-);
 
 describe("Button", () => {
   it.each(variants)("has no WCAG violations in the %s variant", async (variant) => {
@@ -27,7 +20,7 @@ describe("Button", () => {
   it("gives an icon-only button a name through aria-label", async () => {
     const results = await expectNoA11yViolations(() => (
       <Button size="icon" aria-label="Open route">
-        <RouteIcon />
+        <Route aria-hidden="true" />
       </Button>
     ));
 
@@ -37,7 +30,7 @@ describe("Button", () => {
   it("keeps its own text as the accessible name", async () => {
     const results = await expectNoA11yViolations(() => (
       <Button>
-        <RouteIcon data-icon="inline-start" />
+        <Route aria-hidden="true" data-icon="inline-start" />
         Plan a route
       </Button>
     ));

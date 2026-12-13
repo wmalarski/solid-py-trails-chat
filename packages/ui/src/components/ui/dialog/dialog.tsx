@@ -1,6 +1,6 @@
-// Inline SVG icons from Lucide (https://lucide.dev), ISC License, Copyright (c) Lucide Icons and Contributors.
 import type { ComponentProps } from "@solidjs/web";
 import { Button } from "@ui/components/ui/button";
+import { X } from "@ui/icons";
 import { cn } from "@ui/lib/utils";
 import * as DialogPrimitive from "@ui-sdk/solid/dialog";
 import type { Component } from "solid-js";
@@ -52,20 +52,7 @@ const DialogContent = (props: DialogContentProps) => {
 
             class="absolute top-2 right-2"
           >
-            <svg
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M18 6 6 18" />
-              <path d="m6 6 12 12" />
-            </svg>
+            <X aria-hidden="true" />
             <span class="sr-only">Close</span>
           </DialogPrimitive.DialogClose>
         </Show>

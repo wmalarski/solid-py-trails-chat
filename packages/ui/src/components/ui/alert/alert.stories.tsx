@@ -1,4 +1,5 @@
 import { Button } from "@ui/components/ui/button";
+import { CircleAlert } from "@ui/icons";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "./alert";
@@ -34,18 +35,7 @@ export const Destructive: Story = {
 export const WithIcon: Story = {
   render: () => (
     <Alert>
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        aria-hidden="true"
-      >
-        <circle cx="12" cy="12" r="10" />
-        <path d="M12 16v-4M12 8h.01" />
-      </svg>
+      <CircleAlert aria-hidden="true" />
       <AlertTitle>Season note</AlertTitle>
       <AlertDescription>
         Rifugi usually open in mid-June and close in late September.

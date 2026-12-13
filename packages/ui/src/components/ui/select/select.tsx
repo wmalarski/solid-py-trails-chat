@@ -1,5 +1,5 @@
-// Inline SVG icons from Lucide (https://lucide.dev), ISC License, Copyright (c) Lucide Icons and Contributors.
 import type { ComponentProps, JSX } from "@solidjs/web";
+import { Check, ChevronDown } from "@ui/icons";
 import { cn } from "@ui/lib/utils";
 import * as SelectPrimitive from "@ui-sdk/solid/select";
 import { omit } from "solid-js";
@@ -43,20 +43,7 @@ const SelectTrigger = (props: SelectTriggerProps) => {
       )}
     >
       {props.children}
-      <svg
-        width="24"
-        height="24"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        aria-hidden="true"
-        class="size-4 text-muted-foreground pointer-events-none"
-      >
-        <path d="m6 9 6 6 6-6" />
-      </svg>
+      <ChevronDown aria-hidden="true" class="size-4 text-muted-foreground pointer-events-none" />
     </SelectPrimitive.SelectTrigger>
   );
 };
@@ -102,20 +89,7 @@ const SelectItem = (
         {props.children}
       </SelectPrimitive.SelectItemText>
       <SelectPrimitive.SelectItemIndicator class="pointer-events-none absolute right-2 flex size-4 items-center justify-center">
-        <svg
-          width="24"
-          height="24"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-          class="pointer-events-none"
-        >
-          <path d="M20 6 9 17l-5-5" />
-        </svg>
+        <Check aria-hidden="true" class="pointer-events-none" />
       </SelectPrimitive.SelectItemIndicator>
     </SelectPrimitive.SelectItem>
   );
