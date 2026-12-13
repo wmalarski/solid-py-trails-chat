@@ -31,6 +31,20 @@ type RouteGroup = {
   routes: RoutePlan[];
 };
 
+/** One folder's option group inside the route combobox. */
+const RouteGroupOptions = (props: { group: RouteGroup }) => (
+  <ComboboxGroup>
+    <ComboboxLabel>{props.group.name}</ComboboxLabel>
+    <For each={props.group.routes}>
+      {(route) => (
+        <ComboboxItem value={route.id} label={route.name}>
+          {route.name}
+        </ComboboxItem>
+      )}
+    </For>
+  </ComboboxGroup>
+);
+
 /**
  * The route library's saved routes as a multi-select combobox, grouped by
  * folder. The selection is controlled by the chat view, which keeps the chosen
@@ -111,16 +125,7 @@ const RouteCombobox = (props: {
                 <Show when={index() > 0}>
                   <ComboboxSeparator />
                 </Show>
-                <ComboboxGroup>
-                  <ComboboxLabel>{group.name}</ComboboxLabel>
-                  <For each={group.routes}>
-                    {(route) => (
-                      <ComboboxItem value={route.id} label={route.name}>
-                        {route.name}
-                      </ComboboxItem>
-                    )}
-                  </For>
-                </ComboboxGroup>
+                <RouteGroupOptions group={group} />
               </>
             )}
           </For>
@@ -130,18 +135,53 @@ const RouteCombobox = (props: {
   );
 };
 
+/** One selected route: its name, map/planner actions, and point summary. */
+const SelectedRouteRow = (props: { route: RoutePlan; onRemove: () => void }) => {
+  const { t } = useI18n();
+  const workspace = useRouteWorkspace();
+  const { setTab } = useWorkspaceTab();
+
+  const openInPlanner = () => {
+    workspace.openRoute(props.route);
+    setTab("planner");
+  };
+
+  return (
+    <li class="flex flex-col gap-1.5 rounded-lg border bg-muted/30 px-2.5 py-1.5">
+      <div class="flex items-start justify-between gap-2">
+        <span class="min-w-0 truncate text-sm font-medium">{props.route.name}</span>
+        <div class="flex shrink-0 items-center gap-1">
+          <ShowOnMapButton name={props.route.name} points={props.route.points} />
+          <Button
+            type="button"
+            size="xs"
+            variant="outline"
+            aria-label={t("chat.context.edit", { name: props.route.name })}
+            onClick={openInPlanner}
+          >
+            {t("chat.context.editLabel")}
+          </Button>
+          <Button
+            type="button"
+            size="icon-xs"
+            variant="outline"
+            aria-label={t("chat.context.remove", { name: props.route.name })}
+            onClick={props.onRemove}
+          >
+            ×
+          </Button>
+        </div>
+      </div>
+      <RoutePointList points={props.route.points} />
+    </li>
+  );
+};
+
 const SelectedRouteList = (props: {
   selected: RoutePlan[];
   onChange: (routes: RoutePlan[]) => void;
 }) => {
   const { t } = useI18n();
-  const workspace = useRouteWorkspace();
-  const { setTab } = useWorkspaceTab();
-
-  const openInPlanner = (route: RoutePlan) => {
-    workspace.openRoute(route);
-    setTab("planner");
-  };
 
   return (
     <Show when={props.selected.length > 0}>
@@ -153,37 +193,12 @@ const SelectedRouteList = (props: {
         >
           <For each={props.selected}>
             {(route) => (
-              <li class="flex flex-col gap-1.5 rounded-lg border bg-muted/30 px-2.5 py-1.5">
-                <div class="flex items-start justify-between gap-2">
-                  <span class="min-w-0 truncate text-sm font-medium">{route.name}</span>
-                  <div class="flex shrink-0 items-center gap-1">
-                    <ShowOnMapButton name={route.name} points={route.points} />
-                    <Button
-                      type="button"
-                      size="xs"
-                      variant="outline"
-                      aria-label={t("chat.context.edit", { name: route.name })}
-                      onClick={() => openInPlanner(route)}
-                    >
-                      {t("chat.context.editLabel")}
-                    </Button>
-                    <Button
-                      type="button"
-                      size="icon-xs"
-                      variant="outline"
-                      aria-label={t("chat.context.remove", { name: route.name })}
-                      onClick={() =>
-                        props.onChange(
-                          props.selected.filter((candidate) => candidate.id !== route.id),
-                        )
-                      }
-                    >
-                      ×
-                    </Button>
-                  </div>
-                </div>
-                <RoutePointList points={route.points} />
-              </li>
+              <SelectedRouteRow
+                route={route}
+                onRemove={() =>
+                  props.onChange(props.selected.filter((candidate) => candidate.id !== route.id))
+                }
+              />
             )}
           </For>
         </ul>

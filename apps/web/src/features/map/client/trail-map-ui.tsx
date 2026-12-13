@@ -102,6 +102,20 @@ export const TrailMapTrailStatus = (props: { status: TrailLoadStatus; routeCount
   );
 };
 
+/** One legend key: a swatch plus its label, with the text hidden on narrow screens. */
+const LegendBadge = (props: { label: string; swatch: string }) => (
+  <Badge
+    as="li"
+    variant="outline"
+    class="gap-1 bg-background/60 px-1.5 font-normal"
+    title={props.label}
+    aria-label={props.label}
+  >
+    <span class={props.swatch} />
+    <span class="hidden sm:inline">{props.label}</span>
+  </Badge>
+);
+
 /** Route-marking and map-marker key, shown once the map has loaded. */
 export const TrailMapLegend = (props: { routeCount: number }) => {
   const { t } = useI18n();
@@ -122,29 +136,17 @@ export const TrailMapLegend = (props: { routeCount: number }) => {
               const label = () => legendLabel(t, colour);
 
               return (
-                <Badge
-                  as="li"
-                  variant="outline"
-                  class="gap-1 bg-background/60 px-1.5 font-normal"
-                  title={label()}
-                  aria-label={label()}
-                >
-                  <span class={cn("h-0 w-4 border-t-2 border-dashed", LEGEND_SWATCHES[colour])} />
-                  <span class="hidden sm:inline">{label()}</span>
-                </Badge>
+                <LegendBadge
+                  label={label()}
+                  swatch={cn("h-0 w-4 border-t-2 border-dashed", LEGEND_SWATCHES[colour])}
+                />
               );
             }}
           </For>
-          <Badge
-            as="li"
-            variant="outline"
-            class="gap-1 bg-background/60 px-1.5 font-normal"
-            title={unmarked()}
-            aria-label={unmarked()}
-          >
-            <span class="h-0 w-4 border-t-2 border-dashed border-[#c084fc]" />
-            <span class="hidden sm:inline">{unmarked()}</span>
-          </Badge>
+          <LegendBadge
+            label={unmarked()}
+            swatch="h-0 w-4 border-t-2 border-dashed border-[#c084fc]"
+          />
         </ul>
         <Separator />
         <p class="hidden text-[0.65rem] font-medium tracking-wider text-muted-foreground uppercase sm:block">
@@ -152,22 +154,12 @@ export const TrailMapLegend = (props: { routeCount: number }) => {
         </p>
         <ul class="flex flex-wrap items-center gap-1 sm:gap-1.5">
           <For each={MARKER_LEGEND}>
-            {(marker) => {
-              const label = () => t(marker.label);
-
-              return (
-                <Badge
-                  as="li"
-                  variant="outline"
-                  class="gap-1 bg-background/60 px-1.5 font-normal"
-                  title={label()}
-                  aria-label={label()}
-                >
-                  <span class={cn("size-2.5 rounded-full", marker.swatch)} />
-                  <span class="hidden sm:inline">{label()}</span>
-                </Badge>
-              );
-            }}
+            {(marker) => (
+              <LegendBadge
+                label={t(marker.label)}
+                swatch={cn("size-2.5 rounded-full", marker.swatch)}
+              />
+            )}
           </For>
         </ul>
         <Separator />

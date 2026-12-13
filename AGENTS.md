@@ -39,20 +39,20 @@ holds the rules that apply to every task and points to the rest.
 
 ## Where to look
 
-| Task                                    | Read                               | Skill                 |
-| --------------------------------------- | ---------------------------------- | --------------------- |
-| Architecture and rationale              | `docs/architecture.md`             | —                     |
-| Setup, dev servers, and tooling         | `docs/development.md`              | —                     |
-| Tests, accessibility, e2e, Web Vitals   | `docs/testing.md`                  | `e2e-performance`     |
-| Bundle-size regression                  | `docs/testing.md`                  | `bundle-size`         |
-| Gateway code: Solid 2, imports, Hono    | `apps/web/AGENTS.md`               | `solid-2`             |
-| Feature slices and endpoint validation  | `apps/web/src/features/AGENTS.md`  | `add-worker-endpoint` |
-| Shared UI component library             | `packages/ui/AGENTS.md`            | `add-ui-component`    |
-| Drizzle schema, migrations, and queries | `apps/web/drizzle.config.ts`       | `drizzle`             |
-| Gateway ⇄ Python wire contract          | `packages/contracts/AGENTS.md`     | `wire-contract`       |
-| Python Worker constraints               | `services/chat-python/AGENTS.md`   | —                     |
-| Chat agent design and transit data      | `docs/python-chat-architecture.md` | —                     |
-| Deploy, secrets, Access                 | `docs/deploy.md`                   | —                     |
+| Task                                             | Read                               | Skill                 |
+| ------------------------------------------------ | ---------------------------------- | --------------------- |
+| Architecture and rationale                       | `docs/architecture.md`             | —                     |
+| Setup, dev servers, and tooling                  | `docs/development.md`              | —                     |
+| Tests, accessibility, e2e, Web Vitals            | `docs/testing.md`                  | `e2e-performance`     |
+| Bundle-size regression                           | `docs/testing.md`                  | `bundle-size`         |
+| Gateway code: Solid 2, components, imports, Hono | `apps/web/AGENTS.md`               | `solid-2`             |
+| Feature slices and endpoint validation           | `apps/web/src/features/AGENTS.md`  | `add-worker-endpoint` |
+| Shared UI component library                      | `packages/ui/AGENTS.md`            | `add-ui-component`    |
+| Drizzle schema, migrations, and queries          | `apps/web/drizzle.config.ts`       | `drizzle`             |
+| Gateway ⇄ Python wire contract                   | `packages/contracts/AGENTS.md`     | `wire-contract`       |
+| Python Worker constraints                        | `services/chat-python/AGENTS.md`   | —                     |
+| Chat agent design and transit data               | `docs/python-chat-architecture.md` | —                     |
+| Deploy, secrets, Access                          | `docs/deploy.md`                   | —                     |
 
 Skills live in `.opencode/skills/` and `.agents/skills/`; load one with the
 `skill` tool when the task matches its description. Nested `AGENTS.md` files load
@@ -79,6 +79,9 @@ when you read a file in that area, so each area keeps its own rules.
   in the component that uses them. Do not drill callbacks such as `onOpen…`,
   `onUse…`, or tab setters through intermediate components. See
   `apps/web/AGENTS.md` → Contexts and prop drilling.
+- Keep a view decomposed: one exported component plus small, named private parts
+  in the same file, each owning its markup, signals, and actions. Split by
+  responsibility, not line count. See `apps/web/AGENTS.md` → Component size.
 - Treat a console warning with a bracketed code, such as
   `[REACTIVE_WRITE_IN_OWNED_SCOPE]`, as a defect. Look it up in the repair guide;
   do not suppress it.

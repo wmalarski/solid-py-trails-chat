@@ -60,10 +60,101 @@ const chatRequestFor = (entries: ChatEntry[], routes: ChatRoute[]): ChatRequest 
   return routes.length > 0 ? { messages, routes } : { messages };
 };
 
+/** One message bubble, aligned by the role that sent it. */
+const ChatEntryRow = (props: { entry: ChatEntry }) => {
+  const { t } = useI18n();
+
+  return (
+    <li class={cn("flex flex-col", props.entry.role === "user" ? "items-end" : "items-start")}>
+      <div
+        class={cn(
+          "max-w-[85%] rounded-xl border px-4 py-3",
+          props.entry.role === "user"
+            ? "border-primary/30 bg-primary text-primary-foreground"
+            : "bg-muted text-foreground",
+        )}
+      >
+        <Badge variant="ghost" class="mb-2 px-0 text-[0.65rem] tracking-wider uppercase opacity-70">
+          {t(props.entry.role === "user" ? "chat.role.user" : "chat.role.assistant")}
+        </Badge>
+        <p class="whitespace-pre-wrap text-sm">{props.entry.content || "…"}</p>
+      </div>
+    </li>
+  );
+};
+
+/** The scrollable transcript, with the empty-state note above it. */
+const ChatTranscript = (props: { entries: ChatEntry[] }) => {
+  const { t } = useI18n();
+
+  return (
+    <>
+      <Show when={props.entries.length === 0}>
+        <p class="text-sm text-muted-foreground">{t("chat.empty")}</p>
+      </Show>
+
+      <ol class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pr-1">
+        <For each={props.entries}>{(entry) => <ChatEntryRow entry={entry} />}</For>
+      </ol>
+    </>
+  );
+};
+
+/** The failure from the last answer, if it did not finish cleanly. */
+const ChatErrorAlert = (props: { message: string | null }) => {
+  const { t } = useI18n();
+
+  return (
+    <Alert variant="destructive">
+      <AlertTitle>{t("chat.error.title")}</AlertTitle>
+      <AlertDescription>{props.message ?? t("chat.error.fallback")}</AlertDescription>
+    </Alert>
+  );
+};
+
+/** Draft input and send button; the parent submits the trimmed text. */
+const ChatComposer = (props: { streaming: boolean; onSend: (text: string) => void }) => {
+  const { t } = useI18n();
+  const [draft, setDraft] = createSignal("");
+
+  const send = (event: SubmitEvent) => {
+    event.preventDefault();
+
+    const content = draft().trim();
+    if (content.length === 0 || props.streaming) {
+      return;
+    }
+
+    setDraft("");
+    props.onSend(content);
+  };
+
+  return (
+    <form class="flex w-full items-end gap-2" onSubmit={send}>
+      <Label for="chat-draft" class="sr-only">
+        {t("chat.input.label")}
+      </Label>
+      <Input
+        id="chat-draft"
+        class="flex-1"
+        value={draft()}
+        onValueChange={setDraft}
+        placeholder={t("chat.input.placeholder")}
+        autocomplete="off"
+      />
+      <Button type="submit" disabled={props.streaming}>
+        <Show when={props.streaming}>
+          <Spinner data-icon="inline-start" />
+        </Show>
+        {props.streaming ? t("chat.sending") : t("chat.send")}
+      </Button>
+    </form>
+  );
+};
+
 export const ChatView = () => {
   const { t } = useI18n();
   const honoClient = useHonoClientContext();
-  const [draft, setDraft] = createSignal("");
   const [ask, setAsk] = createSignal<Ask | null>(null);
   const chatRoutes = useChatRouteSelection();
 
@@ -142,19 +233,11 @@ export const ChatView = () => {
     { key: "id", seedLoadingValue: true },
   );
 
-  const send = (event: SubmitEvent) => {
-    event.preventDefault();
-
-    const content = draft().trim();
-    if (content.length === 0 || chat.streaming) {
-      return;
-    }
-
-    setDraft("");
+  const submitQuestion = (text: string) => {
     nextAskId += 1;
     setAsk({
       id: nextAskId,
-      text: content,
+      text,
       routes: chatRoutes.selected().map((route) => toChatRoute(route)),
     });
   };
@@ -172,65 +255,13 @@ export const ChatView = () => {
           onChange={chatRoutes.setSelected}
         />
 
-        <Show when={chat.entries.length === 0}>
-          <p class="text-sm text-muted-foreground">{t("chat.empty")}</p>
-        </Show>
+        <ChatTranscript entries={chat.entries} />
 
-        <ol class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pr-1">
-          <For each={chat.entries}>
-            {(entry) => (
-              <li class={cn("flex flex-col", entry.role === "user" ? "items-end" : "items-start")}>
-                <div
-                  class={cn(
-                    "max-w-[85%] rounded-xl border px-4 py-3",
-                    entry.role === "user"
-                      ? "border-primary/30 bg-primary text-primary-foreground"
-                      : "bg-muted text-foreground",
-                  )}
-                >
-                  <Badge
-                    variant="ghost"
-                    class="mb-2 px-0 text-[0.65rem] tracking-wider uppercase opacity-70"
-                  >
-                    {t(entry.role === "user" ? "chat.role.user" : "chat.role.assistant")}
-                  </Badge>
-                  <p class="whitespace-pre-wrap text-sm">{entry.content || "…"}</p>
-                </div>
-              </li>
-            )}
-          </For>
-        </ol>
-
-        <Show when={chat.error}>
-          {(error) => (
-            <Alert variant="destructive">
-              <AlertTitle>{t("chat.error.title")}</AlertTitle>
-              <AlertDescription>{error().message ?? t("chat.error.fallback")}</AlertDescription>
-            </Alert>
-          )}
-        </Show>
+        <Show when={chat.error}>{(error) => <ChatErrorAlert message={error().message} />}</Show>
       </CardContent>
 
       <CardFooter>
-        <form class="flex w-full items-end gap-2" onSubmit={send}>
-          <Label for="chat-draft" class="sr-only">
-            {t("chat.input.label")}
-          </Label>
-          <Input
-            id="chat-draft"
-            class="flex-1"
-            value={draft()}
-            onValueChange={setDraft}
-            placeholder={t("chat.input.placeholder")}
-            autocomplete="off"
-          />
-          <Button type="submit" disabled={chat.streaming}>
-            <Show when={chat.streaming}>
-              <Spinner data-icon="inline-start" />
-            </Show>
-            {chat.streaming ? t("chat.sending") : t("chat.send")}
-          </Button>
-        </form>
+        <ChatComposer streaming={chat.streaming} onSend={submitQuestion} />
       </CardFooter>
     </Card>
   );

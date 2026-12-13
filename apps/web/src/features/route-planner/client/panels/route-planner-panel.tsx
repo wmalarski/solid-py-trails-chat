@@ -35,22 +35,165 @@ const FolderTag = (props: { folderId: string }) => {
   );
 };
 
-/**
- * The route list. It mirrors the order used by the map line and gives every
- * reorder, removal, reverse, and clear action a labelled control. The shared
- * sortable list handles pointer and keyboard reordering; the move buttons keep
- * a direct one-step action beside each row.
- */
-export const RoutePlannerPanel = () => {
+/** Draft title plus the saved/folder state that describes it. */
+const RoutePlannerHeader = (props: { title: string }) => {
   const { t } = useI18n();
   const workspace = useRouteWorkspace();
-  const [saveDialog, setSaveDialog] = createSignal<SaveDialogMode | null>(null);
-  const [saveName, setSaveName] = createSignal("");
-  const [saveFolderId, setSaveFolderId] = createSignal<string | null>(null);
 
-  const move = (from: number, to: number) => {
-    workspace.movePoint(from, to);
-  };
+  return (
+    <CardHeader>
+      <CardTitle class="flex min-w-0 flex-wrap items-center gap-2">
+        <span class="min-w-0 truncate">{props.title}</span>
+        <Show when={workspace.draft.id === null ? null : workspace.draft.folderId}>
+          {(folderId) => <FolderTag folderId={folderId()} />}
+        </Show>
+      </CardTitle>
+      <CardDescription>{t("route.description")}</CardDescription>
+      <CardAction class="flex flex-wrap items-center justify-end gap-2">
+        <Show when={workspace.draft.dirty}>
+          <Badge variant="destructive">{t("route.unsaved")}</Badge>
+        </Show>
+        <Show when={!workspace.draft.dirty && workspace.draft.id !== null}>
+          <Badge variant="outline">{t("route.saved")}</Badge>
+        </Show>
+      </CardAction>
+    </CardHeader>
+  );
+};
+
+/** The workspace failure that stopped the last save or library action. */
+const RoutePlannerError = () => {
+  const { t } = useI18n();
+  const workspace = useRouteWorkspace();
+
+  return (
+    <Show when={workspace.error()}>
+      {(failure) => (
+        <Alert variant="destructive">
+          <AlertTitle>{t("library.error.title")}</AlertTitle>
+          <AlertDescription>
+            <p>{failure().message}</p>
+            <p class="text-xs">{t("library.error.code", { code: failure().code })}</p>
+            <Button
+              type="button"
+              size="xs"
+              variant="outline"
+              class="mt-2"
+              onClick={() => workspace.clearError()}
+            >
+              {t("library.cancel")}
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
+    </Show>
+  );
+};
+
+/** Draft point count and the bulk actions that apply to the whole list. */
+const RoutePlannerToolbar = (props: { title: string }) => {
+  const { t } = useI18n();
+  const workspace = useRouteWorkspace();
+
+  return (
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <Badge variant="secondary">
+        {t("route.count", { count: workspace.draft.points.length })}
+      </Badge>
+      <div class="flex items-center gap-1.5">
+        <ShowOnMapButton variant="outline" name={props.title} points={workspace.draft.points} />
+        <Button
+          type="button"
+          size="xs"
+          variant="outline"
+          disabled={workspace.draft.points.length < 2}
+          onClick={() => workspace.reverse()}
+        >
+          {t("route.reverse")}
+        </Button>
+        <Button
+          type="button"
+          size="xs"
+          variant="destructive"
+          disabled={workspace.draft.points.length === 0}
+          onClick={() => workspace.clearPoints()}
+        >
+          {t("route.clear")}
+        </Button>
+      </div>
+    </div>
+  );
+};
+
+/** One sortable draft stop with its position, detail, and row actions. */
+const RoutePointRow = (props: { point: RoutePoint }) => {
+  const { t } = useI18n();
+  const workspace = useRouteWorkspace();
+
+  const index = () =>
+    workspace.draft.points.findIndex((candidate) => candidate.id === props.point.id);
+
+  return (
+    <SortableItem
+      value={props.point.id}
+      data-route-point={props.point.key}
+      class="flex items-center gap-2 rounded-lg border bg-muted/40 p-2 transition data-moving:ring-2 data-moving:ring-primary/60"
+    >
+      <SortableHandle
+        aria-label={t("route.reorder", { name: props.point.name })}
+        class="text-muted-foreground"
+      />
+
+      <Badge variant="outline" class="min-w-6 justify-center">
+        {index() + 1}
+      </Badge>
+
+      <div class="flex min-w-0 flex-1 flex-col">
+        <span class="truncate text-sm font-medium">{props.point.name}</span>
+        <Show when={props.point.detail}>
+          {(detail) => <span class="truncate text-xs text-muted-foreground">{detail()}</span>}
+        </Show>
+      </div>
+
+      <div class="flex shrink-0 items-center gap-1">
+        <Button
+          type="button"
+          size="icon-xs"
+          variant="ghost"
+          disabled={index() === 0}
+          aria-label={t("route.moveUp", { name: props.point.name })}
+          onClick={() => workspace.movePoint(index(), index() - 1)}
+        >
+          <span aria-hidden="true">↑</span>
+        </Button>
+        <Button
+          type="button"
+          size="icon-xs"
+          variant="ghost"
+          disabled={index() === workspace.draft.points.length - 1}
+          aria-label={t("route.moveDown", { name: props.point.name })}
+          onClick={() => workspace.movePoint(index(), index() + 1)}
+        >
+          <span aria-hidden="true">↓</span>
+        </Button>
+        <Button
+          type="button"
+          size="icon-xs"
+          variant="ghost"
+          aria-label={t("route.remove", { name: props.point.name })}
+          onClick={() => workspace.removePoint(props.point.id)}
+        >
+          <span aria-hidden="true">×</span>
+        </Button>
+      </div>
+    </SortableItem>
+  );
+};
+
+/** The sortable draft list, including the pointer/keyboard reorder translation. */
+const RouteDraftList = () => {
+  const { t } = useI18n();
+  const workspace = useRouteWorkspace();
 
   /**
    * The sortable list reports the whole order after a drop. The workspace moves
@@ -73,6 +216,33 @@ export const RoutePlannerPanel = () => {
     }
   };
 
+  return (
+    <Show
+      when={workspace.draft.points.length > 0}
+      fallback={<p class="text-sm text-muted-foreground">{t("route.empty")}</p>}
+    >
+      <Sortable
+        aria-label={t("route.pointsLabel")}
+        value={workspace.draft.points}
+        getKey={(point) => point.id}
+        getLabel={(point) => point.name}
+        onValueChange={reorderPoints}
+        class="max-h-72 overflow-y-auto pe-1"
+      >
+        {(point) => <RoutePointRow point={point} />}
+      </Sortable>
+    </Show>
+  );
+};
+
+/** Footer actions and the save dialog they open, kept together so the panel only lays them out. */
+const RouteSaveActions = () => {
+  const { t } = useI18n();
+  const workspace = useRouteWorkspace();
+  const [saveDialog, setSaveDialog] = createSignal<SaveDialogMode | null>(null);
+  const [saveName, setSaveName] = createSignal("");
+  const [saveFolderId, setSaveFolderId] = createSignal<string | null>(null);
+
   const canSave = () =>
     !workspace.saving() &&
     workspace.draft.points.length > 0 &&
@@ -81,12 +251,6 @@ export const RoutePlannerPanel = () => {
   const canReset = () =>
     !workspace.saving() &&
     (workspace.draft.id !== null || workspace.draft.dirty || workspace.draft.points.length > 0);
-
-  const title = () => {
-    const name = workspace.draft.name.trim();
-
-    return workspace.draft.id !== null && name.length > 0 ? name : t("route.title");
-  };
 
   const openSaveDialog = (mode: SaveDialogMode) => {
     workspace.clearError();
@@ -111,180 +275,31 @@ export const RoutePlannerPanel = () => {
 
   return (
     <>
-      <Card class="w-full">
-        <CardHeader>
-          <CardTitle class="flex min-w-0 flex-wrap items-center gap-2">
-            <span class="min-w-0 truncate">{title()}</span>
-            <Show when={workspace.draft.id === null ? null : workspace.draft.folderId}>
-              {(folderId) => <FolderTag folderId={folderId()} />}
-            </Show>
-          </CardTitle>
-          <CardDescription>{t("route.description")}</CardDescription>
-          <CardAction class="flex flex-wrap items-center justify-end gap-2">
-            <Show when={workspace.draft.dirty}>
-              <Badge variant="destructive">{t("route.unsaved")}</Badge>
-            </Show>
-            <Show when={!workspace.draft.dirty && workspace.draft.id !== null}>
-              <Badge variant="outline">{t("route.saved")}</Badge>
-            </Show>
-          </CardAction>
-        </CardHeader>
-
-        <CardContent class="flex flex-col gap-4">
-          <Show when={workspace.error()}>
-            {(failure) => (
-              <Alert variant="destructive">
-                <AlertTitle>{t("library.error.title")}</AlertTitle>
-                <AlertDescription>
-                  <p>{failure().message}</p>
-                  <p class="text-xs">{t("library.error.code", { code: failure().code })}</p>
-                  <Button
-                    type="button"
-                    size="xs"
-                    variant="outline"
-                    class="mt-2"
-                    onClick={() => workspace.clearError()}
-                  >
-                    {t("library.cancel")}
-                  </Button>
-                </AlertDescription>
-              </Alert>
-            )}
-          </Show>
-
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <Badge variant="secondary">
-              {t("route.count", { count: workspace.draft.points.length })}
-            </Badge>
-            <div class="flex items-center gap-1.5">
-              <ShowOnMapButton variant="outline" name={title()} points={workspace.draft.points} />
-              <Button
-                type="button"
-                size="xs"
-                variant="outline"
-                disabled={workspace.draft.points.length < 2}
-                onClick={() => workspace.reverse()}
-              >
-                {t("route.reverse")}
-              </Button>
-              <Button
-                type="button"
-                size="xs"
-                variant="destructive"
-                disabled={workspace.draft.points.length === 0}
-                onClick={() => workspace.clearPoints()}
-              >
-                {t("route.clear")}
-              </Button>
-            </div>
-          </div>
-
-          <Show
-            when={workspace.draft.points.length > 0}
-            fallback={<p class="text-sm text-muted-foreground">{t("route.empty")}</p>}
-          >
-            <Sortable
-              aria-label={t("route.pointsLabel")}
-              value={workspace.draft.points}
-              getKey={(point) => point.id}
-              getLabel={(point) => point.name}
-              onValueChange={reorderPoints}
-              class="max-h-72 overflow-y-auto pe-1"
-            >
-              {(point) => {
-                const index = () =>
-                  workspace.draft.points.findIndex((candidate) => candidate.id === point.id);
-
-                return (
-                  <SortableItem
-                    value={point.id}
-                    data-route-point={point.key}
-                    class="flex items-center gap-2 rounded-lg border bg-muted/40 p-2 transition data-moving:ring-2 data-moving:ring-primary/60"
-                  >
-                    <SortableHandle
-                      aria-label={t("route.reorder", { name: point.name })}
-                      class="text-muted-foreground"
-                    />
-
-                    <Badge variant="outline" class="min-w-6 justify-center">
-                      {index() + 1}
-                    </Badge>
-
-                    <div class="flex min-w-0 flex-1 flex-col">
-                      <span class="truncate text-sm font-medium">{point.name}</span>
-                      <Show when={point.detail}>
-                        {(detail) => (
-                          <span class="truncate text-xs text-muted-foreground">{detail()}</span>
-                        )}
-                      </Show>
-                    </div>
-
-                    <div class="flex shrink-0 items-center gap-1">
-                      <Button
-                        type="button"
-                        size="icon-xs"
-                        variant="ghost"
-                        disabled={index() === 0}
-                        aria-label={t("route.moveUp", { name: point.name })}
-                        onClick={() => move(index(), index() - 1)}
-                      >
-                        <span aria-hidden="true">↑</span>
-                      </Button>
-                      <Button
-                        type="button"
-                        size="icon-xs"
-                        variant="ghost"
-                        disabled={index() === workspace.draft.points.length - 1}
-                        aria-label={t("route.moveDown", { name: point.name })}
-                        onClick={() => move(index(), index() + 1)}
-                      >
-                        <span aria-hidden="true">↓</span>
-                      </Button>
-                      <Button
-                        type="button"
-                        size="icon-xs"
-                        variant="ghost"
-                        aria-label={t("route.remove", { name: point.name })}
-                        onClick={() => workspace.removePoint(point.id)}
-                      >
-                        <span aria-hidden="true">×</span>
-                      </Button>
-                    </div>
-                  </SortableItem>
-                );
-              }}
-            </Sortable>
-          </Show>
-        </CardContent>
-
-        <CardFooter class="justify-end gap-1.5">
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            disabled={!canReset()}
-            onClick={resetPlanner}
-          >
-            {t("route.reset")}
-          </Button>
-          <Button type="button" size="sm" disabled={!canSave()} onClick={requestSave}>
-            {workspace.saving() ? t("route.saving") : t("route.save")}
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            disabled={
-              workspace.saving() ||
-              workspace.draft.id === null ||
-              workspace.draft.points.length === 0
-            }
-            onClick={() => openSaveDialog("saveAsNew")}
-          >
-            {t("route.saveAsNew")}
-          </Button>
-        </CardFooter>
-      </Card>
+      <CardFooter class="justify-end gap-1.5">
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          disabled={!canReset()}
+          onClick={resetPlanner}
+        >
+          {t("route.reset")}
+        </Button>
+        <Button type="button" size="sm" disabled={!canSave()} onClick={requestSave}>
+          {workspace.saving() ? t("route.saving") : t("route.save")}
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={
+            workspace.saving() || workspace.draft.id === null || workspace.draft.points.length === 0
+          }
+          onClick={() => openSaveDialog("saveAsNew")}
+        >
+          {t("route.saveAsNew")}
+        </Button>
+      </CardFooter>
 
       <RouteSaveDialog
         mode={saveDialog()}
@@ -299,5 +314,36 @@ export const RoutePlannerPanel = () => {
         }}
       />
     </>
+  );
+};
+
+/**
+ * The route list. It mirrors the order used by the map line and gives every
+ * reorder, removal, reverse, and clear action a labelled control. The shared
+ * sortable list handles pointer and keyboard reordering; the move buttons keep
+ * a direct one-step action beside each row.
+ */
+export const RoutePlannerPanel = () => {
+  const { t } = useI18n();
+  const workspace = useRouteWorkspace();
+
+  const title = () => {
+    const name = workspace.draft.name.trim();
+
+    return workspace.draft.id !== null && name.length > 0 ? name : t("route.title");
+  };
+
+  return (
+    <Card class="w-full">
+      <RoutePlannerHeader title={title()} />
+
+      <CardContent class="flex flex-col gap-4">
+        <RoutePlannerError />
+        <RoutePlannerToolbar title={title()} />
+        <RouteDraftList />
+      </CardContent>
+
+      <RouteSaveActions />
+    </Card>
   );
 };

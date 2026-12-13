@@ -8,6 +8,10 @@ Each slice mirrors the two sides of the gateway when it owns routes:
 
 `apps/web/src/worker/index.ts` only mounts those routers with `app.route()`.
 
+Client views follow `apps/web/AGENTS.md` → Component size: one exported view per
+file plus small, unexported named parts in the same file, each owning its own
+markup, signals, and actions.
+
 A client-only slice holds state shared across the app, such as
 `workspace/client/workspace-tab-context.tsx`. Views read its provider with the
 matching `use*` hook at the point of use; do not thread its actions down as
