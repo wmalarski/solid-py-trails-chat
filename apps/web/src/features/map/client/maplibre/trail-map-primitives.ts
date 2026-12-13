@@ -4,14 +4,34 @@ import type { Accessor } from "solid-js";
 import { createEffect, createMemo, createSignal, lazyModule } from "solid-js";
 
 import { useChatRouteSelection } from "~/features/chat/client/chat-route-selection";
+import {
+  EMPTY_TRAIL_ENDPOINTS,
+  trailEndpointCollection,
+} from "~/features/map/client/data/trail-endpoints";
+import {
+  loadTrailTile,
+  mergeTrailCollections,
+  trailTilesForViewport,
+} from "~/features/map/client/data/trails";
+import {
+  addPlaceLayers,
+  bindPlaceInteractions,
+  PLACE_LAYER_IDS,
+} from "~/features/map/client/layers/trail-map-places";
+import {
+  addRouteLayers,
+  ROUTE_LAYER_IDS,
+  setRouteData,
+} from "~/features/map/client/layers/trail-map-route-layer";
+import { bindRoutePointPicker } from "~/features/map/client/layers/trail-map-route-picker";
+import { routeOverlayCollection } from "~/features/map/client/layers/trail-map-routes";
+import { parseMapView, withMapView } from "~/features/map/client/view/trail-map-url";
 import type { TrailCollection } from "~/features/map/trails";
-import { useRouteWorkspace } from "~/features/route-planner/client/route-workspace-context";
+import { useRouteWorkspace } from "~/features/route-planner/client/workspace/route-workspace-context";
 import { useWorkspaceTab } from "~/features/workspace/client/workspace-tab-context";
 import type { HonoClient } from "~/integrations/hono-client/create-client";
 import { useI18n } from "~/integrations/i18n";
 
-import { EMPTY_TRAIL_ENDPOINTS, trailEndpointCollection } from "./data/trail-endpoints";
-import { loadTrailTile, mergeTrailCollections, trailTilesForViewport } from "./data/trails";
 import {
   addTerrainLayer,
   addTrailLayers,
@@ -22,11 +42,6 @@ import {
 } from "./trail-map-maplibre";
 import type { MapStatus, TrailLoadStatus } from "./trail-map-model";
 import { STYLE_URL } from "./trail-map-model";
-import { addPlaceLayers, bindPlaceInteractions, PLACE_LAYER_IDS } from "./trail-map-places";
-import { addRouteLayers, ROUTE_LAYER_IDS, setRouteData } from "./trail-map-route-layer";
-import { bindRoutePointPicker } from "./trail-map-route-picker";
-import { routeOverlayCollection } from "./trail-map-routes";
-import { parseMapView, withMapView } from "./trail-map-url";
 
 /**
  * Reactive primitives behind the map canvas.

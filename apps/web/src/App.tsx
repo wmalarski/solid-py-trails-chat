@@ -4,11 +4,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@app/ui/tabs";
 
 import { ChatRouteSelectionProvider } from "./features/chat/client/chat-route-selection";
 import { ChatView } from "./features/chat/client/chat-view";
-import { MapViewProvider } from "./features/map/client/map-view-context";
 import { TrailMap } from "./features/map/client/trail-map";
-import { RouteLibraryPanel } from "./features/route-planner/client/route-library-panel";
-import { RoutePlannerPanel } from "./features/route-planner/client/route-planner-panel";
-import { RouteWorkspaceProvider } from "./features/route-planner/client/route-workspace-context";
+import { MapViewProvider } from "./features/map/client/view/map-view-context";
+import { RouteLibraryPanel } from "./features/route-planner/client/panels/route-library-panel";
+import { RoutePlannerPanel } from "./features/route-planner/client/panels/route-planner-panel";
+import { RouteWorkspaceProvider } from "./features/route-planner/client/workspace/route-workspace-context";
 import type { WorkspaceTab } from "./features/workspace/client/workspace-tab-context";
 import {
   useWorkspaceTab,

@@ -1,10 +1,9 @@
 import { Badge } from "@app/ui/badge";
 import { For, Show } from "solid-js";
 
+import { formatRouteCoordinate } from "~/features/route-planner/client/workspace/route-planner-model";
 import type { RoutePlanPoint } from "~/features/route-planner/worker/contract";
 import { useI18n } from "~/integrations/i18n";
-
-import { formatRouteCoordinate } from "./route-planner-model";
 
 const KIND_LABELS = {
   place: "route.points.kind.place",

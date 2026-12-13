@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 
 import { ChatRouteSelectionProvider } from "~/features/chat/client/chat-route-selection";
-import { MapViewProvider } from "~/features/map/client/map-view-context";
+import { MapViewProvider } from "~/features/map/client/view/map-view-context";
+import { RouteWorkspaceProvider } from "~/features/route-planner/client/workspace/route-workspace-context";
 import {
   createRoutePlannerHandlers,
   createRoutePlannerMockState,
@@ -9,7 +10,6 @@ import {
 import { WorkspaceTabProvider } from "~/features/workspace/client/workspace-tab-context";
 
 import { RouteLibraryPanel } from "./route-library-panel";
-import { RouteWorkspaceProvider } from "./route-workspace-context";
 
 const seededHandlers = createRoutePlannerHandlers();
 const emptyState = createRoutePlannerMockState();

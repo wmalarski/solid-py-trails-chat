@@ -3,7 +3,7 @@
  * Drawing policy lives in the map slice; the route planner owns the points.
  */
 
-import type { NewRoutePoint } from "~/features/route-planner/client/route-planner-model";
+import type { NewRoutePoint } from "~/features/route-planner/client/workspace/route-planner-model";
 
 export type RouteFeatureCollection = {
   type: "FeatureCollection";

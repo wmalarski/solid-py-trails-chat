@@ -1,13 +1,16 @@
 import { onSettled } from "solid-js";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 
-import { MapViewProvider } from "~/features/map/client/map-view-context";
+import { MapViewProvider } from "~/features/map/client/view/map-view-context";
+import type { NewRoutePoint } from "~/features/route-planner/client/workspace/route-planner-model";
+import {
+  RouteWorkspaceProvider,
+  useRouteWorkspace,
+} from "~/features/route-planner/client/workspace/route-workspace-context";
 import type { RoutePlan } from "~/features/route-planner/worker/contract";
 import { createRoutePlannerHandlers } from "~/features/route-planner/worker/route-planner.mocks";
 
-import type { NewRoutePoint } from "./route-planner-model";
 import { RoutePlannerPanel } from "./route-planner-panel";
-import { RouteWorkspaceProvider, useRouteWorkspace } from "./route-workspace-context";
 
 const points: NewRoutePoint[] = [
   {

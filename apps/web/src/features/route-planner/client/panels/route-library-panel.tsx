@@ -8,13 +8,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { createMemo, createSignal, Errored, For, Loading, Show } from "solid-js";
 
 import { useChatRouteSelection } from "~/features/chat/client/chat-route-selection";
-import { ShowOnMapButton } from "~/features/map/client/show-on-map-button";
+import { ShowOnMapButton } from "~/features/map/client/view/show-on-map-button";
+import { useRouteWorkspace } from "~/features/route-planner/client/workspace/route-workspace-context";
 import type { RouteFolder, RoutePlan } from "~/features/route-planner/worker/contract";
 import { useWorkspaceTab } from "~/features/workspace/client/workspace-tab-context";
 import { useI18n } from "~/integrations/i18n";
 
 import { RoutePointList } from "./route-point-list";
-import { useRouteWorkspace } from "./route-workspace-context";
 
 const NO_FOLDER = "none";
 const CANCEL_LABEL = "library.cancel";

@@ -1,4 +1,9 @@
-import { INITIAL_CENTER, INITIAL_ZOOM, MAX_ZOOM, MIN_ZOOM } from "./trail-map-model";
+import {
+  INITIAL_CENTER,
+  INITIAL_ZOOM,
+  MAX_ZOOM,
+  MIN_ZOOM,
+} from "~/features/map/client/maplibre/trail-map-model";
 
 /**
  * The map viewport is shareable: `lat`, `lng`, and `zoom` live in the page's

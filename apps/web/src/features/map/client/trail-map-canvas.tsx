@@ -2,7 +2,6 @@ import { Show } from "solid-js";
 
 import { useHonoClientContext } from "~/integrations/hono-client/hono-client-context";
 
-import { useMapView } from "./map-view-context";
 import {
   createTrailMap,
   createTrailMapInteractions,
@@ -10,8 +9,9 @@ import {
   createTrailMapUrl,
   createTrailRouteData,
   createTrailViewport,
-} from "./trail-map-primitives";
+} from "./maplibre/trail-map-primitives";
 import { TrailMapLegend, TrailMapStatus, TrailMapTrailStatus } from "./trail-map-ui";
+import { useMapView } from "./view/map-view-context";
 
 /**
  * The map pane. It composes the reactive map primitives: one creates the

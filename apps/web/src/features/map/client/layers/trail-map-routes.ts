@@ -5,7 +5,7 @@
 
 import type { Accessor } from "solid-js";
 
-import type { NewRoutePoint } from "~/features/route-planner/client/route-planner-model";
+import type { NewRoutePoint } from "~/features/route-planner/client/workspace/route-planner-model";
 import type { RoutePlan } from "~/features/route-planner/worker/contract";
 import type { WorkspaceTab } from "~/features/workspace/client/workspace-tab-context";
 

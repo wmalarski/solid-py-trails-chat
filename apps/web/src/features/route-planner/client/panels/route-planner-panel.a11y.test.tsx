@@ -4,14 +4,17 @@ import { onSettled } from "solid-js";
 import { describe, expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser/context";
 
-import { MapViewProvider } from "~/features/map/client/map-view-context";
+import { MapViewProvider } from "~/features/map/client/view/map-view-context";
+import type { RoutePlannerClient } from "~/features/route-planner/client/workspace/route-planner-client";
+import type { NewRoutePoint } from "~/features/route-planner/client/workspace/route-planner-model";
+import {
+  RouteWorkspaceProvider,
+  useRouteWorkspace,
+} from "~/features/route-planner/client/workspace/route-workspace-context";
 import type { RoutePlan } from "~/features/route-planner/worker/contract";
 import { I18nContextProvider } from "~/integrations/i18n";
 
-import type { RoutePlannerClient } from "./route-planner-client";
-import type { NewRoutePoint } from "./route-planner-model";
 import { RoutePlannerPanel } from "./route-planner-panel";
-import { RouteWorkspaceProvider, useRouteWorkspace } from "./route-workspace-context";
 
 const points: NewRoutePoint[] = [
   {

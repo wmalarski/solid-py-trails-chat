@@ -12,14 +12,6 @@ import type {
 } from "maplibre-gl";
 import { Show } from "solid-js";
 
-import { AddToRouteButton } from "~/features/route-planner/client/route-planner-add-button";
-import type {
-  NewRoutePoint,
-  RoutePointTarget,
-} from "~/features/route-planner/client/route-planner-model";
-import { formatRouteCoordinate } from "~/features/route-planner/client/route-planner-model";
-import type { useI18n } from "~/integrations/i18n";
-
 import {
   featureCoordinate,
   MARKER_STYLES,
@@ -29,7 +21,14 @@ import {
   placeKindLabel,
   placeName,
   POI_KINDS,
-} from "./trail-map-model";
+} from "~/features/map/client/maplibre/trail-map-model";
+import { AddToRouteButton } from "~/features/route-planner/client/route-planner-add-button";
+import type {
+  NewRoutePoint,
+  RoutePointTarget,
+} from "~/features/route-planner/client/workspace/route-planner-model";
+import { formatRouteCoordinate } from "~/features/route-planner/client/workspace/route-planner-model";
+import type { useI18n } from "~/integrations/i18n";
 
 type MaplibreModule = { Popup: new (options?: PopupOptions) => MapLibrePopup };
 type Translate = ReturnType<typeof useI18n>["t"];

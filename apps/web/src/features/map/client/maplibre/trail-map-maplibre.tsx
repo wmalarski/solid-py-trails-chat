@@ -12,18 +12,18 @@ import type {
 } from "maplibre-gl";
 import { Show } from "solid-js";
 
+import type { TrailEndpointCollection } from "~/features/map/client/data/trail-endpoints";
+import { EMPTY_TRAIL_ENDPOINTS } from "~/features/map/client/data/trail-endpoints";
+import { offsetTrailCollection } from "~/features/map/client/data/trails";
 import type { TrailCollection } from "~/features/map/trails";
 import { EMPTY_TRAILS } from "~/features/map/trails";
 import { AddToRouteButton } from "~/features/route-planner/client/route-planner-add-button";
 import type {
   NewRoutePoint,
   RoutePointTarget,
-} from "~/features/route-planner/client/route-planner-model";
+} from "~/features/route-planner/client/workspace/route-planner-model";
 import type { useI18n } from "~/integrations/i18n";
 
-import type { TrailEndpointCollection } from "./data/trail-endpoints";
-import { EMPTY_TRAIL_ENDPOINTS } from "./data/trail-endpoints";
-import { offsetTrailCollection } from "./data/trails";
 import {
   featureCoordinate,
   isRouteColour,

@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 
 import { chatErrorHandler, chatHandler } from "~/features/chat/worker/chat.mocks";
-import { MapViewProvider } from "~/features/map/client/map-view-context";
-import { RouteWorkspaceProvider } from "~/features/route-planner/client/route-workspace-context";
+import { MapViewProvider } from "~/features/map/client/view/map-view-context";
+import { RouteWorkspaceProvider } from "~/features/route-planner/client/workspace/route-workspace-context";
 import { createRoutePlannerHandlers } from "~/features/route-planner/worker/route-planner.mocks";
 
 import { ChatRouteSelectionProvider } from "./chat-route-selection";

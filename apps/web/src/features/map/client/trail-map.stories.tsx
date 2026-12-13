@@ -2,8 +2,8 @@ import type { Meta, StoryObj } from "storybook-solidjs-vite";
 import { createJSXDecorator } from "storybook-solidjs-vite";
 
 import { ChatRouteSelectionProvider } from "~/features/chat/client/chat-route-selection";
-import { MapViewProvider } from "~/features/map/client/map-view-context";
-import { RouteWorkspaceProvider } from "~/features/route-planner/client/route-workspace-context";
+import { MapViewProvider } from "~/features/map/client/view/map-view-context";
+import { RouteWorkspaceProvider } from "~/features/route-planner/client/workspace/route-workspace-context";
 import { WorkspaceTabProvider } from "~/features/workspace/client/workspace-tab-context";
 
 import {

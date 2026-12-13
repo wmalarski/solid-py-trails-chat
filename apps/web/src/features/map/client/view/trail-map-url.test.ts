@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { INITIAL_CENTER, INITIAL_ZOOM } from "./trail-map-model";
+import { INITIAL_CENTER, INITIAL_ZOOM } from "~/features/map/client/maplibre/trail-map-model";
+
 import { parseMapView, withMapView } from "./trail-map-url";
 
 describe("parseMapView", () => {

@@ -11,8 +11,8 @@ import { AddToRouteButton } from "~/features/route-planner/client/route-planner-
 import type {
   NewRoutePoint,
   RoutePointTarget,
-} from "~/features/route-planner/client/route-planner-model";
-import { formatRouteCoordinate } from "~/features/route-planner/client/route-planner-model";
+} from "~/features/route-planner/client/workspace/route-planner-model";
+import { formatRouteCoordinate } from "~/features/route-planner/client/workspace/route-planner-model";
 import type { useI18n } from "~/integrations/i18n";
 
 type MaplibreModule = { Popup: new (options?: PopupOptions) => MapLibrePopup };

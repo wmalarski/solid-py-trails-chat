@@ -3,14 +3,14 @@ import { describe, expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser/context";
 
 import { ChatRouteSelectionProvider } from "~/features/chat/client/chat-route-selection";
-import { MapViewProvider } from "~/features/map/client/map-view-context";
+import { MapViewProvider } from "~/features/map/client/view/map-view-context";
+import type { RoutePlannerClient } from "~/features/route-planner/client/workspace/route-planner-client";
+import { RouteWorkspaceProvider } from "~/features/route-planner/client/workspace/route-workspace-context";
 import type { RoutePlan } from "~/features/route-planner/worker/contract";
 import { WorkspaceTabProvider } from "~/features/workspace/client/workspace-tab-context";
 import { I18nContextProvider } from "~/integrations/i18n";
 
 import { RouteLibraryPanel } from "./route-library-panel";
-import type { RoutePlannerClient } from "./route-planner-client";
-import { RouteWorkspaceProvider } from "./route-workspace-context";
 
 const route: RoutePlan = {
   id: "route-a11y",

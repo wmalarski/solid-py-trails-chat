@@ -4,9 +4,9 @@ import type { Map as MapLibreMap } from "maplibre-gl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser/context";
 
-import { MapViewProvider } from "~/features/map/client/map-view-context";
-import type { RoutePlannerClient } from "~/features/route-planner/client/route-planner-client";
-import { RouteWorkspaceProvider } from "~/features/route-planner/client/route-workspace-context";
+import { MapViewProvider } from "~/features/map/client/view/map-view-context";
+import type { RoutePlannerClient } from "~/features/route-planner/client/workspace/route-planner-client";
+import { RouteWorkspaceProvider } from "~/features/route-planner/client/workspace/route-workspace-context";
 import type { RoutePlan } from "~/features/route-planner/worker/contract";
 import { HonoClientContextProvider } from "~/integrations/hono-client/hono-client-context";
 import { I18nContextProvider } from "~/integrations/i18n";

@@ -8,7 +8,9 @@ import {
   ChatRouteSelectionProvider,
   useChatRouteSelection,
 } from "~/features/chat/client/chat-route-selection";
-import { MapViewProvider } from "~/features/map/client/map-view-context";
+import { MapViewProvider } from "~/features/map/client/view/map-view-context";
+import type { RoutePlannerClient } from "~/features/route-planner/client/workspace/route-planner-client";
+import { RouteWorkspaceProvider } from "~/features/route-planner/client/workspace/route-workspace-context";
 import type { RoutePlan } from "~/features/route-planner/worker/contract";
 import {
   useWorkspaceTab,
@@ -17,8 +19,6 @@ import {
 import { I18nContextProvider } from "~/integrations/i18n";
 
 import { RouteLibraryPanel } from "./route-library-panel";
-import type { RoutePlannerClient } from "./route-planner-client";
-import { RouteWorkspaceProvider } from "./route-workspace-context";
 
 const timestamp = "2026-01-01T08:00:00.000Z";
 

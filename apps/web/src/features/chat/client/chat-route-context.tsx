@@ -11,9 +11,9 @@ import {
 import { Label } from "@app/ui/label";
 import { Errored, For, Loading, Show } from "solid-js";
 
-import { ShowOnMapButton } from "~/features/map/client/show-on-map-button";
-import { RoutePointList } from "~/features/route-planner/client/route-point-list";
-import { useRouteWorkspace } from "~/features/route-planner/client/route-workspace-context";
+import { ShowOnMapButton } from "~/features/map/client/view/show-on-map-button";
+import { RoutePointList } from "~/features/route-planner/client/panels/route-point-list";
+import { useRouteWorkspace } from "~/features/route-planner/client/workspace/route-workspace-context";
 import type { RoutePlan } from "~/features/route-planner/worker/contract";
 import { useI18n } from "~/integrations/i18n";
 

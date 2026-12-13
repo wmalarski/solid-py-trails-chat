@@ -25,12 +25,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Sortable, SortableHandle, SortableItem } from "@app/ui/sortable";
 import { createSignal, Errored, For, Loading, Show } from "solid-js";
 
-import { ShowOnMapButton } from "~/features/map/client/show-on-map-button";
+import { ShowOnMapButton } from "~/features/map/client/view/show-on-map-button";
+import type { RoutePoint } from "~/features/route-planner/client/workspace/route-planner-model";
+import { useRouteWorkspace } from "~/features/route-planner/client/workspace/route-workspace-context";
 import type { RouteFolder } from "~/features/route-planner/worker/contract";
 import { useI18n } from "~/integrations/i18n";
-
-import type { RoutePoint } from "./route-planner-model";
-import { useRouteWorkspace } from "./route-workspace-context";
 
 const NO_FOLDER = "none";
 const FOLDER_LABEL = "route.folder";

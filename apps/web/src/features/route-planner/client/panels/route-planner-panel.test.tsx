@@ -5,7 +5,13 @@ import { onSettled } from "solid-js";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser/context";
 
-import { MapViewProvider } from "~/features/map/client/map-view-context";
+import { MapViewProvider } from "~/features/map/client/view/map-view-context";
+import type { RoutePlannerClient } from "~/features/route-planner/client/workspace/route-planner-client";
+import type { NewRoutePoint } from "~/features/route-planner/client/workspace/route-planner-model";
+import {
+  RouteWorkspaceProvider,
+  useRouteWorkspace,
+} from "~/features/route-planner/client/workspace/route-workspace-context";
 import type {
   CreateRouteInput,
   RoutePlan,
@@ -13,10 +19,7 @@ import type {
 } from "~/features/route-planner/worker/contract";
 import { I18nContextProvider } from "~/integrations/i18n";
 
-import type { RoutePlannerClient } from "./route-planner-client";
-import type { NewRoutePoint } from "./route-planner-model";
 import { RoutePlannerPanel } from "./route-planner-panel";
-import { RouteWorkspaceProvider, useRouteWorkspace } from "./route-workspace-context";
 
 const timestamp = "2026-01-01T08:00:00.000Z";
 const pointOnMapText = /Point on map/u;

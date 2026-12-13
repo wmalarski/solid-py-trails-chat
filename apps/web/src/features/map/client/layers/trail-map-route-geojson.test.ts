@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import type { RoutePoint } from "~/features/route-planner/client/route-planner-model";
+import type { RoutePoint } from "~/features/route-planner/client/workspace/route-planner-model";
 
 import { routeFeatureCollection, routeLinesFeatureCollection } from "./trail-map-route-geojson";
 

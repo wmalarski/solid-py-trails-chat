@@ -8,14 +8,14 @@ import { For, Show } from "solid-js";
 
 import { useI18n } from "~/integrations/i18n";
 
-import type { MapStatus, TrailLoadStatus } from "./trail-map-model";
+import type { MapStatus, TrailLoadStatus } from "./maplibre/trail-map-model";
 import {
   LEGEND_SWATCHES,
   legendLabel,
   MARKER_STYLES,
   ROUTE_COLOURS,
   TRAIL_ENDPOINT_STYLE,
-} from "./trail-map-model";
+} from "./maplibre/trail-map-model";
 
 const MARKER_LEGEND = [
   { label: "map.legend.peak", swatch: MARKER_STYLES.peak.swatch },
