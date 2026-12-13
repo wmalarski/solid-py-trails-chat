@@ -7,6 +7,7 @@ import type { RequestHandler } from "msw";
 import { getResponse, http, HttpResponse } from "msw";
 
 import { chatHandlers } from "~/features/chat/worker/chat.mocks";
+import { createRoutePlannerHandlers } from "~/features/route-planner/worker/route-planner.mocks";
 
 import type { PerformanceBudget, WebVitalName, WebVitals } from "./performance";
 import { defaultPerformanceBudget, installWebVitals } from "./performance";
@@ -80,7 +81,9 @@ export const test = base.extend<
   msw: [
     async ({ context, handlers }, use) => {
       // Copy so `msw.use(...)` does not mutate the array a `test.use` caller owns.
-      const active = [...handlers];
+      // Route-planner handlers start below the caller's list so a test override
+      // wins, and get a fresh state for every test.
+      const active = [...createRoutePlannerHandlers(), ...handlers];
 
       await context.route("**/*", async (route) => {
         const response = await getResponse(active, toRequest(route.request()));

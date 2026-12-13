@@ -4,12 +4,12 @@ import type { Accessor } from "solid-js";
 import { createEffect, createMemo, createSignal, lazyModule } from "solid-js";
 
 import type { TrailCollection } from "~/features/map/trails";
-import { useRoutePlanner } from "~/features/route-planner/client/route-planner-context";
 import {
   addRouteLayers,
   ROUTE_LAYER_IDS,
   setRouteData,
 } from "~/features/route-planner/client/route-planner-layer";
+import { useRouteWorkspace } from "~/features/route-planner/client/route-workspace-context";
 import type { HonoClient } from "~/integrations/hono-client/create-client";
 import { useI18n } from "~/integrations/i18n";
 
@@ -203,7 +203,7 @@ export const createTrailMapInteractions = (options: {
   maplibre: Accessor<MaplibreModule | undefined>;
 }) => {
   const { t } = useI18n();
-  const route = useRoutePlanner();
+  const route = useRouteWorkspace();
 
   createEffect(
     () => ({ map: options.map(), maplibre: options.maplibre() }),
@@ -230,10 +230,10 @@ export const createTrailMapInteractions = (options: {
 
 /** Mirrors the planner list into the route source, including the seed after load. */
 export const createTrailRouteData = (map: Accessor<MapLibreMap | undefined>) => {
-  const routePlanner = useRoutePlanner();
+  const routePlanner = useRouteWorkspace();
 
   createEffect(
-    () => ({ map: map(), points: routePlanner.points() }),
+    () => ({ map: map(), points: [...routePlanner.draft.points] }),
     (state) => {
       if (state.map) {
         setRouteData(state.map, state.points);

@@ -73,6 +73,9 @@ const routeFolderSchema = v.object({
   updatedAt: v.string(),
 });
 
+/** A saved folder. */
+export type RouteFolder = v.InferOutput<typeof routeFolderSchema>;
+
 /** A saved route as returned by the gateway. */
 const routePlanSchema = v.object({
   id: v.string(),

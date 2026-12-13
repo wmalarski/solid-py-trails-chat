@@ -1,8 +1,12 @@
+import { onSettled } from "solid-js";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 
-import { RoutePlannerProvider } from "./route-planner-context";
+import type { RoutePlan } from "~/features/route-planner/worker/contract";
+import { createRoutePlannerHandlers } from "~/features/route-planner/worker/route-planner.mocks";
+
 import type { NewRoutePoint } from "./route-planner-model";
 import { RoutePlannerPanel } from "./route-planner-panel";
+import { RouteWorkspaceProvider, useRouteWorkspace } from "./route-workspace-context";
 
 const points: NewRoutePoint[] = [
   {
@@ -28,9 +32,50 @@ const points: NewRoutePoint[] = [
   },
 ];
 
+const seededRoute: RoutePlan = {
+  id: "route-story",
+  name: "Giewont loop",
+  folderId: "folder-alpine",
+  points: points.map(({ key, name, detail, kind, coordinates }) => ({
+    key,
+    name,
+    detail,
+    kind,
+    coordinates,
+  })),
+  done: false,
+  visible: true,
+  createdAt: "2026-01-01T08:00:00.000Z",
+  updatedAt: "2026-01-01T08:00:00.000Z",
+};
+
+const SeededPanel = () => {
+  const workspace = useRouteWorkspace();
+
+  onSettled(() => workspace.openRoute(seededRoute));
+
+  return <RoutePlannerPanel />;
+};
+
+const UnsavedPanel = () => {
+  const workspace = useRouteWorkspace();
+
+  onSettled(() => {
+    workspace.openRoute(seededRoute);
+    workspace.setDraftName("Giewont loop (new)");
+  });
+
+  return <RoutePlannerPanel />;
+};
+
+const routePlannerHandlers = createRoutePlannerHandlers();
+
 const meta = {
   title: "Web/Route Planner",
   component: RoutePlannerPanel,
+  parameters: {
+    msw: { handlers: routePlannerHandlers },
+  },
   render: () => (
     <div class="w-[32rem] max-w-full">
       <RoutePlannerPanel />
@@ -41,22 +86,35 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The empty state until the user adds a map point. */
+/** The empty draft until the user adds a map point or opens a saved route. */
 export const Empty: Story = {
   render: () => (
-    <div class="w-[32rem] max-w-full">
-      <RoutePlannerPanel />
-    </div>
-  ),
-};
-
-/** A populated route; drag a row or use the arrow buttons to reorder it. */
-export const WithPoints: Story = {
-  render: () => (
-    <RoutePlannerProvider sourcePoints={points}>
+    <RouteWorkspaceProvider>
       <div class="w-[32rem] max-w-full">
         <RoutePlannerPanel />
       </div>
-    </RoutePlannerProvider>
+    </RouteWorkspaceProvider>
+  ),
+};
+
+/** A saved route loaded into the planner; drag a row or use the arrows to reorder it. */
+export const WithPoints: Story = {
+  render: () => (
+    <RouteWorkspaceProvider>
+      <div class="w-[32rem] max-w-full">
+        <SeededPanel />
+      </div>
+    </RouteWorkspaceProvider>
+  ),
+};
+
+/** The unsaved-changes marker appears as soon as a field or point changes. */
+export const Unsaved: Story = {
+  render: () => (
+    <RouteWorkspaceProvider>
+      <div class="w-[32rem] max-w-full">
+        <UnsavedPanel />
+      </div>
+    </RouteWorkspaceProvider>
   ),
 };

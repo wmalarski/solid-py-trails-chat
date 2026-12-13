@@ -27,6 +27,10 @@
       "types": "./src/components/ui/label/index.ts",
       "default": "./src/components/ui/label/index.ts"
     },
+    "./select": {
+      "types": "./src/components/ui/select/index.ts",
+      "default": "./src/components/ui/select/index.ts"
+    },
     "./separator": {
       "types": "./src/components/ui/separator/index.ts",
       "default": "./src/components/ui/separator/index.ts"
@@ -34,6 +38,10 @@
     "./spinner": {
       "types": "./src/components/ui/spinner/index.ts",
       "default": "./src/components/ui/spinner/index.ts"
+    },
+    "./tabs": {
+      "types": "./src/components/ui/tabs/index.ts",
+      "default": "./src/components/ui/tabs/index.ts"
     },
     "./cn": {
       "types": "./src/lib/utils.ts",

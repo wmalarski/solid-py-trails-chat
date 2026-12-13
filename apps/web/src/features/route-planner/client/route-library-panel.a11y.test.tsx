@@ -1,0 +1,106 @@
+import { expectNoA11yViolations } from "@ui/test/a11y";
+import { describe, expect, it } from "vite-plus/test";
+import { page } from "vite-plus/test/browser/context";
+
+import type { RoutePlan } from "~/features/route-planner/worker/contract";
+import { I18nContextProvider } from "~/integrations/i18n";
+
+import { RouteLibraryPanel } from "./route-library-panel";
+import type { RoutePlannerClient } from "./route-planner-client";
+import { RouteWorkspaceProvider } from "./route-workspace-context";
+
+const route: RoutePlan = {
+  id: "route-a11y",
+  name: "Giewont loop",
+  folderId: "folder-alpine",
+  points: [],
+  done: true,
+  visible: false,
+  createdAt: "2026-01-01T08:00:00.000Z",
+  updatedAt: "2026-01-01T08:00:00.000Z",
+};
+
+const emptyClient: RoutePlannerClient = {
+  list: () => Promise.resolve({ routes: [], folders: [] }),
+  create: () => Promise.resolve(route),
+  update: () => Promise.resolve(route),
+  remove: () => Promise.resolve(),
+  createFolder: () =>
+    Promise.resolve({
+      id: "folder-new",
+      name: "New",
+      createdAt: "2026-01-01T08:00:00.000Z",
+      updatedAt: "2026-01-01T08:00:00.000Z",
+    }),
+  updateFolder: () =>
+    Promise.resolve({
+      id: "folder-alpine",
+      name: "Alpine",
+      createdAt: "2026-01-01T08:00:00.000Z",
+      updatedAt: "2026-01-01T08:00:00.000Z",
+    }),
+  removeFolder: () => Promise.resolve(),
+  setFolderVisibility: () => Promise.resolve([route]),
+};
+
+const seededClient: RoutePlannerClient = {
+  ...emptyClient,
+  list: () =>
+    Promise.resolve({
+      routes: [route],
+      folders: [
+        {
+          id: "folder-alpine",
+          name: "Alpine",
+          createdAt: "2026-01-01T08:00:00.000Z",
+          updatedAt: "2026-01-01T08:00:00.000Z",
+        },
+      ],
+    }),
+};
+
+describe("Route library panel", () => {
+  it("has no WCAG violations in the empty state", async () => {
+    await expectNoA11yViolations(
+      () => (
+        <I18nContextProvider>
+          <RouteWorkspaceProvider client={emptyClient}>
+            <div class="w-[32rem] max-w-full">
+              <RouteLibraryPanel onOpenRoute={() => {}} onNewRoute={() => {}} />
+            </div>
+          </RouteWorkspaceProvider>
+        </I18nContextProvider>
+      ),
+      {
+        ready: async () => {
+          await expect
+            .element(
+              page.getByText("No saved routes yet. Plan a route and save it to see it here."),
+            )
+            .toBeVisible();
+        },
+      },
+    );
+  });
+
+  it("has no WCAG violations with folders and routes", async () => {
+    await expectNoA11yViolations(
+      () => (
+        <I18nContextProvider>
+          <RouteWorkspaceProvider client={seededClient}>
+            <div class="w-[32rem] max-w-full">
+              <RouteLibraryPanel onOpenRoute={() => {}} onNewRoute={() => {}} />
+            </div>
+          </RouteWorkspaceProvider>
+        </I18nContextProvider>
+      ),
+      {
+        ready: async () => {
+          await expect
+            .element(page.getByRole("button", { name: "Edit Giewont loop" }))
+            .toBeVisible();
+        },
+      },
+    );
+  });
+});

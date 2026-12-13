@@ -1,30 +1,79 @@
+import { Alert, AlertDescription, AlertTitle } from "@app/ui/alert";
 import { Badge } from "@app/ui/badge";
 import { Button } from "@app/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@app/ui/card";
 import { cn } from "@app/ui/cn";
-import { createSignal, For, Show } from "solid-js";
+import { Input } from "@app/ui/input";
+import { Label } from "@app/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@app/ui/select";
+import { createSignal, Errored, For, Loading, Show } from "solid-js";
 
+import type { RouteFolder } from "~/features/route-planner/worker/contract";
 import { useI18n } from "~/integrations/i18n";
 
-import { useRoutePlanner } from "./route-planner-context";
+import { useRouteWorkspace } from "./route-workspace-context";
+
+const NO_FOLDER = "none";
+const FOLDER_LABEL = "route.folder";
+
+const DraftFolderSelect = (props: { folders: RouteFolder[] }) => {
+  const { t } = useI18n();
+  const workspace = useRouteWorkspace();
+
+  return (
+    <Select
+      value={workspace.draft.folderId ?? NO_FOLDER}
+      onValueChange={(value) =>
+        workspace.setDraftFolder(value === null || value === NO_FOLDER ? null : value)
+      }
+    >
+      <SelectTrigger aria-label={t(FOLDER_LABEL)} class="w-full">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent class="w-(--anchor-width)">
+        <SelectItem value={NO_FOLDER}>{t("route.noFolder")}</SelectItem>
+        <For each={props.folders} keyed={(folder) => folder.id}>
+          {(folder) => <SelectItem value={folder().id}>{folder().name}</SelectItem>}
+        </For>
+      </SelectContent>
+    </Select>
+  );
+};
+
+const DisabledFolderSelect = () => {
+  const { t } = useI18n();
+
+  return (
+    <Select disabled value={NO_FOLDER}>
+      <SelectTrigger aria-label={t(FOLDER_LABEL)} class="w-full">
+        <SelectValue />
+      </SelectTrigger>
+    </Select>
+  );
+};
 
 /**
  * The route list. It mirrors the order used by the map line and gives every
- * reorder, removal, reverse, and reset action a labelled control. Native drag
+ * reorder, removal, reverse, and clear action a labelled control. Native drag
  * handles the pointer path; the move buttons keep the same actions keyboard
  * reachable.
  */
 export const RoutePlannerPanel = () => {
   const { t } = useI18n();
-  const route = useRoutePlanner();
+  const workspace = useRouteWorkspace();
   const [draggingId, setDraggingId] = createSignal<string | null>(null);
   const [dropTargetId, setDropTargetId] = createSignal<string | null>(null);
 
   const move = (from: number, to: number) => {
-    route.movePoint(from, to);
+    workspace.movePoint(from, to);
     setDraggingId(null);
     setDropTargetId(null);
   };
+
+  const canSave = () =>
+    workspace.draft.name.trim().length > 0 &&
+    !workspace.saving() &&
+    (workspace.draft.id === null || workspace.draft.dirty);
 
   return (
     <Card class="w-full">
@@ -33,16 +82,112 @@ export const RoutePlannerPanel = () => {
         <CardDescription>{t("route.description")}</CardDescription>
       </CardHeader>
 
-      <CardContent class="flex flex-col gap-3">
+      <CardContent class="flex flex-col gap-4">
+        <div class="flex flex-col gap-2">
+          <Label for="route-draft-name">{t("route.name")}</Label>
+          <Input
+            id="route-draft-name"
+            value={workspace.draft.name}
+            placeholder={t("route.namePlaceholder")}
+            onValueChange={(name) => workspace.setDraftName(name)}
+          />
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <span class="text-sm font-medium">{t(FOLDER_LABEL)}</span>
+          <Errored fallback={<DisabledFolderSelect />}>
+            <Loading fallback={<DisabledFolderSelect />}>
+              <DraftFolderSelect folders={workspace.folders()} />
+            </Loading>
+          </Errored>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            size="xs"
+            variant={workspace.draft.done ? "secondary" : "outline"}
+            aria-pressed={workspace.draft.done ? "true" : "false"}
+            onClick={() => workspace.setDraftDone(!workspace.draft.done)}
+          >
+            {workspace.draft.done ? t("route.done") : t("route.notDone")}
+          </Button>
+          <Button
+            type="button"
+            size="xs"
+            variant={workspace.draft.visible ? "secondary" : "outline"}
+            aria-pressed={workspace.draft.visible ? "true" : "false"}
+            onClick={() => workspace.setDraftVisible(!workspace.draft.visible)}
+          >
+            {workspace.draft.visible ? t("route.visible") : t("route.hidden")}
+          </Button>
+          <Show when={workspace.draft.dirty}>
+            <Badge variant="destructive">{t("route.unsaved")}</Badge>
+          </Show>
+          <Show when={!workspace.draft.dirty && workspace.draft.id !== null}>
+            <Badge variant="outline">{t("route.saved")}</Badge>
+          </Show>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5">
+          <Button
+            type="button"
+            size="sm"
+            disabled={!canSave()}
+            onClick={() => void workspace.saveDraft()}
+          >
+            {workspace.saving() ? t("route.saving") : t("route.save")}
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={
+              workspace.saving() ||
+              workspace.draft.id === null ||
+              workspace.draft.name.trim().length === 0
+            }
+            onClick={() => void workspace.saveAsNew()}
+          >
+            {t("route.saveAsNew")}
+          </Button>
+          <Button type="button" size="sm" variant="ghost" onClick={() => workspace.newDraft()}>
+            {t("route.newRoute")}
+          </Button>
+        </div>
+
+        <Show when={workspace.error()}>
+          {(failure) => (
+            <Alert variant="destructive">
+              <AlertTitle>{t("library.error.title")}</AlertTitle>
+              <AlertDescription>
+                <p>{failure().message}</p>
+                <p class="text-xs">{t("library.error.code", { code: failure().code })}</p>
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  class="mt-2"
+                  onClick={() => workspace.clearError()}
+                >
+                  {t("library.cancel")}
+                </Button>
+              </AlertDescription>
+            </Alert>
+          )}
+        </Show>
+
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <Badge variant="secondary">{t("route.count", { count: route.points().length })}</Badge>
+          <Badge variant="secondary">
+            {t("route.count", { count: workspace.draft.points.length })}
+          </Badge>
           <div class="flex items-center gap-1.5">
             <Button
               type="button"
               size="xs"
               variant="outline"
-              disabled={route.points().length < 2}
-              onClick={() => route.reverse()}
+              disabled={workspace.draft.points.length < 2}
+              onClick={() => workspace.reverse()}
             >
               {t("route.reverse")}
             </Button>
@@ -50,8 +195,8 @@ export const RoutePlannerPanel = () => {
               type="button"
               size="xs"
               variant="destructive"
-              disabled={route.points().length === 0}
-              onClick={() => route.reset()}
+              disabled={workspace.draft.points.length === 0}
+              onClick={() => workspace.clearPoints()}
             >
               {t("route.clear")}
             </Button>
@@ -59,11 +204,11 @@ export const RoutePlannerPanel = () => {
         </div>
 
         <Show
-          when={route.points().length > 0}
+          when={workspace.draft.points.length > 0}
           fallback={<p class="text-sm text-muted-foreground">{t("route.empty")}</p>}
         >
           <ol class="flex max-h-72 flex-col gap-2 overflow-y-auto pe-1">
-            <For each={route.points()}>
+            <For each={workspace.draft.points}>
               {(point, index) => {
                 const isDragging = () => draggingId() === point.id;
                 const isDropTarget = () => dropTargetId() === point.id && !isDragging();
@@ -98,10 +243,12 @@ export const RoutePlannerPanel = () => {
                     }}
                     onDrop={(event) => {
                       event.preventDefault();
-                      const from = route
-                        .points()
-                        .findIndex((candidate) => candidate.id === draggingId());
-                      const to = route.points().findIndex((candidate) => candidate.id === point.id);
+                      const from = workspace.draft.points.findIndex(
+                        (candidate) => candidate.id === draggingId(),
+                      );
+                      const to = workspace.draft.points.findIndex(
+                        (candidate) => candidate.id === point.id,
+                      );
 
                       if (from !== -1 && to !== -1) {
                         move(from, to);
@@ -150,7 +297,7 @@ export const RoutePlannerPanel = () => {
                         type="button"
                         size="icon-xs"
                         variant="ghost"
-                        disabled={index() === route.points().length - 1}
+                        disabled={index() === workspace.draft.points.length - 1}
                         aria-label={t("route.moveDown", { name: point.name })}
                         onClick={() => move(index(), index() + 1)}
                       >
@@ -161,7 +308,7 @@ export const RoutePlannerPanel = () => {
                         size="icon-xs"
                         variant="ghost"
                         aria-label={t("route.remove", { name: point.name })}
-                        onClick={() => route.removePoint(point.id)}
+                        onClick={() => workspace.removePoint(point.id)}
                       >
                         <span aria-hidden="true">×</span>
                       </Button>

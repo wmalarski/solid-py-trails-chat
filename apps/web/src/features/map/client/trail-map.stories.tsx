@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 import { createJSXDecorator } from "storybook-solidjs-vite";
 
-import { RoutePlannerProvider } from "~/features/route-planner/client/route-planner-context";
+import { RouteWorkspaceProvider } from "~/features/route-planner/client/route-workspace-context";
 
 import {
   trailEmptyHandler,
@@ -31,9 +31,9 @@ const withMapFrame = createJSXDecorator((Story) => (
 ));
 
 const withRoutePlanner = createJSXDecorator((Story) => (
-  <RoutePlannerProvider>
+  <RouteWorkspaceProvider>
     <Story />
-  </RoutePlannerProvider>
+  </RouteWorkspaceProvider>
 ));
 
 const meta = {

@@ -1,13 +1,16 @@
 import type { JSX } from "@solidjs/web";
 import { expectNoA11yViolations } from "@ui/test/a11y";
+import { onSettled } from "solid-js";
 import { describe, expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser/context";
 
+import type { RoutePlan } from "~/features/route-planner/worker/contract";
 import { I18nContextProvider } from "~/integrations/i18n";
 
-import { RoutePlannerProvider } from "./route-planner-context";
+import type { RoutePlannerClient } from "./route-planner-client";
 import type { NewRoutePoint } from "./route-planner-model";
 import { RoutePlannerPanel } from "./route-planner-panel";
+import { RouteWorkspaceProvider, useRouteWorkspace } from "./route-workspace-context";
 
 const points: NewRoutePoint[] = [
   {
@@ -26,9 +29,70 @@ const points: NewRoutePoint[] = [
   },
 ];
 
+const route: RoutePlan = {
+  id: "route-a11y",
+  name: "Giewont loop",
+  folderId: "folder-alpine",
+  points: points.map(({ key, name, detail, kind, coordinates }) => ({
+    key,
+    name,
+    detail,
+    kind,
+    coordinates,
+  })),
+  done: false,
+  visible: true,
+  createdAt: "2026-01-01T08:00:00.000Z",
+  updatedAt: "2026-01-01T08:00:00.000Z",
+};
+
+const client: RoutePlannerClient = {
+  list: () =>
+    Promise.resolve({
+      routes: [route],
+      folders: [
+        {
+          id: "folder-alpine",
+          name: "Alpine",
+          createdAt: "2026-01-01T08:00:00.000Z",
+          updatedAt: "2026-01-01T08:00:00.000Z",
+        },
+      ],
+    }),
+  create: () => Promise.resolve(route),
+  update: () => Promise.resolve(route),
+  remove: () => Promise.resolve(),
+  createFolder: () =>
+    Promise.resolve({
+      id: "folder-new",
+      name: "New",
+      createdAt: "2026-01-01T08:00:00.000Z",
+      updatedAt: "2026-01-01T08:00:00.000Z",
+    }),
+  updateFolder: () =>
+    Promise.resolve({
+      id: "folder-alpine",
+      name: "Alpine",
+      createdAt: "2026-01-01T08:00:00.000Z",
+      updatedAt: "2026-01-01T08:00:00.000Z",
+    }),
+  removeFolder: () => Promise.resolve(),
+  setFolderVisibility: () => Promise.resolve([route]),
+};
+
+const SeededPanel = () => {
+  const workspace = useRouteWorkspace();
+
+  onSettled(() => workspace.openRoute(route));
+
+  return <RoutePlannerPanel />;
+};
+
 const Panel = (props: { children?: JSX.Element }) => (
   <I18nContextProvider>
-    <div class="w-[32rem] max-w-full">{props.children}</div>
+    <RouteWorkspaceProvider client={client}>
+      <div class="w-[32rem] max-w-full">{props.children}</div>
+    </RouteWorkspaceProvider>
   </I18nContextProvider>
 );
 
@@ -36,9 +100,7 @@ describe("Route planner panel", () => {
   it("has no WCAG violations in the empty state", async () => {
     await expectNoA11yViolations(() => (
       <Panel>
-        <RoutePlannerProvider>
-          <RoutePlannerPanel />
-        </RoutePlannerProvider>
+        <RoutePlannerPanel />
       </Panel>
     ));
   });
@@ -47,9 +109,7 @@ describe("Route planner panel", () => {
     await expectNoA11yViolations(
       () => (
         <Panel>
-          <RoutePlannerProvider sourcePoints={points}>
-            <RoutePlannerPanel />
-          </RoutePlannerProvider>
+          <SeededPanel />
         </Panel>
       ),
       {
