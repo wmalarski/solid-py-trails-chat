@@ -169,6 +169,8 @@ const enDict = {
     markDoneLabel: "Mark done",
     markNotDoneLabel: "Mark not done",
     deleteLabel: "Delete",
+    useInChat: "Use in chat: {{name}}",
+    useInChatLabel: "Use in chat",
     moveToFolder: "Move {{name}} to folder",
     renameFolder: "Rename folder {{name}}",
     deleteRoute: "Delete route {{name}}",

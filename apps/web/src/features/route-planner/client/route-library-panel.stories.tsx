@@ -17,13 +17,23 @@ const emptyHandlers = createRoutePlannerHandlers(emptyState);
 const meta = {
   title: "Web/Route Library",
   component: RouteLibraryPanel,
-  args: { onOpenRoute: () => {}, onNewRoute: () => {} },
+  args: {
+    onOpenRoute: () => {},
+    onNewRoute: () => {},
+    onUseInChat: () => {},
+    isInChatContext: () => false,
+  },
   parameters: {
     msw: { handlers: seededHandlers },
   },
   render: () => (
     <div class="w-[32rem] max-w-full">
-      <RouteLibraryPanel onOpenRoute={() => {}} onNewRoute={() => {}} />
+      <RouteLibraryPanel
+        onOpenRoute={() => {}}
+        onNewRoute={() => {}}
+        onUseInChat={() => {}}
+        isInChatContext={() => false}
+      />
     </div>
   ),
 } satisfies Meta<typeof RouteLibraryPanel>;
@@ -36,7 +46,12 @@ export const Default: Story = {
   render: () => (
     <RouteWorkspaceProvider>
       <div class="w-[32rem] max-w-full">
-        <RouteLibraryPanel onOpenRoute={() => {}} onNewRoute={() => {}} />
+        <RouteLibraryPanel
+          onOpenRoute={() => {}}
+          onNewRoute={() => {}}
+          onUseInChat={() => {}}
+          isInChatContext={() => false}
+        />
       </div>
     </RouteWorkspaceProvider>
   ),
@@ -50,7 +65,12 @@ export const Empty: Story = {
   render: () => (
     <RouteWorkspaceProvider>
       <div class="w-[32rem] max-w-full">
-        <RouteLibraryPanel onOpenRoute={() => {}} onNewRoute={() => {}} />
+        <RouteLibraryPanel
+          onOpenRoute={() => {}}
+          onNewRoute={() => {}}
+          onUseInChat={() => {}}
+          isInChatContext={() => false}
+        />
       </div>
     </RouteWorkspaceProvider>
   ),

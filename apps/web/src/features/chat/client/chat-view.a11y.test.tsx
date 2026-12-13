@@ -8,6 +8,7 @@ import type { RoutePlan } from "~/features/route-planner/worker/contract";
 import { HonoClientContextProvider } from "~/integrations/hono-client/hono-client-context";
 import { I18nContextProvider } from "~/integrations/i18n";
 
+import { ChatRouteSelectionProvider } from "./chat-route-selection";
 import { ChatView } from "./chat-view";
 
 const reply = "The Alta Via 1 is best from late June to September.";
@@ -54,9 +55,11 @@ const ChatShell = () => (
   <I18nContextProvider>
     <HonoClientContextProvider>
       <RouteWorkspaceProvider client={client}>
-        <main class="mx-auto w-full max-w-2xl p-4">
-          <ChatView />
-        </main>
+        <ChatRouteSelectionProvider>
+          <main class="mx-auto w-full max-w-2xl p-4">
+            <ChatView />
+          </main>
+        </ChatRouteSelectionProvider>
       </RouteWorkspaceProvider>
     </HonoClientContextProvider>
   </I18nContextProvider>

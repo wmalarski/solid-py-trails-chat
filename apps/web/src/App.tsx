@@ -3,6 +3,10 @@ import "./styles.css";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@app/ui/tabs";
 import { createSignal } from "solid-js";
 
+import {
+  ChatRouteSelectionProvider,
+  useChatRouteSelection,
+} from "./features/chat/client/chat-route-selection";
 import { ChatView } from "./features/chat/client/chat-view";
 import { TrailMap } from "./features/map/client/trail-map";
 import { RouteLibraryPanel } from "./features/route-planner/client/route-library-panel";
@@ -19,6 +23,7 @@ type WorkspaceTab = "chat" | "planner" | "routes";
 function AppShell() {
   const { t } = useI18n();
   const workspace = useRouteWorkspace();
+  const chatRoutes = useChatRouteSelection();
   const [tab, setTab] = createSignal<WorkspaceTab>("chat");
 
   return (
@@ -81,6 +86,13 @@ function AppShell() {
                   workspace.newDraft();
                   setTab("planner");
                 }}
+                onUseInChat={(route) => {
+                  chatRoutes.addRoute(route);
+                  setTab("chat");
+                }}
+                isInChatContext={(routeId) =>
+                  chatRoutes.selected().some((route) => route.id === routeId)
+                }
               />
             </TabsContent>
           </Tabs>
@@ -99,7 +111,9 @@ export default function App() {
     <I18nContextProvider>
       <HonoClientContextProvider>
         <RouteWorkspaceProvider>
-          <AppShell />
+          <ChatRouteSelectionProvider>
+            <AppShell />
+          </ChatRouteSelectionProvider>
         </RouteWorkspaceProvider>
       </HonoClientContextProvider>
     </I18nContextProvider>

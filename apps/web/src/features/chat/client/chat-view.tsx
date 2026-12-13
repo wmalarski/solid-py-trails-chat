@@ -22,6 +22,7 @@ import { useI18n } from "~/integrations/i18n";
 
 import { streamChatEvents } from "./chat-client";
 import { ChatRouteContextPicker } from "./chat-route-context";
+import { useChatRouteSelection } from "./chat-route-selection";
 
 /** A transcript row. The `id` keeps `<For>` rows stable while a reply streams. */
 type ChatEntry = ChatMessage & { id: number };
@@ -64,7 +65,7 @@ export const ChatView = () => {
   const honoClient = useHonoClientContext();
   const [draft, setDraft] = createSignal("");
   const [ask, setAsk] = createSignal<Ask | null>(null);
-  const [selectedRoutes, setSelectedRoutes] = createSignal<RoutePlan[]>([]);
+  const chatRoutes = useChatRouteSelection();
 
   let nextEntryId = 0;
   let nextAskId = 0;
@@ -154,7 +155,7 @@ export const ChatView = () => {
     setAsk({
       id: nextAskId,
       text: content,
-      routes: selectedRoutes().map((route) => toChatRoute(route)),
+      routes: chatRoutes.selected().map((route) => toChatRoute(route)),
     });
   };
 
@@ -167,8 +168,8 @@ export const ChatView = () => {
 
       <CardContent class="flex min-h-0 flex-1 flex-col gap-4">
         <ChatRouteContextPicker
-          selected={selectedRoutes()}
-          onChange={(routes) => setSelectedRoutes(routes)}
+          selected={chatRoutes.selected()}
+          onChange={chatRoutes.setSelected}
         />
 
         <Show when={chat.entries.length === 0}>

@@ -3,6 +3,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 
 const ALTA_VIA = "Alta Via 1";
+const USE_IN_CHAT = `Use in chat: ${ALTA_VIA}`;
 
 /**
  * Opens the planner on an empty stretch of ocean and adds one custom point
@@ -61,6 +62,22 @@ test("opens a saved route in the planner and removes it from the library", async
   await page.getByRole("button", { name: "Confirm delete" }).click();
 
   await expect(page.getByText(ALTA_VIA)).toHaveCount(0);
+});
+
+test("adds a saved route to the chat context", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("tab", { name: "Routes" }).click();
+
+  await expect(page.getByText(ALTA_VIA)).toBeVisible();
+  await expect(page.getByRole("button", { name: USE_IN_CHAT })).toBeVisible();
+
+  await page.getByRole("button", { name: USE_IN_CHAT }).click();
+
+  await expect(page.getByRole("tab", { name: "Chat" })).toHaveAttribute("data-selected", "");
+  await expect(page.getByRole("button", { name: "Remove Alta Via 1" })).toBeVisible();
+
+  await page.getByRole("tab", { name: "Routes" }).click();
+  await expect(page.getByRole("button", { name: USE_IN_CHAT })).toHaveCount(0);
 });
 
 test("toggles route visibility, done state, and a whole folder", async ({ page }) => {

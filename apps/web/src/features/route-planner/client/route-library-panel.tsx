@@ -41,7 +41,13 @@ const ConfirmDelete = (props: { label: string; onConfirm: () => void; onCancel: 
   );
 };
 
-const RouteRow = (props: { route: RoutePlan; folders: RouteFolder[]; onOpenRoute: () => void }) => {
+const RouteRow = (props: {
+  route: RoutePlan;
+  folders: RouteFolder[];
+  onOpenRoute: () => void;
+  onUseInChat: () => void;
+  isInChatContext: (routeId: string) => boolean;
+}) => {
   const { t } = useI18n();
   const workspace = useRouteWorkspace();
   const [confirmingDelete, setConfirmingDelete] = createSignal(false);
@@ -67,6 +73,17 @@ const RouteRow = (props: { route: RoutePlan; folders: RouteFolder[]; onOpenRoute
         </div>
 
         <div class="flex flex-wrap items-center justify-end gap-1">
+          <Show when={!props.isInChatContext(props.route.id)}>
+            <Button
+              type="button"
+              size="xs"
+              variant="secondary"
+              aria-label={t("library.useInChat", { name: props.route.name })}
+              onClick={() => props.onUseInChat()}
+            >
+              {t("library.useInChatLabel")}
+            </Button>
+          </Show>
           <Button
             type="button"
             size="xs"
@@ -160,6 +177,8 @@ const FolderSection = (props: {
   section: FolderSectionData;
   folders: RouteFolder[];
   onOpenRoute: () => void;
+  onUseInChat: (route: RoutePlan) => void;
+  isInChatContext: (routeId: string) => boolean;
 }) => {
   const { t } = useI18n();
   const workspace = useRouteWorkspace();
@@ -281,7 +300,13 @@ const FolderSection = (props: {
         <ul class="flex flex-col gap-2">
           <For each={props.section.routes} keyed={(route) => route.id}>
             {(route) => (
-              <RouteRow route={route()} folders={props.folders} onOpenRoute={props.onOpenRoute} />
+              <RouteRow
+                route={route()}
+                folders={props.folders}
+                onOpenRoute={props.onOpenRoute}
+                onUseInChat={() => props.onUseInChat(route())}
+                isInChatContext={props.isInChatContext}
+              />
             )}
           </For>
         </ul>
@@ -344,7 +369,12 @@ const NewFolderForm = () => {
   );
 };
 
-const RouteLibraryBody = (props: { onOpenRoute: () => void; onNewRoute: () => void }) => {
+const RouteLibraryBody = (props: {
+  onOpenRoute: () => void;
+  onNewRoute: () => void;
+  onUseInChat: (route: RoutePlan) => void;
+  isInChatContext: (routeId: string) => boolean;
+}) => {
   const { t } = useI18n();
   const workspace = useRouteWorkspace();
 
@@ -433,6 +463,8 @@ const RouteLibraryBody = (props: { onOpenRoute: () => void; onNewRoute: () => vo
                 section={section()}
                 folders={workspace.folders()}
                 onOpenRoute={props.onOpenRoute}
+                onUseInChat={props.onUseInChat}
+                isInChatContext={props.isInChatContext}
               />
             )}
           </For>
@@ -447,7 +479,12 @@ const RouteLibraryBody = (props: { onOpenRoute: () => void; onNewRoute: () => vo
  * the card keeps its header visible while the list loads and shows a retry when
  * the gateway fails.
  */
-export const RouteLibraryPanel = (props: { onOpenRoute: () => void; onNewRoute: () => void }) => {
+export const RouteLibraryPanel = (props: {
+  onOpenRoute: () => void;
+  onNewRoute: () => void;
+  onUseInChat: (route: RoutePlan) => void;
+  isInChatContext: (routeId: string) => boolean;
+}) => {
   const { t } = useI18n();
 
   return (
@@ -485,7 +522,12 @@ export const RouteLibraryPanel = (props: { onOpenRoute: () => void; onNewRoute: 
               </p>
             }
           >
-            <RouteLibraryBody onOpenRoute={props.onOpenRoute} onNewRoute={props.onNewRoute} />
+            <RouteLibraryBody
+              onOpenRoute={props.onOpenRoute}
+              onNewRoute={props.onNewRoute}
+              onUseInChat={props.onUseInChat}
+              isInChatContext={props.isInChatContext}
+            />
           </Loading>
         </Errored>
       </CardContent>

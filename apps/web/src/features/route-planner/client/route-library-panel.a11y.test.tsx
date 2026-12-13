@@ -66,7 +66,12 @@ describe("Route library panel", () => {
         <I18nContextProvider>
           <RouteWorkspaceProvider client={emptyClient}>
             <div class="w-[32rem] max-w-full">
-              <RouteLibraryPanel onOpenRoute={() => {}} onNewRoute={() => {}} />
+              <RouteLibraryPanel
+                onOpenRoute={() => {}}
+                onNewRoute={() => {}}
+                onUseInChat={() => {}}
+                isInChatContext={() => false}
+              />
             </div>
           </RouteWorkspaceProvider>
         </I18nContextProvider>
@@ -89,7 +94,12 @@ describe("Route library panel", () => {
         <I18nContextProvider>
           <RouteWorkspaceProvider client={seededClient}>
             <div class="w-[32rem] max-w-full">
-              <RouteLibraryPanel onOpenRoute={() => {}} onNewRoute={() => {}} />
+              <RouteLibraryPanel
+                onOpenRoute={() => {}}
+                onNewRoute={() => {}}
+                onUseInChat={() => {}}
+                isInChatContext={() => false}
+              />
             </div>
           </RouteWorkspaceProvider>
         </I18nContextProvider>

@@ -10,6 +10,7 @@ import { HonoClientContextProvider } from "~/integrations/hono-client/hono-clien
 import { I18nContextProvider } from "~/integrations/i18n";
 
 import type { streamChatEvents as StreamChatEvents } from "./chat-client";
+import { ChatRouteSelectionProvider } from "./chat-route-selection";
 import { ChatView } from "./chat-view";
 
 const { streamChatEvents } = vi.hoisted(() => ({
@@ -52,7 +53,9 @@ const chatView = () => (
   <I18nContextProvider>
     <HonoClientContextProvider>
       <RouteWorkspaceProvider client={client}>
-        <ChatView />
+        <ChatRouteSelectionProvider>
+          <ChatView />
+        </ChatRouteSelectionProvider>
       </RouteWorkspaceProvider>
     </HonoClientContextProvider>
   </I18nContextProvider>
