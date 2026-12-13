@@ -1,7 +1,7 @@
 import type { GeoJSONSource, Map as MapLibreMap } from "maplibre-gl";
 
-import type { RoutePoint } from "./route-planner-model";
-import { routeFeatureCollection } from "./route-planner-model";
+import type { RouteFeatureCollection } from "./trail-map-route-geojson";
+import { routeFeatureCollection } from "./trail-map-route-geojson";
 
 const ROUTE_SOURCE = "route-planner";
 const ROUTE_LINE_CASING_LAYER = "route-planner-line-casing";
@@ -97,11 +97,11 @@ export const addRouteLayers = (map: MapLibreMap) => {
   });
 };
 
-/** Replaces the route source after an add, remove, move, reverse, or reset. */
-export const setRouteData = (map: MapLibreMap, points: readonly RoutePoint[]) => {
+/** Replaces the route source after a tab switch or a draft change. */
+export const setRouteData = (map: MapLibreMap, data: RouteFeatureCollection) => {
   const source = map.getSource<GeoJSONSource>(ROUTE_SOURCE);
 
   if (source) {
-    void source.setData(routeFeatureCollection(points));
+    void source.setData(data);
   }
 };

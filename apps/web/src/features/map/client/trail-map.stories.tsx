@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 import { createJSXDecorator } from "storybook-solidjs-vite";
 
+import { ChatRouteSelectionProvider } from "~/features/chat/client/chat-route-selection";
 import { RouteWorkspaceProvider } from "~/features/route-planner/client/route-workspace-context";
+import { WorkspaceTabProvider } from "~/features/workspace/client/workspace-tab-context";
 
 import {
   trailEmptyHandler,
@@ -30,9 +32,13 @@ const withMapFrame = createJSXDecorator((Story) => (
   </div>
 ));
 
-const withRoutePlanner = createJSXDecorator((Story) => (
+const withWorkspace = createJSXDecorator((Story) => (
   <RouteWorkspaceProvider>
-    <Story />
+    <ChatRouteSelectionProvider>
+      <WorkspaceTabProvider>
+        <Story />
+      </WorkspaceTabProvider>
+    </ChatRouteSelectionProvider>
   </RouteWorkspaceProvider>
 ));
 
@@ -42,7 +48,7 @@ const meta = {
   parameters: {
     msw: { handlers: trailHandlers() },
   },
-  decorators: [withRoutePlanner, withMapFrame],
+  decorators: [withWorkspace, withMapFrame],
 } satisfies Meta<typeof TrailMap>;
 
 export default meta;

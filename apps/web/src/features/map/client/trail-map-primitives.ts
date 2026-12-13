@@ -3,13 +3,10 @@ import mapLibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import type { Accessor } from "solid-js";
 import { createEffect, createMemo, createSignal, lazyModule } from "solid-js";
 
+import { useChatRouteSelection } from "~/features/chat/client/chat-route-selection";
 import type { TrailCollection } from "~/features/map/trails";
-import {
-  addRouteLayers,
-  ROUTE_LAYER_IDS,
-  setRouteData,
-} from "~/features/route-planner/client/route-planner-layer";
 import { useRouteWorkspace } from "~/features/route-planner/client/route-workspace-context";
+import { useWorkspaceTab } from "~/features/workspace/client/workspace-tab-context";
 import type { HonoClient } from "~/integrations/hono-client/create-client";
 import { useI18n } from "~/integrations/i18n";
 
@@ -26,7 +23,9 @@ import {
 import type { MapStatus, TrailLoadStatus } from "./trail-map-model";
 import { STYLE_URL } from "./trail-map-model";
 import { addPlaceLayers, bindPlaceInteractions, PLACE_LAYER_IDS } from "./trail-map-places";
+import { addRouteLayers, ROUTE_LAYER_IDS, setRouteData } from "./trail-map-route-layer";
 import { bindRoutePointPicker } from "./trail-map-route-picker";
+import { routeOverlayCollection } from "./trail-map-routes";
 import { parseMapView, withMapView } from "./trail-map-url";
 
 /**
@@ -228,15 +227,25 @@ export const createTrailMapInteractions = (options: {
   );
 };
 
-/** Mirrors the planner list into the route source, including the seed after load. */
+/** Mirrors the routes owned by the active workspace tab into the map source. */
 export const createTrailRouteData = (map: Accessor<MapLibreMap | undefined>) => {
-  const routePlanner = useRouteWorkspace();
+  const workspace = useRouteWorkspace();
+  const chatRoutes = useChatRouteSelection();
+  const { tab } = useWorkspaceTab();
 
   createEffect(
-    () => ({ map: map(), points: [...routePlanner.draft.points] }),
+    () => ({
+      map: map(),
+      collection: routeOverlayCollection({
+        tab,
+        draftPoints: () => workspace.draft.points,
+        chatRoutes: chatRoutes.selected,
+        libraryRoutes: workspace.routes,
+      }),
+    }),
     (state) => {
       if (state.map) {
-        setRouteData(state.map, state.points);
+        setRouteData(state.map, state.collection);
       }
     },
   );

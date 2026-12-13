@@ -7,7 +7,6 @@ import {
   moveRoutePoint,
   removeRoutePoint,
   reverseRoutePoints,
-  routeFeatureCollection,
 } from "./route-planner-model";
 
 const point = (id: string, key = id): RoutePoint => ({
@@ -61,34 +60,6 @@ describe("removeRoutePoint and reverseRoutePoints", () => {
 
     expect(reversed.map((entry) => entry.id)).toStrictEqual(["c", "b", "a"]);
     expect(original.map((entry) => entry.id)).toStrictEqual(["a", "b", "c"]);
-  });
-});
-
-describe("routeFeatureCollection", () => {
-  it("omits the line until there are two points", () => {
-    const collection = routeFeatureCollection([point("a")]);
-
-    expect(collection.features).toHaveLength(1);
-    expect(collection.features[0]?.geometry.type).toBe("Point");
-  });
-
-  it("orders the line coordinates and labels points by list position", () => {
-    const collection = routeFeatureCollection([point("a"), point("b"), point("c")]);
-    const line = collection.features[0];
-
-    expect(line?.geometry).toStrictEqual({
-      type: "LineString",
-      coordinates: [
-        [19, 49],
-        [19, 49],
-        [19, 49],
-      ],
-    });
-    expect(collection.features.slice(1).map((feature) => feature.properties)).toStrictEqual([
-      { kind: "point", order: 1, name: "a" },
-      { kind: "point", order: 2, name: "b" },
-      { kind: "point", order: 3, name: "c" },
-    ]);
   });
 });
 

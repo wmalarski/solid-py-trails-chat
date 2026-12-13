@@ -1,7 +1,7 @@
 /**
- * Pure route-planner state and GeoJSON helpers. The context, the map layers,
- * and the panel all share these functions so list order and line order cannot
- * drift apart.
+ * Pure route-planner state and point helpers. The context, the map, and the
+ * panel all share these functions so list order and line order cannot drift
+ * apart.
  */
 
 type RoutePointKind = "place" | "endpoint" | "custom";
@@ -64,46 +64,4 @@ export const formatRouteCoordinate = ([longitude, latitude]: [number, number]): 
   const eastWest = longitude >= 0 ? "E" : "W";
 
   return `${Math.abs(latitude).toFixed(5)}° ${northSouth}, ${Math.abs(longitude).toFixed(5)}° ${eastWest}`;
-};
-
-export type RouteFeatureCollection = {
-  type: "FeatureCollection";
-  features: (
-    | {
-        type: "Feature";
-        properties: { kind: "line" };
-        geometry: { type: "LineString"; coordinates: [number, number][] };
-      }
-    | {
-        type: "Feature";
-        properties: { kind: "point"; order: number; name: string };
-        geometry: { type: "Point"; coordinates: [number, number] };
-      }
-  )[];
-};
-
-/** Builds the GeoJSON the map line and marker layers read. */
-export const routeFeatureCollection = (points: readonly RoutePoint[]): RouteFeatureCollection => {
-  const features: RouteFeatureCollection["features"] = [];
-
-  if (points.length > 1) {
-    features.push({
-      type: "Feature",
-      properties: { kind: "line" },
-      geometry: {
-        type: "LineString",
-        coordinates: points.map((point) => [...point.coordinates] as [number, number]),
-      },
-    });
-  }
-
-  for (const [index, point] of points.entries()) {
-    features.push({
-      type: "Feature",
-      properties: { kind: "point", order: index + 1, name: point.name },
-      geometry: { type: "Point", coordinates: [...point.coordinates] },
-    });
-  }
-
-  return { type: "FeatureCollection", features };
 };

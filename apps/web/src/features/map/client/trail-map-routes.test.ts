@@ -1,0 +1,90 @@
+import { describe, expect, it } from "vite-plus/test";
+
+import type { RoutePoint } from "~/features/route-planner/client/route-planner-model";
+import type { RoutePlan } from "~/features/route-planner/worker/contract";
+
+import { routeOverlayCollection } from "./trail-map-routes";
+
+const point = (id: string, coordinates: [number, number] = [19, 49]): RoutePoint => ({
+  id,
+  key: id,
+  name: id,
+  detail: null,
+  kind: "custom",
+  coordinates,
+});
+
+const savedRoute = (id: string, points: RoutePoint[], visible = true): RoutePlan => ({
+  id,
+  name: id,
+  folderId: null,
+  points,
+  done: false,
+  visible,
+  createdAt: "2026-01-01T08:00:00.000Z",
+  updatedAt: "2026-01-01T08:00:00.000Z",
+});
+
+const source = (tab: "chat" | "planner" | "routes") => ({
+  tab: () => tab,
+  draftPoints: () => [point("draft-a", [5, 5]), point("draft-b", [6, 6])],
+  chatRoutes: () => [savedRoute("chat", [point("a", [1, 1]), point("b", [2, 2])])],
+  libraryRoutes: () => [
+    savedRoute("visible", [point("c", [3, 3]), point("d", [4, 4])]),
+    savedRoute("hidden", [point("e", [7, 7]), point("f", [8, 8])], false),
+  ],
+});
+
+describe("routeOverlayCollection", () => {
+  it("draws the planner draft with numbered stops", () => {
+    const collection = routeOverlayCollection(source("planner"));
+
+    expect(collection.features[0]?.geometry).toStrictEqual({
+      type: "LineString",
+      coordinates: [
+        [5, 5],
+        [6, 6],
+      ],
+    });
+    expect(collection.features.slice(1).map((feature) => feature.properties)).toStrictEqual([
+      { kind: "point", order: 1, name: "draft-a" },
+      { kind: "point", order: 2, name: "draft-b" },
+    ]);
+  });
+
+  it("draws the chat selection as lines", () => {
+    const collection = routeOverlayCollection(source("chat"));
+
+    expect(collection.features).toStrictEqual([
+      {
+        type: "Feature",
+        properties: { kind: "line" },
+        geometry: {
+          type: "LineString",
+          coordinates: [
+            [1, 1],
+            [2, 2],
+          ],
+        },
+      },
+    ]);
+  });
+
+  it("draws only visible library routes on the routes tab", () => {
+    const collection = routeOverlayCollection(source("routes"));
+
+    expect(collection.features).toStrictEqual([
+      {
+        type: "Feature",
+        properties: { kind: "line" },
+        geometry: {
+          type: "LineString",
+          coordinates: [
+            [3, 3],
+            [4, 4],
+          ],
+        },
+      },
+    ]);
+  });
+});

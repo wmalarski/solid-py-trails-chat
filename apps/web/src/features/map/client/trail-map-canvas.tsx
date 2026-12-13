@@ -15,7 +15,8 @@ import { TrailMapLegend, TrailMapStatus, TrailMapTrailStatus } from "./trail-map
 /**
  * The map pane. It composes the reactive map primitives: one creates the
  * MapLibre instance, then independent effects add layers, bind interactions,
- * mirror the route planner, and load viewport trails as the map becomes ready.
+ * mirror the routes owned by the active tab, and load viewport trails as the
+ * map becomes ready.
  */
 export default function TrailMapCanvas() {
   const honoClient = useHonoClientContext();
