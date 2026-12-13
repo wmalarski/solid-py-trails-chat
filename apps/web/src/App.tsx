@@ -22,9 +22,12 @@ function AppShell() {
   const [tab, setTab] = createSignal<WorkspaceTab>("chat");
 
   return (
-    <main class="min-h-dvh">
-      <div class="lg:flex lg:h-dvh">
-        <section class="flex flex-col gap-8 px-4 py-10 sm:px-6 lg:h-full lg:min-h-0 lg:w-[32rem] lg:shrink-0 lg:overflow-y-auto lg:border-r lg:border-border lg:px-8">
+    // The workspace stays inside the viewport: only a tab panel scrolls, so the
+    // page title, subtitle, and tab strip never leave the screen and the map
+    // never reveals empty page below it.
+    <main class="relative h-dvh overflow-hidden">
+      <div class="flex h-full min-h-0 flex-col lg:flex-row">
+        <section class="relative flex min-h-0 flex-1 flex-col gap-6 px-4 py-6 sm:px-6 lg:h-full lg:w-[32rem] lg:flex-none lg:border-r lg:border-border lg:px-8 lg:py-10">
           <header class="flex shrink-0 flex-col gap-2">
             <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">{t("app.title")}</h1>
             <p class="text-muted-foreground">{t("app.tagline")}</p>
@@ -39,21 +42,22 @@ function AppShell() {
             }}
             class="flex min-h-0 flex-1 flex-col gap-4"
           >
-            <TabsList aria-label={t("tabs.label")} class="w-full">
+            <TabsList aria-label={t("tabs.label")} class="w-full shrink-0">
               <TabsTrigger value="chat">{t("tabs.chat")}</TabsTrigger>
               <TabsTrigger value="planner">{t("tabs.planner")}</TabsTrigger>
               <TabsTrigger value="routes">{t("tabs.routes")}</TabsTrigger>
             </TabsList>
 
             {/* All panels stay mounted so switching tabs keeps the chat transcript
-                and the current route draft. `hidden` wins over the panel's flex
-                layout and `data-[selected]:flex` shows only the active panel, so
-                the outgoing panel never paints beside the incoming one while the
-                tabs primitive plays its exit step. */}
+                and the current route draft. `hidden` wins over the panel's layout
+                and `data-[selected]:block` shows only the active panel, so the
+                outgoing panel never paints beside the incoming one while the
+                tabs primitive plays its exit step. The selected panel is the
+                scroll container, which keeps the tab strip fixed above it. */}
             <TabsContent
               value="chat"
               keepMounted
-              class="hidden flex-col gap-6 data-[selected]:flex"
+              class="hidden min-h-0 flex-1 overflow-y-auto overscroll-contain data-[selected]:block"
             >
               <ChatView />
             </TabsContent>
@@ -61,7 +65,7 @@ function AppShell() {
             <TabsContent
               value="planner"
               keepMounted
-              class="hidden flex-col gap-6 data-[selected]:flex"
+              class="hidden min-h-0 flex-1 overflow-y-auto overscroll-contain data-[selected]:block"
             >
               <RoutePlannerPanel />
             </TabsContent>
@@ -69,7 +73,7 @@ function AppShell() {
             <TabsContent
               value="routes"
               keepMounted
-              class="hidden flex-col gap-6 data-[selected]:flex"
+              class="hidden min-h-0 flex-1 overflow-y-auto overscroll-contain data-[selected]:block"
             >
               <RouteLibraryPanel
                 onOpenRoute={() => setTab("planner")}
@@ -82,8 +86,8 @@ function AppShell() {
           </Tabs>
         </section>
 
-        <section class="px-4 pb-8 sm:px-6 lg:h-full lg:min-h-0 lg:min-w-0 lg:flex-1 lg:p-4">
-          <TrailMap class="h-[60dvh] min-h-80 lg:h-full" />
+        <section class="h-[40dvh] min-h-0 shrink-0 px-4 pb-4 sm:px-6 lg:h-full lg:min-w-0 lg:flex-1 lg:p-4">
+          <TrailMap class="h-full min-h-0" />
         </section>
       </div>
     </main>

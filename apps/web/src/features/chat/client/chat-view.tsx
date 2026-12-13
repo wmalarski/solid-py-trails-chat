@@ -159,7 +159,7 @@ export const ChatView = () => {
   };
 
   return (
-    <Card class="flex w-full flex-col lg:min-h-0 lg:flex-1">
+    <Card class="flex h-full min-h-0 w-full flex-col">
       <CardHeader>
         <CardTitle>{t("chat.title")}</CardTitle>
         <CardDescription>{t("chat.description")}</CardDescription>
@@ -175,7 +175,7 @@ export const ChatView = () => {
           <p class="text-sm text-muted-foreground">{t("chat.empty")}</p>
         </Show>
 
-        <ol class="flex max-h-[55dvh] min-h-64 flex-1 flex-col gap-3 overflow-y-auto pr-1 lg:max-h-none lg:min-h-0">
+        <ol class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pr-1">
           <For each={chat.entries}>
             {(entry) => (
               <li class={cn("flex flex-col", entry.role === "user" ? "items-end" : "items-start")}>
