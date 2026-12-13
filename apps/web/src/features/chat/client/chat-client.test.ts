@@ -7,7 +7,7 @@ import {
   chatEventStream,
   defaultChatEvents,
 } from "~/features/chat/worker/chat.mocks";
-import type { ChatEvent, ChatMessage } from "~/features/chat/worker/contract";
+import type { ChatEvent, ChatMessage, ChatRoute } from "~/features/chat/worker/contract";
 import { createHonoClient } from "~/integrations/hono-client/create-client";
 import { server } from "~/test/server";
 
@@ -16,9 +16,11 @@ import { streamChat } from "./chat-client";
 const client = createHonoClient("http://localhost");
 const messages: ChatMessage[] = [{ role: "user", content: "Which trail is best for a rainy day?" }];
 
-const collectEvents = async () => {
+const collectEvents = async (routes?: ChatRoute[]) => {
   const events: ChatEvent[] = [];
-  await streamChat(client, { messages }, (event) => events.push(event));
+  await streamChat(client, routes ? { messages, routes } : { messages }, (event) =>
+    events.push(event),
+  );
   return events;
 };
 
@@ -35,6 +37,35 @@ describe("streamChat", () => {
 
     await expect(collectEvents()).resolves.toStrictEqual(defaultChatEvents);
     expect(requestBody).toStrictEqual({ messages });
+  });
+
+  it("posts selected route context beside the conversation", async () => {
+    let requestBody: unknown;
+    const routes: ChatRoute[] = [
+      {
+        id: "route-alta-via-1",
+        name: "Alta Via 1",
+        done: false,
+        points: [
+          {
+            name: "Giewont",
+            detail: null,
+            kind: "place",
+            coordinates: [19.8972, 49.2513],
+          },
+        ],
+      },
+    ];
+
+    server.use(
+      http.post(CHAT_ENDPOINT, async ({ request }) => {
+        requestBody = await request.json();
+        return chatEventStream(defaultChatEvents);
+      }),
+    );
+
+    await expect(collectEvents(routes)).resolves.toStrictEqual(defaultChatEvents);
+    expect(requestBody).toStrictEqual({ messages, routes });
   });
 
   it("throws when the worker responds with an error", async () => {

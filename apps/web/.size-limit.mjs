@@ -11,18 +11,18 @@
 export default [
   {
     // The entry chunk the Solid start plugin generates from App.tsx. The
-    // tabs and the select used by the route workspace add the UI SDK's popup,
-    // listbox, and positioning foundations, and the sortable list adds its
-    // reorder and drag behavior (~4 kB brotli).
+    // tabs, the route workspace, and the chat route combobox add the UI SDK's
+    // popup, listbox, and positioning foundations, and the sortable list adds
+    // its reorder and drag behavior (~4 kB brotli).
     name: "client: initial JS",
     path: "dist/client/assets/virtual_solid-ssr-entry-client-*.js",
-    limit: "137 kB",
+    limit: "146 kB",
   },
   {
     // Tailwind output loaded by the document before first paint.
     name: "client: initial CSS",
     path: "dist/client/assets/virtual_solid-ssr-entry-client-*.css",
-    limit: "18 kB",
+    limit: "19.8 kB",
   },
   {
     // What the browser downloads before the first render.
@@ -31,7 +31,7 @@ export default [
       "dist/client/assets/virtual_solid-ssr-entry-client-*.js",
       "dist/client/assets/virtual_solid-ssr-entry-client-*.css",
     ],
-    limit: "155 kB",
+    limit: "165 kB",
   },
   {
     // Loaded lazily when the map pane mounts (see README, "Map pane").

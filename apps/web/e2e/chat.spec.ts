@@ -55,6 +55,36 @@ test("posts the conversation to the mocked endpoint", async ({ msw, page }) => {
   ]);
 });
 
+test("posts the selected route context beside the conversation", async ({ msw, page }) => {
+  const submitted: ChatRequest[] = [];
+
+  msw.use(
+    http.post(CHAT_ENDPOINT, async ({ request }) => {
+      submitted.push((await request.json()) as ChatRequest);
+      return chatEventStream(defaultChatEvents);
+    }),
+  );
+
+  await page.goto("/");
+
+  await page.getByRole("combobox", { name: "Route context" }).click();
+  await page.getByRole("option", { name: "Alta Via 1" }).click();
+  await expect(page.getByRole("button", { name: "Remove Alta Via 1" })).toBeVisible();
+
+  await page.getByLabel("Message").fill("When should I hike this route?");
+  await page.getByRole("button", { name: "Send" }).click();
+
+  await expect(page.getByText(replyText)).toBeVisible();
+
+  expect(submitted).toHaveLength(1);
+  expect(submitted[0]?.routes?.map((route) => route.name)).toStrictEqual(["Alta Via 1"]);
+  expect(submitted[0]?.routes?.[0]?.points.map((point) => point.name)).toStrictEqual([
+    "Giewont",
+    "Kondracka Kopa",
+    "Hala Kondratowa",
+  ]);
+});
+
 test.describe("when the gateway fails", () => {
   test.use({ handlers: [chatErrorHandler()] });
 
@@ -69,6 +99,7 @@ test.describe("when the gateway fails", () => {
     await expect(alert).toContainText("Chat request failed (502).");
 
     // The placeholder assistant bubble is removed, leaving only the question.
-    await expect(page.getByText("…")).toHaveCount(0);
+    const transcript = page.locator("ol");
+    await expect(transcript.getByText("…")).toHaveCount(0);
   });
 });

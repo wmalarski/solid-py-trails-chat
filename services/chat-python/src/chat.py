@@ -18,7 +18,9 @@ SSE_HEADERS = {
 
 async def handle_chat(request, env):
     payload = ChatRequest.model_validate(await request.json())
-    print(f"chat request with {len(payload.messages)} message(s)")
+    print(
+        f"chat request with {len(payload.messages)} message(s) and {len(payload.routes)} route(s)"
+    )
 
     # TODO: replace this stub with a Workers AI streaming call. The AI binding
     # is available as `env.AI` once declared in wrangler.jsonc, for example:

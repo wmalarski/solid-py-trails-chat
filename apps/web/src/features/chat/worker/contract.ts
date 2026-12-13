@@ -1,4 +1,4 @@
-import type { ChatEvent, ChatMessage, ChatRequest } from "@app/contracts";
+import type { ChatEvent, ChatMessage, ChatRequest, ChatRoute } from "@app/contracts";
 import { chatEventSchema, chatRequestSchema } from "@app/contracts";
 import * as v from "valibot";
 
@@ -10,7 +10,7 @@ import * as v from "valibot";
  * framing — raw JSON request text and one SSE `data:` line per event — belongs
  * to the client-facing route and lives here with the handler.
  */
-export type { ChatEvent, ChatMessage, ChatRequest };
+export type { ChatEvent, ChatMessage, ChatRequest, ChatRoute };
 
 /**
  * Hard cap on the raw `/api/chat` body, enforced by `bodyLimit` before the

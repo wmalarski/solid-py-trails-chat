@@ -16,6 +16,19 @@ const enDict = {
   chat: {
     title: "Trail assistant",
     description: "Ask about a trail, a route, or the best season to hike.",
+    context: {
+      label: "Route context",
+      placeholder: "Add saved routes to the question…",
+      empty: "No matching saved routes.",
+      loading: "Loading routes…",
+      selected: "Selected routes",
+      pointCount: "{{count}} points",
+      remove: "Remove {{name}}",
+      error: {
+        title: "Routes unavailable",
+        fallback: "The saved routes could not be loaded, so no route context can be added.",
+      },
+    },
     empty: "No messages yet. Ask about a trail to get started.",
     role: {
       user: "user",

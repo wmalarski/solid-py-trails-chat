@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 
 import { chatErrorHandler, chatHandler } from "~/features/chat/worker/chat.mocks";
+import { RouteWorkspaceProvider } from "~/features/route-planner/client/route-workspace-context";
+import { createRoutePlannerHandlers } from "~/features/route-planner/worker/route-planner.mocks";
 
 import { ChatView } from "./chat-view";
 
@@ -15,12 +17,14 @@ const meta = {
   title: "Web/Chat View",
   component: ChatView,
   parameters: {
-    msw: { handlers: [chatHandler()] },
+    msw: { handlers: [...createRoutePlannerHandlers(), chatHandler()] },
   },
   render: () => (
-    <main class="mx-auto w-full max-w-2xl py-4">
-      <ChatView />
-    </main>
+    <RouteWorkspaceProvider>
+      <main class="mx-auto w-full max-w-2xl py-4">
+        <ChatView />
+      </main>
+    </RouteWorkspaceProvider>
   ),
 } satisfies Meta<typeof ChatView>;
 
@@ -32,6 +36,6 @@ export const Default: Story = {};
 
 export const GatewayError: Story = {
   parameters: {
-    msw: { handlers: [chatErrorHandler()] },
+    msw: { handlers: [...createRoutePlannerHandlers(), chatErrorHandler()] },
   },
 };

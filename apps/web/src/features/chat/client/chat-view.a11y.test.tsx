@@ -2,12 +2,45 @@ import { expectNoA11yViolations } from "@ui/test/a11y";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser/context";
 
+import type { RoutePlannerClient } from "~/features/route-planner/client/route-planner-client";
+import { RouteWorkspaceProvider } from "~/features/route-planner/client/route-workspace-context";
+import type { RoutePlan } from "~/features/route-planner/worker/contract";
 import { HonoClientContextProvider } from "~/integrations/hono-client/hono-client-context";
 import { I18nContextProvider } from "~/integrations/i18n";
 
 import { ChatView } from "./chat-view";
 
 const reply = "The Alta Via 1 is best from late June to September.";
+
+const route: RoutePlan = {
+  id: "route-alta-via-1",
+  name: "Alta Via 1",
+  folderId: null,
+  points: [
+    {
+      key: "place:peak:101",
+      name: "Giewont",
+      detail: null,
+      kind: "place",
+      coordinates: [19.8972, 49.2513],
+    },
+  ],
+  done: false,
+  visible: true,
+  createdAt: "2026-01-01T08:00:00.000Z",
+  updatedAt: "2026-01-01T08:00:00.000Z",
+};
+
+const client: RoutePlannerClient = {
+  list: () => Promise.resolve({ routes: [route], folders: [] }),
+  create: () => Promise.resolve(route),
+  update: () => Promise.resolve(route),
+  remove: () => Promise.resolve(),
+  createFolder: () => Promise.reject(new Error("not used")),
+  updateFolder: () => Promise.reject(new Error("not used")),
+  removeFolder: () => Promise.resolve(),
+  setFolderVisibility: () => Promise.resolve([route]),
+};
 
 vi.mock("./chat-client", () => ({
   async *streamChatEvents() {
@@ -20,9 +53,11 @@ vi.mock("./chat-client", () => ({
 const ChatShell = () => (
   <I18nContextProvider>
     <HonoClientContextProvider>
-      <main class="mx-auto w-full max-w-2xl p-4">
-        <ChatView />
-      </main>
+      <RouteWorkspaceProvider client={client}>
+        <main class="mx-auto w-full max-w-2xl p-4">
+          <ChatView />
+        </main>
+      </RouteWorkspaceProvider>
     </HonoClientContextProvider>
   </I18nContextProvider>
 );
@@ -35,6 +70,9 @@ describe("ChatView", () => {
           .element(page.getByText("No messages yet. Ask about a trail to get started."))
           .toBeVisible();
         await expect.element(page.getByLabelText("Message")).toBeInTheDocument();
+        await expect
+          .element(page.getByRole("combobox", { name: "Route context" }))
+          .toBeInTheDocument();
         await expect.element(page.getByRole("button", { name: "Send" })).toBeEnabled();
       },
     });

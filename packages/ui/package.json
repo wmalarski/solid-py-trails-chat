@@ -19,6 +19,10 @@
       "types": "./src/components/ui/card/index.ts",
       "default": "./src/components/ui/card/index.ts"
     },
+    "./combobox": {
+      "types": "./src/components/ui/combobox/index.ts",
+      "default": "./src/components/ui/combobox/index.ts"
+    },
     "./dialog": {
       "types": "./src/components/ui/dialog/index.ts",
       "default": "./src/components/ui/dialog/index.ts"
@@ -26,6 +30,10 @@
     "./input": {
       "types": "./src/components/ui/input/index.ts",
       "default": "./src/components/ui/input/index.ts"
+    },
+    "./input-group": {
+      "types": "./src/components/ui/input-group/index.ts",
+      "default": "./src/components/ui/input-group/index.ts"
     },
     "./label": {
       "types": "./src/components/ui/label/index.ts",
@@ -50,6 +58,10 @@
     "./tabs": {
       "types": "./src/components/ui/tabs/index.ts",
       "default": "./src/components/ui/tabs/index.ts"
+    },
+    "./textarea": {
+      "types": "./src/components/ui/textarea/index.ts",
+      "default": "./src/components/ui/textarea/index.ts"
     },
     "./cn": {
       "types": "./src/lib/utils.ts",

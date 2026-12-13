@@ -15,11 +15,13 @@ import { Label } from "@app/ui/label";
 import { Spinner } from "@app/ui/spinner";
 import { createProjection, createSignal, For, onCleanup, Show } from "solid-js";
 
-import type { ChatMessage, ChatRequest } from "~/features/chat/worker/contract";
+import type { ChatMessage, ChatRequest, ChatRoute } from "~/features/chat/worker/contract";
+import type { RoutePlan } from "~/features/route-planner/worker/contract";
 import { useHonoClientContext } from "~/integrations/hono-client/hono-client-context";
 import { useI18n } from "~/integrations/i18n";
 
 import { streamChatEvents } from "./chat-client";
+import { ChatRouteContextPicker } from "./chat-route-context";
 
 /** A transcript row. The `id` keeps `<For>` rows stable while a reply streams. */
 type ChatEntry = ChatMessage & { id: number };
@@ -33,20 +35,36 @@ type ChatState = {
   error: { message: string | null } | null;
 };
 
-type Ask = { id: number; text: string };
+type Ask = { id: number; text: string; routes: ChatRoute[] };
 
-const chatRequestFor = (entries: ChatEntry[]): ChatRequest => ({
-  messages: entries
+/** The wire shape of a selected route: only what the model needs to answer. */
+const toChatRoute = (route: RoutePlan): ChatRoute => ({
+  id: route.id,
+  name: route.name,
+  done: route.done,
+  points: route.points.map(({ name, detail, kind, coordinates }) => ({
+    name,
+    detail,
+    kind,
+    coordinates,
+  })),
+});
+
+const chatRequestFor = (entries: ChatEntry[], routes: ChatRoute[]): ChatRequest => {
+  const messages = entries
     .slice(0, -1)
     .filter((entry) => entry.content.length > 0)
-    .map(({ role, content }) => ({ role, content })),
-});
+    .map(({ role, content }) => ({ role, content }));
+
+  return routes.length > 0 ? { messages, routes } : { messages };
+};
 
 export const ChatView = () => {
   const { t } = useI18n();
   const honoClient = useHonoClientContext();
   const [draft, setDraft] = createSignal("");
   const [ask, setAsk] = createSignal<Ask | null>(null);
+  const [selectedRoutes, setSelectedRoutes] = createSignal<RoutePlan[]>([]);
 
   let nextEntryId = 0;
   let nextAskId = 0;
@@ -95,7 +113,11 @@ export const ChatView = () => {
       yield;
 
       try {
-        for await (const _ of readEvents(state, chatRequestFor(state.entries), controller.signal)) {
+        for await (const _ of readEvents(
+          state,
+          chatRequestFor(state.entries, submission.routes),
+          controller.signal,
+        )) {
           yield;
         }
       } catch (error) {
@@ -129,7 +151,11 @@ export const ChatView = () => {
 
     setDraft("");
     nextAskId += 1;
-    setAsk({ id: nextAskId, text: content });
+    setAsk({
+      id: nextAskId,
+      text: content,
+      routes: selectedRoutes().map((route) => toChatRoute(route)),
+    });
   };
 
   return (
@@ -140,6 +166,11 @@ export const ChatView = () => {
       </CardHeader>
 
       <CardContent class="flex min-h-0 flex-1 flex-col gap-4">
+        <ChatRouteContextPicker
+          selected={selectedRoutes()}
+          onChange={(routes) => setSelectedRoutes(routes)}
+        />
+
         <Show when={chat.entries.length === 0}>
           <p class="text-sm text-muted-foreground">{t("chat.empty")}</p>
         </Show>

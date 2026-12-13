@@ -12,6 +12,37 @@
         "content": { "type": "string", "minLength": 1, "maxLength": 4000 }
       }
     },
+    "ChatRoutePoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "detail", "kind", "coordinates"],
+      "properties": {
+        "name": { "type": "string" },
+        "detail": { "type": ["string", "null"] },
+        "kind": { "enum": ["place", "endpoint", "custom"] },
+        "coordinates": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": { "type": "number" }
+        }
+      }
+    },
+    "ChatRoute": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "done", "points"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "done": { "type": "boolean" },
+        "points": {
+          "type": "array",
+          "maxItems": 200,
+          "items": { "$ref": "#/$defs/ChatRoutePoint" }
+        }
+      }
+    },
     "ChatRequest": {
       "type": "object",
       "additionalProperties": false,
@@ -22,6 +53,11 @@
           "minItems": 1,
           "maxItems": 50,
           "items": { "$ref": "#/$defs/ChatMessage" }
+        },
+        "routes": {
+          "type": "array",
+          "maxItems": 5,
+          "items": { "$ref": "#/$defs/ChatRoute" }
         }
       }
     },

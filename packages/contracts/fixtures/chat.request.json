@@ -1,3 +1,18 @@
 {
-  "messages": [{ "role": "user", "content": "Which trail is best for a rainy day?" }]
+  "messages": [{ "role": "user", "content": "Which trail is best for a rainy day?" }],
+  "routes": [
+    {
+      "id": "route-alta-via-1",
+      "name": "Alta Via 1",
+      "done": false,
+      "points": [
+        {
+          "name": "Giewont",
+          "detail": null,
+          "kind": "place",
+          "coordinates": [19.8972, 49.2513]
+        }
+      ]
+    }
+  ]
 }

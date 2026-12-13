@@ -1,4 +1,4 @@
-import { MAX_CHAT_MESSAGE_CHARS, MAX_CHAT_MESSAGES } from "@app/contracts";
+import { MAX_CHAT_MESSAGE_CHARS, MAX_CHAT_MESSAGES, MAX_CHAT_ROUTES } from "@app/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import { createTestEnv } from "~/test/env";
@@ -24,6 +24,20 @@ const createUncalledChatEnv = () => {
 
 describe("POST /api/chat", () => {
   const chatRequest = { messages: [{ role: "user" as const, content: "Hello" }] };
+
+  const routeContext = {
+    id: "route-alta-via-1",
+    name: "Alta Via 1",
+    done: false,
+    points: [
+      {
+        name: "Giewont",
+        detail: null,
+        kind: "place" as const,
+        coordinates: [19.8972, 49.2513] as [number, number],
+      },
+    ],
+  };
 
   it("rejects an invalid body before calling the chat service", async () => {
     const { env, wasCalled } = createUncalledChatEnv();
@@ -214,6 +228,76 @@ describe("POST /api/chat", () => {
     const body = forwarded?.body;
     expect(typeof body).toBe("string");
     expect(JSON.parse(body as string)).toStrictEqual(chatRequest);
+  });
+
+  it("forwards selected route context with the messages", async () => {
+    let forwarded: RequestInit | undefined;
+    const request = { ...chatRequest, routes: [routeContext] };
+
+    const response = await app.request(
+      "/api/chat",
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(request),
+      },
+      createTestEnv({
+        CHAT: {
+          fetch: (_input: RequestInfo | URL, init?: RequestInit) => {
+            forwarded = init;
+            return Promise.resolve(new Response("ok"));
+          },
+        },
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(JSON.parse(forwarded?.body as string)).toStrictEqual(request);
+  });
+
+  it("rejects an invalid route context before calling the chat service", async () => {
+    const { env, wasCalled } = createUncalledChatEnv();
+
+    const response = await app.request(
+      "/api/chat",
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          messages: chatRequest.messages,
+          routes: [{ ...routeContext, points: [{ ...routeContext.points[0], kind: "unknown" }] }],
+        }),
+      },
+      env,
+    );
+
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toStrictEqual({ error: "invalid_chat_request" });
+    expect(wasCalled()).toBe(false);
+  });
+
+  it("rejects more route contexts than the limit", async () => {
+    const { env, wasCalled } = createUncalledChatEnv();
+
+    const response = await app.request(
+      "/api/chat",
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          messages: chatRequest.messages,
+          routes: Array.from({ length: MAX_CHAT_ROUTES + 1 }, (_, index) => ({
+            ...routeContext,
+            id: `route-${index}`,
+          })),
+        }),
+      },
+      env,
+    );
+
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toStrictEqual({ error: "invalid_chat_request" });
+    expect(wasCalled()).toBe(false);
   });
 
   it("accepts message content exactly at the content-length limit", async () => {
