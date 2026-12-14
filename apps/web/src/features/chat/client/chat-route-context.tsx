@@ -14,6 +14,7 @@ import {
 } from "@app/ui/combobox";
 import { ChevronDown } from "@app/ui/icons";
 import { Label } from "@app/ui/label";
+import { ScrollArea } from "@app/ui/scroll-area";
 import { createMemo, Errored, For, Loading, Show } from "solid-js";
 
 import { ShowOnMapButton } from "~/features/map/client/view/show-on-map-button";
@@ -187,21 +188,23 @@ const SelectedRouteList = (props: {
     <Show when={props.selected.length > 0}>
       <div class="flex min-h-0 flex-col gap-1.5">
         <p class="text-xs font-medium text-muted-foreground">{t("chat.context.selected")}</p>
-        <ul
-          aria-label={t("chat.context.selected")}
-          class="flex max-h-[min(16rem,40dvh)] flex-col gap-1.5 overflow-y-auto overscroll-contain pe-1"
+        <ScrollArea
+          type="auto"
+          class="[&>[data-slot=scroll-area-viewport]]:max-h-[min(16rem,40dvh)]"
         >
-          <For each={props.selected}>
-            {(route) => (
-              <SelectedRouteRow
-                route={route}
-                onRemove={() =>
-                  props.onChange(props.selected.filter((candidate) => candidate.id !== route.id))
-                }
-              />
-            )}
-          </For>
-        </ul>
+          <ul aria-label={t("chat.context.selected")} class="flex flex-col gap-1.5 pe-3">
+            <For each={props.selected}>
+              {(route) => (
+                <SelectedRouteRow
+                  route={route}
+                  onRemove={() =>
+                    props.onChange(props.selected.filter((candidate) => candidate.id !== route.id))
+                  }
+                />
+              )}
+            </For>
+          </ul>
+        </ScrollArea>
       </div>
     </Show>
   );

@@ -168,7 +168,7 @@ export const RouteSummary = () => {
   return (
     <Show when={workspace.draft.points.length > 1}>
       <section
-        class="flex flex-col gap-2"
+        class="flex shrink-0 flex-col gap-2"
         aria-label={t("route.metrics.title")}
         aria-busy={workspace.draft.routing ? "true" : "false"}
       >

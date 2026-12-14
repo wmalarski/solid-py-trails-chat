@@ -2,6 +2,8 @@ import type { Page } from "@playwright/test";
 
 import { expect, test } from "./fixtures";
 
+const ALTA_VIA = "Alta Via 1";
+
 /** The page itself must never scroll; the active tab panel owns its overflow. */
 const expectNoWindowScroll = async (page: Page) => {
   const metrics = await page.evaluate(() => ({
@@ -23,7 +25,7 @@ test.describe("desktop workspace", () => {
     await page.getByRole("tab", { name: "Routes" }).click();
 
     const panel = page.getByRole("tabpanel", { name: "Routes" });
-    await expect(panel.getByText("Alta Via 1")).toBeVisible();
+    await expect(panel.getByText(ALTA_VIA)).toBeVisible();
 
     expect(await panel.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(
       true,
@@ -34,6 +36,31 @@ test.describe("desktop workspace", () => {
     // The header, subtitle, and tab strip stay put while only the panel scrolls.
     await expect(page.getByRole("heading", { name: "Trails Chat" })).toBeInViewport();
     await expect(page.getByRole("tab", { name: "Routes" })).toBeInViewport();
+    await expectNoWindowScroll(page);
+  });
+
+  test("scrolls only the route list on the planner tab", async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 800 });
+    await page.goto("/");
+    await page.getByRole("tab", { name: "Routes" }).click();
+    await page.getByRole("button", { name: `Edit ${ALTA_VIA}` }).click();
+
+    const planner = page.getByRole("tabpanel", { name: "Planner" });
+    await expect(planner.getByText(ALTA_VIA)).toBeVisible();
+    await expect(planner.getByRole("list", { name: "Route points" })).toBeVisible();
+
+    expect(await planner.evaluate((element) => element.scrollHeight <= element.clientHeight)).toBe(
+      true,
+    );
+
+    const viewport = planner.locator('[data-slot="scroll-area-viewport"]');
+    expect(
+      await viewport.evaluate((element) => ({
+        overflowY: getComputedStyle(element).overflowY,
+        scrollable: element.scrollHeight > element.clientHeight,
+      })),
+    ).toStrictEqual({ overflowY: "auto", scrollable: true });
+    await expect(page.getByRole("button", { name: "Save as new" })).toBeInViewport();
     await expectNoWindowScroll(page);
   });
 });

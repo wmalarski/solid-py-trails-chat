@@ -68,7 +68,7 @@ function AppShell() {
             <TabsContent
               value="planner"
               keepMounted
-              class="hidden min-h-0 flex-1 overflow-y-auto overscroll-contain data-[selected]:block"
+              class="hidden min-h-0 flex-1 flex-col overflow-hidden data-[selected]:flex"
             >
               <RoutePlannerPanel />
             </TabsContent>

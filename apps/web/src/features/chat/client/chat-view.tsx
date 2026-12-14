@@ -12,6 +12,7 @@ import {
 import { cn } from "@app/ui/cn";
 import { Input } from "@app/ui/input";
 import { Label } from "@app/ui/label";
+import { ScrollArea } from "@app/ui/scroll-area";
 import { Spinner } from "@app/ui/spinner";
 import { createProjection, createSignal, For, onCleanup, Show } from "solid-js";
 
@@ -93,9 +94,11 @@ const ChatTranscript = (props: { entries: ChatEntry[] }) => {
         <p class="text-sm text-muted-foreground">{t("chat.empty")}</p>
       </Show>
 
-      <ol class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pr-1">
-        <For each={props.entries}>{(entry) => <ChatEntryRow entry={entry} />}</For>
-      </ol>
+      <ScrollArea type="auto" class="min-h-0 flex-1">
+        <ol class="flex flex-col gap-3 pe-3">
+          <For each={props.entries}>{(entry) => <ChatEntryRow entry={entry} />}</For>
+        </ol>
+      </ScrollArea>
     </>
   );
 };

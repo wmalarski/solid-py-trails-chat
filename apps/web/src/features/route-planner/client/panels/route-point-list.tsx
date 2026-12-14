@@ -1,4 +1,5 @@
 import { Badge } from "@app/ui/badge";
+import { ScrollArea } from "@app/ui/scroll-area";
 import { For, Show } from "solid-js";
 
 import { formatRouteCoordinate } from "~/features/route-planner/client/workspace/route-planner-model";
@@ -27,21 +28,23 @@ export const RoutePointList = (props: { points: readonly RoutePlanPoint[] }) => 
       when={props.points.length > 0}
       fallback={<p class="text-xs text-muted-foreground">{t("route.points.none")}</p>}
     >
-      <ol class="flex max-h-40 flex-col gap-1 overflow-y-auto pe-1">
-        <For each={props.points}>
-          {(point, index) => (
-            <li class="flex items-start gap-2">
-              <Badge variant="outline" class="min-w-6 justify-center" aria-hidden="true">
-                {index() + 1}
-              </Badge>
-              <div class="flex min-w-0 flex-col">
-                <span class="truncate text-sm">{point.name}</span>
-                <span class="text-xs text-muted-foreground">{describe(point)}</span>
-              </div>
-            </li>
-          )}
-        </For>
-      </ol>
+      <ScrollArea type="auto" class="[&>[data-slot=scroll-area-viewport]]:max-h-40">
+        <ol class="flex flex-col gap-1 pe-3">
+          <For each={props.points}>
+            {(point, index) => (
+              <li class="flex items-start gap-2">
+                <Badge variant="outline" class="min-w-6 justify-center" aria-hidden="true">
+                  {index() + 1}
+                </Badge>
+                <div class="flex min-w-0 flex-col">
+                  <span class="truncate text-sm">{point.name}</span>
+                  <span class="text-xs text-muted-foreground">{describe(point)}</span>
+                </div>
+              </li>
+            )}
+          </For>
+        </ol>
+      </ScrollArea>
     </Show>
   );
 };

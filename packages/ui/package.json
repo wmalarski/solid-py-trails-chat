@@ -51,6 +51,10 @@
       "types": "./src/components/ui/label/index.ts",
       "default": "./src/components/ui/label/index.ts"
     },
+    "./scroll-area": {
+      "types": "./src/components/ui/scroll-area/index.ts",
+      "default": "./src/components/ui/scroll-area/index.ts"
+    },
     "./select": {
       "types": "./src/components/ui/select/index.ts",
       "default": "./src/components/ui/select/index.ts"

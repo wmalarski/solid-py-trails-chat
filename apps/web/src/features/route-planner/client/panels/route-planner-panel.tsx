@@ -10,6 +10,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@app/ui/card";
+import { ScrollArea } from "@app/ui/scroll-area";
 import { Sortable, SortableHandle, SortableItem } from "@app/ui/sortable";
 import { createSignal, Errored, Loading, Show } from "solid-js";
 
@@ -222,16 +223,18 @@ const RouteDraftList = () => {
       when={workspace.draft.points.length > 0}
       fallback={<p class="text-sm text-muted-foreground">{t("route.empty")}</p>}
     >
-      <Sortable
-        aria-label={t("route.pointsLabel")}
-        value={workspace.draft.points}
-        getKey={(point) => point.id}
-        getLabel={(point) => point.name}
-        onValueChange={reorderPoints}
-        class="max-h-72 overflow-y-auto pe-1"
-      >
-        {(point) => <RoutePointRow point={point} />}
-      </Sortable>
+      <ScrollArea type="auto" class="min-h-0 flex-1">
+        <Sortable
+          aria-label={t("route.pointsLabel")}
+          value={workspace.draft.points}
+          getKey={(point) => point.id}
+          getLabel={(point) => point.name}
+          onValueChange={reorderPoints}
+          class="pe-3"
+        >
+          {(point) => <RoutePointRow point={point} />}
+        </Sortable>
+      </ScrollArea>
     </Show>
   );
 };
@@ -335,10 +338,10 @@ export const RoutePlannerPanel = () => {
   };
 
   return (
-    <Card class="w-full">
+    <Card class="min-h-0 w-full flex-1">
       <RoutePlannerHeader title={title()} />
 
-      <CardContent class="flex flex-col gap-4">
+      <CardContent class="flex min-h-0 flex-1 flex-col gap-4">
         <RoutePlannerError />
         <RoutePlannerToolbar title={title()} />
         <RouteSummary />
