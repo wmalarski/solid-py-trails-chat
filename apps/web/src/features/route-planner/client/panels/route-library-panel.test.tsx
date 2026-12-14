@@ -12,6 +12,7 @@ import { MapViewProvider } from "~/features/map/client/view/map-view-context";
 import type { RoutePlannerClient } from "~/features/route-planner/client/workspace/route-planner-client";
 import { RouteWorkspaceProvider } from "~/features/route-planner/client/workspace/route-workspace-context";
 import type { RoutePlan, UpdateRouteInput } from "~/features/route-planner/worker/contract";
+import { createMockRouteGeometry } from "~/features/route-planner/worker/route-planner.mocks";
 import {
   useWorkspaceTab,
   WorkspaceTabProvider,
@@ -42,6 +43,7 @@ const route: RoutePlan = {
       coordinates: [19.95, 49.22],
     },
   ],
+  geometry: null,
   done: false,
   visible: true,
   createdAt: timestamp,
@@ -50,6 +52,7 @@ const route: RoutePlan = {
 
 const client: RoutePlannerClient = {
   list: () => Promise.resolve({ routes: [route], folders: [] }),
+  route: (waypoints) => Promise.resolve(createMockRouteGeometry(waypoints)),
   create: () => Promise.resolve(route),
   update: () => Promise.resolve(route),
   remove: () => Promise.resolve(),

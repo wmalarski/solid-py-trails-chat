@@ -5,6 +5,12 @@
 
 import type { NewRoutePoint } from "~/features/route-planner/client/workspace/route-planner-model";
 
+/** A route's stops plus the routed line that replaces the straight preview. */
+export type RouteLine = {
+  points: readonly NewRoutePoint[];
+  coordinates?: readonly (readonly [number, number, number | null])[] | null;
+};
+
 export type RouteFeatureCollection = {
   type: "FeatureCollection";
   features: (
@@ -21,8 +27,14 @@ export type RouteFeatureCollection = {
   )[];
 };
 
+/** Drops the elevation dimension; MapLibre draws the horizontal shape only. */
+const lineCoordinates = (line: RouteLine): [number, number][] =>
+  line.coordinates && line.coordinates.length > 1
+    ? line.coordinates.map(([longitude, latitude]) => [longitude, latitude])
+    : line.points.map((point) => [...point.coordinates] as [number, number]);
+
 const lineFeature = (
-  points: readonly NewRoutePoint[],
+  line: RouteLine,
 ): {
   type: "Feature";
   properties: { kind: "line" };
@@ -32,7 +44,7 @@ const lineFeature = (
   properties: { kind: "line" },
   geometry: {
     type: "LineString",
-    coordinates: points.map((point) => [...point.coordinates] as [number, number]),
+    coordinates: lineCoordinates(line),
   },
 });
 
@@ -52,11 +64,13 @@ const pointFeature = (
 /** Builds the GeoJSON the map line and marker layers read for the edited draft. */
 export const routeFeatureCollection = (
   points: readonly NewRoutePoint[],
+  coordinates?: RouteLine["coordinates"],
 ): RouteFeatureCollection => {
   const features: RouteFeatureCollection["features"] = [];
+  const line: RouteLine = { points, coordinates };
 
   if (points.length > 1) {
-    features.push(lineFeature(points));
+    features.push(lineFeature(line));
   }
 
   for (const [index, point] of points.entries()) {
@@ -71,17 +85,15 @@ export const routeFeatureCollection = (
  * chat's selected routes and the library's visible routes. Each route numbers
  * its own stops from one, matching the planner draft.
  */
-export const routesFeatureCollection = (
-  routes: readonly (readonly NewRoutePoint[])[],
-): RouteFeatureCollection => {
+export const routesFeatureCollection = (routes: readonly RouteLine[]): RouteFeatureCollection => {
   const features: RouteFeatureCollection["features"] = [];
 
-  for (const points of routes) {
-    if (points.length > 1) {
-      features.push(lineFeature(points));
+  for (const route of routes) {
+    if (route.points.length > 1) {
+      features.push(lineFeature(route));
     }
 
-    for (const [index, point] of points.entries()) {
+    for (const [index, point] of route.points.entries()) {
       features.push(pointFeature(point, index + 1));
     }
   }

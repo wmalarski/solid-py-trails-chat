@@ -254,6 +254,7 @@ export const createTrailRouteData = (map: Accessor<MapLibreMap | undefined>) => 
       collection: routeOverlayCollection({
         tab,
         draftPoints: () => workspace.draft.points,
+        draftGeometry: () => workspace.draft.geometry,
         chatRoutes: chatRoutes.selected,
         libraryRoutes: workspace.routes,
       }),

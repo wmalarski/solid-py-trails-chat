@@ -29,6 +29,12 @@
   ],
   "vars": {
     "TRAILS_API_URL": "https://hiking.waymarkedtrails.org",
+    // BRouter-compatible hiking router. Point this at a self-hosted instance
+    // for production traffic; the public brouter.de server is a community
+    // service with no uptime guarantee. `hiking-mountain` follows OSM paths,
+    // tracks, and forest roads rather than drawing straight lines.
+    "ROUTING_API_URL": "https://brouter.de/brouter",
+    "ROUTING_PROFILE": "hiking-mountain",
     // Set these after creating the Worker-level Access application. The
     // gateway fails closed (500 access_not_configured) while they are empty.
     // `CF_ACCESS_TEAM_DOMAIN` is the team URL, without a trailing slash;

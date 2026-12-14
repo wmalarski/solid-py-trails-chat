@@ -1,15 +1,26 @@
 import type { RequestHandler } from "msw";
 import { http, HttpResponse } from "msw/http";
 
-import type { RouteFolder, RoutePlan, RoutePlanPoint } from "./contract";
+import type { RoutePosition } from "~/features/route-planner/route-geometry";
+import { elevationStats, lineDistanceMeters } from "~/features/route-planner/route-geometry";
+
+import type {
+  RouteFolder,
+  RouteGeometry,
+  RoutePlan,
+  RoutePlanPoint,
+  RouteWaypoint,
+} from "./contract";
 import {
   createRouteFolderResponse,
   createRoutePlanResponse,
   createRoutePlansResponse,
+  createRoutePreviewResponse,
   createRoutesResponse,
   parseCreateRouteJson,
   parseRouteFolderJson,
   parseRouteFolderVisibilityJson,
+  parseRoutePreviewJson,
   parseUpdateRouteJson,
 } from "./contract";
 
@@ -52,6 +63,7 @@ const seedRoutes: RoutePlan[] = [
       seedPoint("place:pass:102", "Kondracka Kopa", [19.9275, 49.2331]),
       seedPoint("place:hut:103", "Hala Kondratowa", [19.942, 49.245]),
     ],
+    geometry: null,
     done: false,
     visible: true,
     createdAt: SEED_CREATED_AT,
@@ -65,6 +77,7 @@ const seedRoutes: RoutePlan[] = [
       seedPoint("place:peak:201", "Mont Blanc", [6.8649, 45.8326]),
       seedPoint("place:pass:202", "Col de la Seigne", [6.8067, 45.7653]),
     ],
+    geometry: null,
     done: true,
     visible: false,
     createdAt: SEED_CREATED_AT,
@@ -75,12 +88,57 @@ const seedRoutes: RoutePlan[] = [
     name: "Coastal path",
     folderId: null,
     points: [seedPoint("place:viewpoint:301", "Cap Ferrat", [7.328, 43.688])],
+    geometry: null,
     done: false,
     visible: true,
     createdAt: SEED_CREATED_AT,
     updatedAt: SEED_CREATED_AT,
   },
 ];
+
+const MOCK_SEGMENTS_PER_LEG = 6;
+
+/**
+ * Deterministic routed line for previews and tests. It rises over each leg and
+ * returns to the start height, so ascent and descent are both non-zero and the
+ * elevation chart has a shape to draw.
+ */
+export const createMockRouteGeometry = (waypoints: readonly RouteWaypoint[]): RouteGeometry => {
+  const coordinates: RoutePosition[] = [];
+
+  for (let legIndex = 0; legIndex < waypoints.length - 1; legIndex += 1) {
+    const from = waypoints[legIndex];
+    const to = waypoints[legIndex + 1];
+
+    if (!from || !to) {
+      continue;
+    }
+
+    for (let step = 0; step < MOCK_SEGMENTS_PER_LEG; step += 1) {
+      const progress = step / MOCK_SEGMENTS_PER_LEG;
+      coordinates.push([
+        from[0] + (to[0] - from[0]) * progress,
+        from[1] + (to[1] - from[1]) * progress,
+        500 + 220 * Math.sin(progress * Math.PI),
+      ]);
+    }
+  }
+
+  const last = waypoints.at(-1);
+
+  if (last) {
+    coordinates.push([last[0], last[1], 500]);
+  }
+
+  const stats = elevationStats(coordinates);
+
+  return {
+    coordinates,
+    distanceMeters: lineDistanceMeters(coordinates),
+    ascentMeters: stats?.ascentMeters ?? null,
+    descentMeters: stats?.descentMeters ?? null,
+  };
+};
 
 /** Mutable state behind the handlers; tests can inspect it after a request. */
 export type RoutePlannerMockState = {
@@ -235,6 +293,18 @@ export const createRoutePlannerHandlers = (
     return new HttpResponse(null, { status: 204 });
   }),
 
+  http.post(`${ROUTE_PLANS_ENDPOINT}/preview`, async ({ request }) => {
+    const input = parseRoutePreviewJson(await request.text());
+
+    if (!input) {
+      return HttpResponse.json({ error: "invalid_route_preview" }, { status: 400 });
+    }
+
+    return HttpResponse.json(
+      createRoutePreviewResponse({ route: createMockRouteGeometry(input.waypoints) }),
+    );
+  }),
+
   http.post(ROUTE_PLANS_ENDPOINT, async ({ request }) => {
     const input = parseCreateRouteJson(await request.text());
 
@@ -252,6 +322,7 @@ export const createRoutePlannerHandlers = (
       name: input.name,
       folderId: input.folderId,
       points: input.points,
+      geometry: input.geometry,
       done: input.done,
       visible: input.visible,
       createdAt: now,

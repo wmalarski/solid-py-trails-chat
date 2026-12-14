@@ -14,6 +14,7 @@ import {
   deleteRouteFolder,
   deleteRoutePlan,
   getRoutePlans,
+  previewRoute,
   updateRouteFolder,
   updateRouteFolderVisibility,
   updateRoutePlan,
@@ -47,6 +48,7 @@ const routePlans = new Hono<{ Bindings: Env }>()
   .use("*", rejectCrossSiteRequests)
   .get("/", getRoutePlans)
   .post("/", requireJsonContentType, routeBodyLimit, createRoutePlan)
+  .post("/preview", requireJsonContentType, routeBodyLimit, previewRoute)
   .patch("/:routeId", requireJsonContentType, routeBodyLimit, updateRoutePlan)
   .delete("/:routeId", deleteRoutePlan)
   .post("/folders", requireJsonContentType, routeBodyLimit, createRouteFolder)

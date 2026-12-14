@@ -17,12 +17,15 @@ import type {
   RoutePlan,
   UpdateRouteInput,
 } from "~/features/route-planner/worker/contract";
+import { createMockRouteGeometry } from "~/features/route-planner/worker/route-planner.mocks";
 import { I18nContextProvider } from "~/integrations/i18n";
 
 import { RoutePlannerPanel } from "./route-planner-panel";
 
 const timestamp = "2026-01-01T08:00:00.000Z";
 const pointOnMapText = /Point on map/u;
+const ELEVATION_PROFILE = /Elevation profile/u;
+const ROUTING_UNAVAILABLE = /Trail routing is unavailable/u;
 
 const points: NewRoutePoint[] = [
   {
@@ -52,6 +55,7 @@ const savedRoute: RoutePlan = {
     kind,
     coordinates,
   })),
+  geometry: null,
   done: false,
   visible: true,
   createdAt: timestamp,
@@ -67,6 +71,7 @@ const folder = {
 
 const createClient = (created: CreateRouteInput[]): RoutePlannerClient => ({
   list: () => Promise.resolve({ routes: [savedRoute], folders: [folder] }),
+  route: (waypoints) => Promise.resolve(createMockRouteGeometry(waypoints)),
   create: (input) => {
     created.push(input);
     return Promise.resolve({
@@ -74,6 +79,7 @@ const createClient = (created: CreateRouteInput[]): RoutePlannerClient => ({
       name: input.name,
       folderId: input.folderId,
       points: input.points,
+      geometry: input.geometry,
       done: input.done,
       visible: input.visible,
       createdAt: timestamp,
@@ -228,6 +234,31 @@ describe("Route planner save flow", () => {
 
     await expect.element(page.getByTestId("order")).toHaveTextContent("Point on map|Giewont");
     await expect.element(page.getByRole("listitem").first()).toMatchTextContent(pointOnMapText);
+  });
+
+  it("shows the routed distance, elevation gain, and profile", async () => {
+    const created: CreateRouteInput[] = [];
+    mountPanel(() => <NewRoutePanel />, createClient(created));
+
+    await expect.element(page.getByText("Distance", { exact: true })).toBeVisible();
+    await expect.element(page.getByText("Ascent", { exact: true })).toBeVisible();
+    await expect.element(page.getByText("Descent", { exact: true })).toBeVisible();
+    await expect.element(page.getByRole("img", { name: ELEVATION_PROFILE })).toBeVisible();
+  });
+
+  it("retries trail routing after a failure", async () => {
+    const base = createClient([]);
+    const route = vi.fn<RoutePlannerClient["route"]>(base.route);
+    route.mockRejectedValueOnce(new Error("Router offline"));
+    const client: RoutePlannerClient = { ...base, route };
+
+    mountPanel(() => <NewRoutePanel />, client);
+
+    await expect.element(page.getByText(ROUTING_UNAVAILABLE)).toBeVisible();
+    await page.getByRole("button", { name: "Retry" }).click();
+
+    await expect.element(page.getByText("Distance", { exact: true })).toBeVisible();
+    expect(route).toHaveBeenCalledTimes(2);
   });
 
   it("resets the planner back to an empty draft", async () => {

@@ -6,6 +6,7 @@ import { MapViewProvider } from "~/features/map/client/view/map-view-context";
 import type { RoutePlannerClient } from "~/features/route-planner/client/workspace/route-planner-client";
 import { RouteWorkspaceProvider } from "~/features/route-planner/client/workspace/route-workspace-context";
 import type { RoutePlan } from "~/features/route-planner/worker/contract";
+import { createMockRouteGeometry } from "~/features/route-planner/worker/route-planner.mocks";
 import { WorkspaceTabProvider } from "~/features/workspace/client/workspace-tab-context";
 import { HonoClientContextProvider } from "~/integrations/hono-client/hono-client-context";
 import { I18nContextProvider } from "~/integrations/i18n";
@@ -28,6 +29,7 @@ const route: RoutePlan = {
       coordinates: [19.8972, 49.2513],
     },
   ],
+  geometry: null,
   done: false,
   visible: true,
   createdAt: "2026-01-01T08:00:00.000Z",
@@ -36,6 +38,7 @@ const route: RoutePlan = {
 
 const client: RoutePlannerClient = {
   list: () => Promise.resolve({ routes: [route], folders: [] }),
+  route: (waypoints) => Promise.resolve(createMockRouteGeometry(waypoints)),
   create: () => Promise.resolve(route),
   update: () => Promise.resolve(route),
   remove: () => Promise.resolve(),

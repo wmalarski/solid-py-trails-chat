@@ -2,6 +2,7 @@ import type {
   CreateRouteInput,
   RouteFolder,
   RouteFolderInput,
+  RouteGeometry,
   RoutePlan,
   RoutePlansResponse,
   UpdateRouteInput,
@@ -10,6 +11,7 @@ import {
   parseRouteFolderResponse,
   parseRoutePlanResponse,
   parseRoutePlansResponse,
+  parseRoutePreviewResponse,
   parseRoutesResponse,
 } from "~/features/route-planner/worker/contract";
 import type { HonoClient } from "~/integrations/hono-client/create-client";
@@ -19,12 +21,14 @@ export type RoutePlannerErrorCode =
   | "invalid_response"
   | "request_failed"
   | "invalid_route"
+  | "invalid_route_preview"
   | "route_not_found"
   | "unknown_folder"
   | "invalid_folder"
   | "folder_not_found"
   | "folder_name_taken"
-  | "route_storage_failed";
+  | "route_storage_failed"
+  | "routing_unavailable";
 
 /**
  * A route-plans request that failed before the caller could use its payload.
@@ -49,12 +53,14 @@ const isErrorCode = (value: unknown): value is RoutePlannerErrorCode =>
     "invalid_response",
     "request_failed",
     "invalid_route",
+    "invalid_route_preview",
     "route_not_found",
     "unknown_folder",
     "invalid_folder",
     "folder_not_found",
     "folder_name_taken",
     "route_storage_failed",
+    "routing_unavailable",
   ].includes(value);
 
 /** The response surface these calls need, without Hono's extra runtime fields. */
@@ -111,6 +117,7 @@ const parseJson = async <T>(
 /** The route-plans operations the workspace and its stories call. */
 export type RoutePlannerClient = {
   list: () => Promise<RoutePlansResponse>;
+  route: (waypoints: readonly [number, number][]) => Promise<RouteGeometry>;
   create: (input: CreateRouteInput) => Promise<RoutePlan>;
   update: (routeId: string, input: UpdateRouteInput) => Promise<RoutePlan>;
   remove: (routeId: string) => Promise<void>;
@@ -133,6 +140,14 @@ export const createRoutePlannerClient = (client: HonoClient): RoutePlannerClient
       const response = await routes.$get();
       await ensureOk(response);
       return parseJson(response, parseRoutePlansResponse);
+    },
+
+    route: async (waypoints) => {
+      const response = await routes.preview.$post({
+        json: { waypoints: waypoints.map(([longitude, latitude]) => [longitude, latitude]) },
+      });
+      await ensureOk(response);
+      return (await parseJson(response, parseRoutePreviewResponse)).route;
     },
 
     create: async (input) => {

@@ -24,8 +24,19 @@ export const MAX_ROUTES = 200;
 /** Most saved folders the gateway will store. */
 export const MAX_FOLDERS = 100;
 
-/** Hard cap on a route or folder request body, enforced before buffering. */
-export const MAX_ROUTE_REQUEST_BYTES = 128 * 1024;
+/** Every saved stop can also be a routing waypoint. */
+const MAX_ROUTE_WAYPOINTS = MAX_ROUTE_POINTS;
+
+/** Most positions a routed line may store after simplification. */
+export const MAX_ROUTE_GEOMETRY_POINTS = 10_000;
+
+/**
+ * Hard cap on a route or folder request body, enforced before buffering.
+ *
+ * A saved route carries both its stops and the routed line, so this is larger
+ * than a points-only body would need.
+ */
+export const MAX_ROUTE_REQUEST_BYTES = 512 * 1024;
 
 const routePointKindSchema = v.picklist(["place", "endpoint", "custom"]);
 
@@ -65,6 +76,31 @@ const routePlanPointsSchema = v.pipe(
   v.check(hasUniquePointKeys),
 );
 
+/** Elevation in metres; `null` when the router had no elevation model there. */
+const routeElevationSchema = v.pipe(v.number(), v.finite());
+
+/** One routed position: longitude, latitude, and optional elevation. */
+const routePositionSchema = v.tuple([
+  longitudeSchema,
+  latitudeSchema,
+  v.nullable(routeElevationSchema),
+]);
+
+/** A routed line and the walking statistics the router measured for it. */
+const routeGeometrySchema = v.object({
+  coordinates: v.pipe(
+    v.array(routePositionSchema),
+    v.minLength(2),
+    v.maxLength(MAX_ROUTE_GEOMETRY_POINTS),
+  ),
+  distanceMeters: v.pipe(v.number(), v.finite(), v.minValue(0)),
+  ascentMeters: v.nullable(v.pipe(v.number(), v.finite(), v.minValue(0))),
+  descentMeters: v.nullable(v.pipe(v.number(), v.finite(), v.minValue(0))),
+});
+
+/** A routed line as the map and the elevation profile read it. */
+export type RouteGeometry = v.InferOutput<typeof routeGeometrySchema>;
+
 /** A saved folder as returned by the gateway. */
 const routeFolderSchema = v.object({
   id: v.string(),
@@ -82,6 +118,8 @@ const routePlanSchema = v.object({
   name: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(MAX_ROUTE_NAME_LENGTH)),
   folderId: v.nullable(v.string()),
   points: routePlanPointsSchema,
+  /** The routed line through the stops; `null` until the router answers. */
+  geometry: v.nullable(routeGeometrySchema),
   done: v.boolean(),
   visible: v.boolean(),
   createdAt: v.string(),
@@ -107,6 +145,23 @@ const routePlanResponseSchema = v.object({ route: routePlanSchema });
 
 /** `POST` and `PATCH /api/route-plans/:routeId` response. */
 export type RoutePlanResponse = v.InferOutput<typeof routePlanResponseSchema>;
+
+const routeWaypointSchema = v.tuple([longitudeSchema, latitudeSchema]);
+
+const routePreviewRequestSchema = v.object({
+  waypoints: v.pipe(v.array(routeWaypointSchema), v.minLength(2), v.maxLength(MAX_ROUTE_WAYPOINTS)),
+});
+
+/** `POST /api/route-plans/preview` request body. */
+export type RoutePreviewInput = v.InferOutput<typeof routePreviewRequestSchema>;
+
+/** One stop the router should connect, in `[longitude, latitude]` order. */
+export type RouteWaypoint = v.InferOutput<typeof routeWaypointSchema>;
+
+const routePreviewResponseSchema = v.object({ route: routeGeometrySchema });
+
+/** `POST /api/route-plans/preview` response. */
+export type RoutePreviewResponse = v.InferOutput<typeof routePreviewResponseSchema>;
 
 const routesResponseSchema = v.object({ routes: v.array(routePlanSchema) });
 
@@ -136,6 +191,7 @@ const createRouteSchema = v.object({
   name: routeNameSchema,
   folderId: v.optional(v.nullable(v.string()), null),
   points: routePlanPointsSchema,
+  geometry: v.optional(v.nullable(routeGeometrySchema), null),
   done: v.optional(v.boolean(), false),
   visible: v.optional(v.boolean(), true),
 });
@@ -149,6 +205,7 @@ const updateRouteSchema = v.pipe(
       name: routeNameSchema,
       folderId: v.nullable(v.string()),
       points: routePlanPointsSchema,
+      geometry: v.nullable(routeGeometrySchema),
       done: v.boolean(),
       visible: v.boolean(),
     }),
@@ -182,6 +239,21 @@ export const parseStoredRoutePoints = (input: string): RoutePlanPoint[] | null =
   return result.success ? result.output : null;
 };
 
+const routeGeometryJsonSchema = v.pipe(v.string(), v.parseJson(), routeGeometrySchema);
+
+/** Serializes routed geometry for the `geometry` text column. */
+export const serializeRouteGeometry = (geometry: RouteGeometry): string => JSON.stringify(geometry);
+
+/** Parses the `geometry` text column, returning `null` when it is absent or corrupt. */
+export const parseStoredRouteGeometry = (input: string | null): RouteGeometry | null => {
+  if (input === null) {
+    return null;
+  }
+
+  const result = v.safeParse(routeGeometryJsonSchema, input);
+  return result.success ? result.output : null;
+};
+
 /** Builds the route-plans payload through Valibot so the route matches the contract. */
 export const createRoutePlansResponse = (input: RoutePlansResponse): RoutePlansResponse =>
   v.parse(routePlansResponseSchema, input);
@@ -199,6 +271,16 @@ export const createRoutePlanResponse = (input: RoutePlanResponse): RoutePlanResp
 /** Validates a raw single-route response, returning `null` instead of throwing. */
 export const parseRoutePlanResponse = (input: unknown): RoutePlanResponse | null => {
   const result = v.safeParse(routePlanResponseSchema, input);
+  return result.success ? result.output : null;
+};
+
+/** Builds a routing-preview payload through Valibot. */
+export const createRoutePreviewResponse = (input: RoutePreviewResponse): RoutePreviewResponse =>
+  v.parse(routePreviewResponseSchema, input);
+
+/** Validates a raw routing-preview response, returning `null` instead of throwing. */
+export const parseRoutePreviewResponse = (input: unknown): RoutePreviewResponse | null => {
+  const result = v.safeParse(routePreviewResponseSchema, input);
   return result.success ? result.output : null;
 };
 
@@ -223,6 +305,14 @@ export const parseRouteFolderResponse = (input: unknown): RouteFolderResponse | 
 };
 
 const createRouteJsonSchema = v.pipe(v.string(), v.parseJson(), createRouteSchema);
+
+const routePreviewJsonSchema = v.pipe(v.string(), v.parseJson(), routePreviewRequestSchema);
+
+/** Parses a `POST /api/route-plans/preview` body, returning `null` when invalid. */
+export const parseRoutePreviewJson = (input: string): RoutePreviewInput | null => {
+  const result = v.safeParse(routePreviewJsonSchema, input);
+  return result.success ? result.output : null;
+};
 
 const updateRouteJsonSchema = v.pipe(v.string(), v.parseJson(), updateRouteSchema);
 

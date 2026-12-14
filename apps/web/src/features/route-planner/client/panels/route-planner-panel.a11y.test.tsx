@@ -12,6 +12,7 @@ import {
   useRouteWorkspace,
 } from "~/features/route-planner/client/workspace/route-workspace-context";
 import type { RoutePlan } from "~/features/route-planner/worker/contract";
+import { createMockRouteGeometry } from "~/features/route-planner/worker/route-planner.mocks";
 import { I18nContextProvider } from "~/integrations/i18n";
 
 import { RoutePlannerPanel } from "./route-planner-panel";
@@ -44,6 +45,7 @@ const route: RoutePlan = {
     kind,
     coordinates,
   })),
+  geometry: null,
   done: false,
   visible: true,
   createdAt: "2026-01-01T08:00:00.000Z",
@@ -63,6 +65,7 @@ const client: RoutePlannerClient = {
         },
       ],
     }),
+  route: (waypoints) => Promise.resolve(createMockRouteGeometry(waypoints)),
   create: () => Promise.resolve(route),
   update: () => Promise.resolve(route),
   remove: () => Promise.resolve(),

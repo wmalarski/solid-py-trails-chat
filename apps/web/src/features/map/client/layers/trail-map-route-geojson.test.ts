@@ -44,8 +44,8 @@ describe("routeFeatureCollection", () => {
 describe("routesFeatureCollection", () => {
   it("draws one line per route and numbers each route's stops from one", () => {
     const collection = routesFeatureCollection([
-      [point("a", "a", [1, 1]), point("b", "b", [2, 2])],
-      [point("c", "c", [3, 3]), point("d", "d", [4, 4])],
+      { points: [point("a", "a", [1, 1]), point("b", "b", [2, 2])] },
+      { points: [point("c", "c", [3, 3]), point("d", "d", [4, 4])] },
     ]);
 
     expect(collection.features.map((feature) => feature.properties)).toStrictEqual([
@@ -65,8 +65,30 @@ describe("routesFeatureCollection", () => {
     });
   });
 
+  it("draws a stored routed line instead of connecting the stops", () => {
+    const collection = routesFeatureCollection([
+      {
+        points: [point("a", "a", [1, 1]), point("b", "b", [3, 3])],
+        coordinates: [
+          [1, 1, 100],
+          [1.5, 2, 160],
+          [3, 3, 120],
+        ],
+      },
+    ]);
+
+    expect(collection.features[0]?.geometry).toStrictEqual({
+      type: "LineString",
+      coordinates: [
+        [1, 1],
+        [1.5, 2],
+        [3, 3],
+      ],
+    });
+  });
+
   it("keeps a single stop marker when a route is too short for a line", () => {
-    const collection = routesFeatureCollection([[point("a")], []]);
+    const collection = routesFeatureCollection([{ points: [point("a")] }, { points: [] }]);
 
     expect(collection.features).toStrictEqual([
       {

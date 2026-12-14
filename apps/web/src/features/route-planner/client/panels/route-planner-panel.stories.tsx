@@ -47,6 +47,7 @@ const seededRoute: RoutePlan = {
     kind,
     coordinates,
   })),
+  geometry: null,
   done: false,
   visible: true,
   createdAt: "2026-01-01T08:00:00.000Z",

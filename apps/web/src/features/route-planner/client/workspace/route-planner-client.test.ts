@@ -33,11 +33,38 @@ describe("route planner client", () => {
     expect(library.folders.map((folder) => folder.name)).toStrictEqual(["Alpine", "Coast"]);
   });
 
+  it("requests a routed line through the preview endpoint", async () => {
+    const geometry = await client.route([
+      [19.9, 49.2],
+      [20, 49.3],
+    ]);
+
+    expect(geometry.distanceMeters).toBeGreaterThan(0);
+    expect(geometry.coordinates.length).toBeGreaterThan(1);
+    expect(geometry.ascentMeters).not.toBeNull();
+  });
+
+  it("keeps the router's failure code", async () => {
+    server.use(
+      http.post(`${ROUTE_PLANS_ENDPOINT}/preview`, () =>
+        HttpResponse.json({ error: "routing_unavailable" }, { status: 502 }),
+      ),
+    );
+
+    await expect(
+      client.route([
+        [19.9, 49.2],
+        [20, 49.3],
+      ]),
+    ).rejects.toMatchObject({ code: "routing_unavailable", status: 502 });
+  });
+
   it("creates, updates, and deletes a route", async () => {
     const created = await client.create({
       name: "Giewont loop",
       folderId: "folder-alpine",
       points: [point],
+      geometry: null,
       done: false,
       visible: true,
     });

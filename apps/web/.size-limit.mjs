@@ -55,9 +55,11 @@ export default [
   {
     // The Worker upload; it is cold-started on every isolate.
     // Drizzle 1's SQLite query builder and D1 driver account for roughly 39 kB
-    // (brotli) of this bundle, so the limit covers the ORM plus headroom.
+    // (brotli) of this bundle. The route preview adds the BRouter proxy, the
+    // geometry simplification and elevation math, and their contract schemas,
+    // so the limit covers the ORM, routing, and headroom.
     name: "worker: bundle",
     path: "dist/trails_web/index.js",
-    limit: "75 kB",
+    limit: "80 kB",
   },
 ];

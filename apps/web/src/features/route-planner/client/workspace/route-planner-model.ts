@@ -65,3 +65,46 @@ export const formatRouteCoordinate = ([longitude, latitude]: [number, number]): 
 
   return `${Math.abs(latitude).toFixed(5)}° ${northSouth}, ${Math.abs(longitude).toFixed(5)}° ${eastWest}`;
 };
+
+/** A whole-metre distance below a kilometre, one decimal above it. */
+export const formatRouteDistance = (distanceMeters: number): string =>
+  distanceMeters < 1000
+    ? `${Math.round(distanceMeters)} m`
+    : `${(distanceMeters / 1000).toFixed(1)} km`;
+
+/** Elevation totals are whole metres; a missing router total reads as an em dash. */
+export const formatRouteElevation = (elevationMeters: number | null): string =>
+  elevationMeters === null ? "—" : `${Math.round(elevationMeters)} m`;
+
+/**
+ * Reduces a profile to a bounded number of evenly spaced samples so the SVG
+ * path stays small regardless of how many positions the router returned. The
+ * last point is always kept, so the chart ends at the route end.
+ */
+export const sampleRouteProfile = <Point>(
+  profile: readonly Point[],
+  maxPoints: number,
+): Point[] => {
+  if (maxPoints < 2 || profile.length <= maxPoints) {
+    return [...profile];
+  }
+
+  const step = (profile.length - 1) / (maxPoints - 1);
+  const sampled: Point[] = [];
+
+  for (let index = 0; index < maxPoints - 1; index += 1) {
+    const point = profile[Math.round(index * step)];
+
+    if (point !== undefined) {
+      sampled.push(point);
+    }
+  }
+
+  const last = profile.at(-1);
+
+  if (last !== undefined) {
+    sampled.push(last);
+  }
+
+  return sampled;
+};

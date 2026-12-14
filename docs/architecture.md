@@ -78,8 +78,9 @@ Before a handler buffers the body:
 - The body must be `application/json`; anything else returns
   `415 unsupported_media_type`.
 - Hono's `bodyLimit` caps the raw body before the handler reads it: 256 KiB for
-  `POST /api/chat` (`413 chat_request_too_large`) and 128 KiB for route-plan
-  writes (`413 route_request_too_large`).
+  `POST /api/chat` (`413 chat_request_too_large`) and 512 KiB for route-plan
+  writes (`413 route_request_too_large`). A saved route carries both its stops
+  and the routed line, so the limit is larger than a points-only body needs.
 - The feature contract validates the parsed body and returns `400` with a stable
   error code. The chat schema caps a conversation at 50 messages and 4,000
   characters per message (`400 invalid_chat_request`); the Pydantic models in
@@ -155,7 +156,32 @@ Storybook and Playwright mocks. It is a small `route=hiking` extract around the
 Polish Tatras; its README records the source and ODbL license. The production
 layer can replace the trail proxy with a regional PMTiles archive built from
 the same Geofabrik extract that feeds the router, so the drawn and routed
-geometries stay identical. Routing is not wired up yet.
+geometries stay identical.
+
+## Route planning
+
+Routes are not drawn as straight lines between the selected stops. The planner
+posts the ordered waypoints to `POST /api/route-plans/preview`; the gateway
+proxies a BRouter-compatible hiking router (`ROUTING_API_URL`, profile
+`ROUTING_PROFILE`, default `hiking-mountain`), which follows OSM paths, tracks,
+forest roads, and roads. The handler normalizes the answer into a simplified
+`[longitude, latitude, elevation]` line with the router's `track-length` and
+`filtered ascend`, derives the descent from the elevation difference, and
+returns the result through the feature contract. Point order is unchanged: the
+router snaps every leg to the network, then the map draws the routed line
+instead of the straight preview.
+
+The routed line and its distance and elevation totals are stored in the
+route's `geometry` column, so the library and the chat context draw the same
+line without re-routing. Routes saved before routing existed have no geometry;
+opening one in the planner asks for a line, and the map falls back to straight
+lines until an answer arrives. The summary panel shows distance, ascent, and
+descent, and charts the elevation profile from the returned positions.
+
+The public BRouter instance is a community service with no uptime guarantee;
+point `ROUTING_API_URL` at a self-hosted instance for production. Routing
+failures degrade to the straight-line preview with a visible note instead of
+blocking the planner or a save.
 
 ## Adding another JS worker
 

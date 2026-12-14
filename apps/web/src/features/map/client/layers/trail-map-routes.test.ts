@@ -19,6 +19,7 @@ const savedRoute = (id: string, points: RoutePoint[], visible = true): RoutePlan
   name: id,
   folderId: null,
   points,
+  geometry: null,
   done: false,
   visible,
   createdAt: "2026-01-01T08:00:00.000Z",
@@ -28,6 +29,7 @@ const savedRoute = (id: string, points: RoutePoint[], visible = true): RoutePlan
 const source = (tab: "chat" | "planner" | "routes") => ({
   tab: () => tab,
   draftPoints: () => [point("draft-a", [5, 5]), point("draft-b", [6, 6])],
+  draftGeometry: () => null,
   chatRoutes: () => [savedRoute("chat", [point("a", [1, 1]), point("b", [2, 2])])],
   libraryRoutes: () => [
     savedRoute("visible", [point("c", [3, 3]), point("d", [4, 4])]),
@@ -50,6 +52,32 @@ describe("routeOverlayCollection", () => {
       { kind: "point", order: 1, name: "draft-a" },
       { kind: "point", order: 2, name: "draft-b" },
     ]);
+  });
+
+  it("draws the routed draft line instead of the straight point order", () => {
+    const base = source("planner");
+    const collection = routeOverlayCollection({
+      ...base,
+      draftGeometry: () => ({
+        coordinates: [
+          [5, 5, 100],
+          [5.5, 5.2, 120],
+          [6, 6, 110],
+        ],
+        distanceMeters: 1000,
+        ascentMeters: 20,
+        descentMeters: 10,
+      }),
+    });
+
+    expect(collection.features[0]?.geometry).toStrictEqual({
+      type: "LineString",
+      coordinates: [
+        [5, 5],
+        [5.5, 5.2],
+        [6, 6],
+      ],
+    });
   });
 
   it("draws the chat selection with numbered stops", () => {

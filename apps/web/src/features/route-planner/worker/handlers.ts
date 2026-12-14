@@ -12,16 +12,21 @@ import {
   createRouteFolderResponse,
   createRoutePlanResponse,
   createRoutePlansResponse,
+  createRoutePreviewResponse,
   createRoutesResponse,
   MAX_FOLDERS,
   MAX_ROUTES,
   parseCreateRouteJson,
   parseRouteFolderJson,
   parseRouteFolderVisibilityJson,
+  parseRoutePreviewJson,
+  parseStoredRouteGeometry,
   parseStoredRoutePoints,
   parseUpdateRouteJson,
+  serializeRouteGeometry,
   serializeRoutePoints,
 } from "./contract";
+import { buildRoutePreview } from "./routing";
 
 /** Handlers written outside the router still see `Env` through the factory. */
 const factory = createFactory<{ Bindings: Env }>();
@@ -48,7 +53,11 @@ const toRoutePlan = (row: RouteRow): RoutePlan => {
     throw new Error(`Stored route ${row.id} has invalid points.`);
   }
 
-  return { ...row, points };
+  const { geometry, ...route } = row;
+
+  // A corrupt routed line is decorative data; the stops still describe the
+  // route, so fall back to the straight-line preview instead of failing.
+  return { ...route, points, geometry: parseStoredRouteGeometry(geometry) };
 };
 
 const folderExists = async (database: Database, folderId: string): Promise<boolean> => {
@@ -94,6 +103,36 @@ export const getRoutePlans = factory.defineHandler(async (context) => {
   }
 });
 
+/** Pins a route through the configured hiking router and returns the routed line. */
+export const previewRoute = factory.defineHandler(async (context) => {
+  const input = parseRoutePreviewJson(await context.req.text());
+
+  if (!input) {
+    return context.json({ error: "invalid_route_preview" }, 400);
+  }
+
+  try {
+    const route = await buildRoutePreview(input, {
+      endpoint: context.env.ROUTING_API_URL || undefined,
+      profile: context.env.ROUTING_PROFILE || undefined,
+    });
+
+    if (!route) {
+      return context.json({ error: "route_not_found" }, 422);
+    }
+
+    return context.json(createRoutePreviewResponse({ route }));
+  } catch (error) {
+    return context.json(
+      {
+        error: "routing_unavailable",
+        message: error instanceof Error ? error.message : "Routing request failed.",
+      },
+      502,
+    );
+  }
+});
+
 /** Creates one route from a validated JSON body. */
 export const createRoutePlan = factory.defineHandler(async (context) => {
   const input = parseCreateRouteJson(await context.req.text());
@@ -121,6 +160,7 @@ export const createRoutePlan = factory.defineHandler(async (context) => {
         name: input.name,
         folderId: input.folderId,
         points: serializeRoutePoints(input.points),
+        geometry: input.geometry === null ? null : serializeRouteGeometry(input.geometry),
         done: input.done,
         visible: input.visible,
         createdAt: now,
@@ -174,6 +214,11 @@ export const updateRoutePlan = factory.defineHandler(async (context) => {
         ...(input.name === undefined ? {} : { name: input.name }),
         ...(input.folderId === undefined ? {} : { folderId: input.folderId }),
         ...(input.points === undefined ? {} : { points: serializeRoutePoints(input.points) }),
+        ...(input.geometry === undefined
+          ? {}
+          : {
+              geometry: input.geometry === null ? null : serializeRouteGeometry(input.geometry),
+            }),
         ...(input.done === undefined ? {} : { done: input.done }),
         ...(input.visible === undefined ? {} : { visible: input.visible }),
         updatedAt: new Date().toISOString(),

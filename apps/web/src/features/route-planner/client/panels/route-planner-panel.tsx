@@ -20,6 +20,7 @@ import { useI18n } from "~/integrations/i18n";
 
 import type { SaveDialogMode } from "./route-save-dialog";
 import { RouteSaveDialog } from "./route-save-dialog";
+import { RouteSummary } from "./route-summary";
 
 /** The saved route's folder name, shown beside the title once the library loads. */
 const FolderTag = (props: { folderId: string }) => {
@@ -340,6 +341,7 @@ export const RoutePlannerPanel = () => {
       <CardContent class="flex flex-col gap-4">
         <RoutePlannerError />
         <RoutePlannerToolbar title={title()} />
+        <RouteSummary />
         <RouteDraftList />
       </CardContent>
 

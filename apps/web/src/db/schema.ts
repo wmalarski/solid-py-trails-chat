@@ -47,6 +47,12 @@ export const routePlans = sqliteTable(
       onDelete: "set null",
     }),
     points: text("points").notNull(),
+    /**
+     * Routed line through the stops, as validated JSON: coordinates,
+     * distance, and elevation totals. `null` until the router answers, and
+     * for routes saved before routing existed.
+     */
+    geometry: text("geometry"),
     done: integer("done", { mode: "boolean" }).notNull().default(false),
     visible: integer("visible", { mode: "boolean" }).notNull().default(true),
     createdAt: text("created_at").notNull(),

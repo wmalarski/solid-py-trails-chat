@@ -1,11 +1,14 @@
+import { HttpResponse } from "msw";
+import { http } from "msw/http";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 
 import type { TestDatabase } from "~/test/d1";
 import { createTestDatabase } from "~/test/d1";
 import { createTestEnv } from "~/test/env";
+import { server } from "~/test/server";
 import app from "~/worker";
 
-import type { RoutePlanPoint } from "./contract";
+import type { RouteGeometry, RoutePlanPoint } from "./contract";
 import {
   MAX_FOLDER_NAME_LENGTH,
   MAX_FOLDERS,
@@ -16,6 +19,7 @@ import {
   parseRouteFolderResponse,
   parseRoutePlanResponse,
   parseRoutePlansResponse,
+  parseRoutePreviewResponse,
   parseRoutesResponse,
 } from "./contract";
 
@@ -33,6 +37,17 @@ const createPoint = (
 });
 
 const routePoints: RoutePlanPoint[] = [createPoint("peak-a"), createPoint("peak-b", [20, 49.3])];
+
+const routeGeometry: RouteGeometry = {
+  coordinates: [
+    [19.9, 49.2, 900],
+    [19.95, 49.25, 1200],
+    [20, 49.3, 1100],
+  ],
+  distanceMeters: 12_400,
+  ascentMeters: 640,
+  descentMeters: 440,
+};
 
 describe("/api/route-plans", () => {
   let database: TestDatabase;
@@ -66,6 +81,7 @@ describe("/api/route-plans", () => {
     name,
     folderId = null,
     points = [],
+    geometry = null,
     done = false,
     visible = true,
     createdAt = FOLDER_CREATED_AT,
@@ -74,19 +90,21 @@ describe("/api/route-plans", () => {
     name: string;
     folderId?: string | null;
     points?: RoutePlanPoint[];
+    geometry?: RouteGeometry | null;
     done?: boolean;
     visible?: boolean;
     createdAt?: string;
   }) =>
     database
       .prepare(
-        "INSERT INTO route_plans (id, name, folder_id, points, done, visible, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO route_plans (id, name, folder_id, points, geometry, done, visible, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
       )
       .bind(
         id,
         name,
         folderId,
         JSON.stringify(points),
+        geometry === null ? null : JSON.stringify(geometry),
         done ? 1 : 0,
         visible ? 1 : 0,
         createdAt,
@@ -150,6 +168,7 @@ describe("/api/route-plans", () => {
             name: "Newer traverse",
             folderId: null,
             points: [createPoint("summit")],
+            geometry: null,
             done: true,
             visible: false,
             createdAt: "2026-02-01T08:00:00.000Z",
@@ -160,6 +179,7 @@ describe("/api/route-plans", () => {
             name: "Older loop",
             folderId: "folder-alps",
             points: routePoints,
+            geometry: null,
             done: false,
             visible: true,
             createdAt: "2026-01-03T08:00:00.000Z",
@@ -171,6 +191,24 @@ describe("/api/route-plans", () => {
 
     it("returns empty lists before anything is saved", async () => {
       await expect(readRoutes()).resolves.toStrictEqual({ folders: [], routes: [] });
+    });
+
+    it("returns a stored routed line and ignores a corrupt one", async () => {
+      await database.batch([
+        insertRoute({ id: "route-routed", name: "Routed", geometry: routeGeometry }),
+        insertRoute({ id: "route-corrupt-line", name: "Corrupt line" }),
+      ]);
+      await database
+        .prepare("UPDATE route_plans SET geometry = ? WHERE id = ?")
+        .bind("not-json", "route-corrupt-line")
+        .run();
+
+      const routes = (await readRoutes()).routes;
+
+      expect(routes.find((route) => route.id === "route-routed")?.geometry).toStrictEqual(
+        routeGeometry,
+      );
+      expect(routes.find((route) => route.id === "route-corrupt-line")?.geometry).toBeNull();
     });
 
     it("returns route_storage_failed for a row with corrupt points", async () => {
@@ -197,6 +235,130 @@ describe("/api/route-plans", () => {
     });
   });
 
+  describe("POST /preview", () => {
+    const ROUTING_API = "https://router.test/brouter";
+
+    const preview = (body: unknown) =>
+      app.request(
+        "/api/route-plans/preview",
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(body),
+        },
+        createTestEnv({ ROUTING_API_URL: ROUTING_API, ROUTING_PROFILE: "hiking-mountain" }),
+      );
+
+    const brouterHandler = (coordinates: unknown[][], properties: Record<string, string> = {}) =>
+      http.get(ROUTING_API, () =>
+        HttpResponse.json({
+          type: "FeatureCollection",
+          features: [
+            {
+              type: "Feature",
+              properties: {
+                "track-length": "1200",
+                "filtered ascend": "300",
+                ...properties,
+              },
+              geometry: { type: "LineString", coordinates },
+            },
+          ],
+        }),
+      );
+
+    it("routes through the configured service and keeps the elevation totals", async () => {
+      server.use(
+        brouterHandler([
+          [19.9, 49.2, 900],
+          [19.95, 49.35, 1200],
+          [20, 49.3, 1100],
+        ]),
+      );
+
+      const response = await preview({
+        waypoints: [
+          [19.9, 49.2],
+          [20, 49.3],
+        ],
+      });
+
+      expect(response.status).toBe(200);
+
+      const payload = parseRoutePreviewResponse(await response.json());
+
+      expect(payload?.route).toMatchObject({
+        distanceMeters: 1200,
+        ascentMeters: 300,
+        descentMeters: 100,
+      });
+      expect(payload?.route.coordinates).toHaveLength(3);
+    });
+
+    it("rejects a preview with fewer than two waypoints before calling the router", async () => {
+      const response = await preview({ waypoints: [[19.9, 49.2]] });
+
+      expect(response.status).toBe(400);
+      await expect(response.json()).resolves.toStrictEqual({ error: "invalid_route_preview" });
+    });
+
+    it("reports an upstream failure as routing_unavailable", async () => {
+      server.use(
+        http.get(
+          ROUTING_API,
+          () => new HttpResponse("datafile E0_N0.rd5 not found", { status: 400 }),
+        ),
+      );
+
+      const response = await preview({
+        waypoints: [
+          [0, 0],
+          [1, 1],
+        ],
+      });
+
+      expect(response.status).toBe(502);
+      await expect(response.json()).resolves.toMatchObject({ error: "routing_unavailable" });
+    });
+
+    it("reports a router answer without a usable line as routing_unavailable", async () => {
+      server.use(brouterHandler([[19.9, 49.2, 900]]));
+
+      const response = await preview({
+        waypoints: [
+          [19.9, 49.2],
+          [20, 49.3],
+        ],
+      });
+
+      expect(response.status).toBe(502);
+      await expect(response.json()).resolves.toMatchObject({ error: "routing_unavailable" });
+    });
+
+    it("rejects a cross-site browser request", async () => {
+      const response = await app.request(
+        "/api/route-plans/preview",
+        {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            origin: "https://evil.example",
+          },
+          body: JSON.stringify({
+            waypoints: [
+              [19.9, 49.2],
+              [20, 49.3],
+            ],
+          }),
+        },
+        createTestEnv(),
+      );
+
+      expect(response.status).toBe(403);
+      await expect(response.json()).resolves.toStrictEqual({ error: "cross_site_request" });
+    });
+  });
+
   describe("POST /", () => {
     it("creates a route with defaults and a trimmed name", async () => {
       await insertFolder("folder-alps", "Alps").run();
@@ -205,6 +367,7 @@ describe("/api/route-plans", () => {
         name: "  High traverse  ",
         folderId: "folder-alps",
         points: routePoints,
+        geometry: routeGeometry,
       });
 
       expect(response.status).toBe(201);
@@ -217,6 +380,7 @@ describe("/api/route-plans", () => {
         name: "High traverse",
         folderId: "folder-alps",
         points: routePoints,
+        geometry: routeGeometry,
         done: false,
         visible: true,
       });
@@ -357,6 +521,39 @@ describe("/api/route-plans", () => {
         done: true,
         visible: false,
       });
+    });
+
+    it("stores a routed line with the points update", async () => {
+      await insertRoute({ id: "route-1", name: "Route" }).run();
+
+      const response = await sendJson("/api/route-plans/route-1", "PATCH", {
+        points: routePoints,
+        geometry: routeGeometry,
+      });
+
+      expect(response.status).toBe(200);
+      await expect(response.json()).resolves.toMatchObject({
+        route: { points: routePoints, geometry: routeGeometry },
+      });
+
+      const stored = await request("/api/route-plans");
+      const payload = parseRoutePlansResponse(await stored.json());
+
+      expect(payload?.routes[0]?.geometry).toStrictEqual(routeGeometry);
+    });
+
+    it("clears a routed line when geometry is set to null", async () => {
+      await insertRoute({
+        id: "route-1",
+        name: "Route",
+        points: routePoints,
+        geometry: routeGeometry,
+      }).run();
+
+      const response = await sendJson("/api/route-plans/route-1", "PATCH", { geometry: null });
+
+      expect(response.status).toBe(200);
+      await expect(response.json()).resolves.toMatchObject({ route: { geometry: null } });
     });
 
     it("moves a route into a folder and back out", async () => {

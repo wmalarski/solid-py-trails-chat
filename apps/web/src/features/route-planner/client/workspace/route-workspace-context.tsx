@@ -12,6 +12,7 @@ import {
 
 import type {
   RouteFolder,
+  RouteGeometry,
   RoutePlan,
   RoutePlanPoint,
   RoutePlansResponse,
@@ -19,7 +20,7 @@ import type {
 } from "~/features/route-planner/worker/contract";
 import { useHonoClientContext } from "~/integrations/hono-client/hono-client-context";
 
-import type { RoutePlannerClient } from "./route-planner-client";
+import type { RoutePlannerClient, RoutePlannerErrorCode } from "./route-planner-client";
 import { createRoutePlannerClient, RoutePlannerApiError } from "./route-planner-client";
 import type { NewRoutePoint, RoutePoint } from "./route-planner-model";
 import { moveRoutePoint, removeRoutePoint, reverseRoutePoints } from "./route-planner-model";
@@ -30,6 +31,10 @@ type RouteDraft = {
   name: string;
   folderId: string | null;
   points: RoutePoint[];
+  /** The routed line through the points, drawn by the map and charted below. */
+  geometry: RouteGeometry | null;
+  routing: boolean;
+  routingError: RoutePlannerErrorCode | null;
   done: boolean;
   visible: boolean;
   dirty: boolean;
@@ -43,7 +48,7 @@ type RouteDraftDetails = {
 
 /** A stable failure the UI can translate without parsing an Error message. */
 type RouteWorkspaceFailure = {
-  code: string;
+  code: RoutePlannerErrorCode;
   message: string;
 };
 
@@ -58,6 +63,7 @@ export type RouteWorkspace = {
   refresh: () => Promise<RoutePlansResponse>;
   addPoint: (point: NewRoutePoint) => void;
   hasPoint: (key: string) => boolean;
+  retryRoute: () => Promise<RouteGeometry | null>;
   removePoint: (id: string) => void;
   movePoint: (from: number, to: number) => void;
   reverse: () => void;
@@ -81,6 +87,9 @@ const emptyDraft = (): RouteDraft => ({
   name: "",
   folderId: null,
   points: [],
+  geometry: null,
+  routing: false,
+  routingError: null,
   done: false,
   visible: true,
   dirty: false,
@@ -88,6 +97,13 @@ const emptyDraft = (): RouteDraft => ({
 
 const toDraftPoints = (points: readonly RoutePlanPoint[]): RoutePoint[] =>
   points.map((point, index) => ({ ...point, id: `route-point-${index + 1}` }));
+
+/** Stable identity of a route's legs; two drafts with the same key route alike. */
+const waypointsKey = (waypoints: readonly (readonly [number, number])[]): string =>
+  waypoints.map(([longitude, latitude]) => `${longitude},${latitude}`).join("|");
+
+const toWaypoints = (points: readonly RoutePoint[]): [number, number][] =>
+  points.map((point) => point.coordinates);
 
 const toRoutePlanPoints = (points: readonly RoutePoint[]): RoutePlanPoint[] =>
   points.map(({ key, name, detail, kind, coordinates }) => ({
@@ -134,14 +150,21 @@ export const RouteWorkspaceProvider: Component<ParentProps<{ client?: RoutePlann
   const [draft, setDraft] = createStore<RouteDraft>(emptyDraft());
 
   let nextPointId = 0;
+  let geometryKey: string | null = null;
+  let routeRequestId = 0;
 
   const resetDraft = () => {
     nextPointId = 0;
+    geometryKey = null;
+    routeRequestId += 1;
     setDraft((current) => {
       current.id = null;
       current.name = "";
       current.folderId = null;
       current.points = [];
+      current.geometry = null;
+      current.routing = false;
+      current.routingError = null;
       current.done = false;
       current.visible = true;
       current.dirty = false;
@@ -151,15 +174,94 @@ export const RouteWorkspaceProvider: Component<ParentProps<{ client?: RoutePlann
   const applySavedDraft = (route: RoutePlan) => {
     const points = toDraftPoints(route.points);
     nextPointId = points.length;
+    geometryKey =
+      route.geometry === null ? null : waypointsKey(route.points.map((point) => point.coordinates));
+    routeRequestId += 1;
     setDraft((current) => {
       current.id = route.id;
       current.name = route.name;
       current.folderId = route.folderId;
       current.points = points;
+      current.geometry = route.geometry;
+      current.routing = false;
+      current.routingError = null;
       current.done = route.done;
       current.visible = route.visible;
       current.dirty = false;
     });
+  };
+
+  /**
+   * Asks the router to pin the current draft to trails and roads. The request
+   * id makes a late answer for an older point list unable to overwrite a newer
+   * one. `ensure` reuses geometry that already matches the current legs so a
+   * save does not repeat a preview it just showed.
+   */
+  const requestDraftRoute = async (
+    waypointPairs: readonly [number, number][],
+    { reuseCurrent = false }: { reuseCurrent?: boolean } = {},
+  ): Promise<RouteGeometry | null> => {
+    const waypoints = waypointPairs.map(
+      ([longitude, latitude]) => [longitude, latitude] as [number, number],
+    );
+    const key = waypointsKey(waypoints);
+
+    if (waypoints.length < 2) {
+      routeRequestId += 1;
+      geometryKey = null;
+      setDraft((current) => {
+        current.geometry = null;
+        current.routing = false;
+        current.routingError = null;
+      });
+      return null;
+    }
+
+    if (reuseCurrent && draft.geometry !== null && geometryKey === key) {
+      return draft.geometry;
+    }
+
+    const requestId = (routeRequestId += 1);
+    setDraft((current) => {
+      current.routing = true;
+      current.routingError = null;
+    });
+
+    try {
+      const geometry = await planner().route(waypoints);
+
+      if (requestId !== routeRequestId) {
+        return null;
+      }
+
+      geometryKey = key;
+      setDraft((current) => {
+        current.geometry = geometry;
+        current.routing = false;
+      });
+
+      return geometry;
+    } catch (error_) {
+      if (requestId !== routeRequestId) {
+        return null;
+      }
+
+      geometryKey = null;
+      const failure = toFailure(error_);
+      setDraft((current) => {
+        current.geometry = null;
+        current.routing = false;
+        current.routingError = failure.code;
+      });
+
+      return null;
+    }
+  };
+
+  /** A point change invalidates the cached line, then asks for a new one. */
+  const refreshDraftRoute = (points: readonly RoutePoint[]) => {
+    geometryKey = null;
+    void requestDraftRoute(toWaypoints(points));
   };
 
   const updateRoute = action(async function* (routeId: string, patch: UpdateRouteInput) {
@@ -215,9 +317,18 @@ export const RouteWorkspaceProvider: Component<ParentProps<{ client?: RoutePlann
     setError(null);
 
     try {
+      // Saving pins the line the planner is showing. If routing failed earlier,
+      // the route is still saved with its stops and a straight-line preview.
+      const geometry =
+        points.length > 1
+          ? await requestDraftRoute(
+              points.map((point) => point.coordinates),
+              { reuseCurrent: true },
+            )
+          : null;
       const saved = currentId
-        ? await planner().update(currentId, { name, folderId, points, done, visible })
-        : await planner().create({ name, folderId, points, done, visible });
+        ? await planner().update(currentId, { name, folderId, points, geometry, done, visible })
+        : await planner().create({ name, folderId, points, geometry, done, visible });
 
       yield;
       applySavedDraft(saved);
@@ -334,40 +445,62 @@ export const RouteWorkspaceProvider: Component<ParentProps<{ client?: RoutePlann
     refresh: async () => refreshSource(library),
 
     addPoint: (point) => {
-      if (draft.points.some((existing) => existing.key === point.key)) {
-        return;
-      }
-
       nextPointId += 1;
       const next: RoutePoint = { ...point, id: `route-point-${nextPointId}` };
+      let nextPoints: RoutePoint[] = [];
 
       setDraft((current) => {
+        if (current.points.some((existing) => existing.key === point.key)) {
+          nextPoints = [...current.points];
+          return;
+        }
+
         current.points.push(next);
+        nextPoints = [...current.points];
         current.dirty = true;
       });
+
+      refreshDraftRoute(nextPoints);
     },
 
     hasPoint: (key) => draft.points.some((point) => point.key === key),
 
+    retryRoute: () => requestDraftRoute(toWaypoints(draft.points)),
+
     removePoint: (id) => {
+      let nextPoints: RoutePoint[] = [];
+
       setDraft((current) => {
         current.points = removeRoutePoint(current.points, id);
+        nextPoints = [...current.points];
         current.dirty = true;
       });
+
+      refreshDraftRoute(nextPoints);
     },
 
     movePoint: (from, to) => {
+      let nextPoints: RoutePoint[] = [];
+
       setDraft((current) => {
         current.points = moveRoutePoint(current.points, from, to);
+        nextPoints = [...current.points];
         current.dirty = true;
       });
+
+      refreshDraftRoute(nextPoints);
     },
 
     reverse: () => {
+      let nextPoints: RoutePoint[] = [];
+
       setDraft((current) => {
         current.points = reverseRoutePoints(current.points);
+        nextPoints = [...current.points];
         current.dirty = true;
       });
+
+      refreshDraftRoute(nextPoints);
     },
 
     clearPoints: () => {
@@ -375,22 +508,20 @@ export const RouteWorkspaceProvider: Component<ParentProps<{ client?: RoutePlann
         current.points = [];
         current.dirty = true;
       });
+
+      refreshDraftRoute([]);
     },
 
     newDraft: resetDraft,
 
     openRoute: (route) => {
-      const points = toDraftPoints(route.points);
-      nextPointId = points.length;
-      setDraft((current) => {
-        current.id = route.id;
-        current.name = route.name;
-        current.folderId = route.folderId;
-        current.points = points;
-        current.done = route.done;
-        current.visible = route.visible;
-        current.dirty = false;
-      });
+      applySavedDraft(route);
+
+      // Older routes were saved before routing existed; draw their stops while
+      // the router finds the line instead of leaving the map blank.
+      if (route.geometry === null && route.points.length > 1) {
+        void requestDraftRoute(route.points.map((point) => point.coordinates));
+      }
     },
 
     saveDraft: (details) => persistDraft("save", details),
