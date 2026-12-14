@@ -22,12 +22,14 @@ import {
   addRouteLayers,
   ROUTE_LAYER_IDS,
   setRouteData,
+  setRouteHover,
 } from "~/features/map/client/layers/trail-map-route-layer";
 import { bindRoutePointPicker } from "~/features/map/client/layers/trail-map-route-picker";
 import { routeOverlayCollection } from "~/features/map/client/layers/trail-map-routes";
 import { parseMapView, withMapView } from "~/features/map/client/view/trail-map-url";
 import type { TrailCollection } from "~/features/map/trails";
 import { useRouteWorkspace } from "~/features/route-planner/client/workspace/route-workspace-context";
+import { createRoutePositionLocator } from "~/features/route-planner/route-geometry";
 import { useWorkspaceTab } from "~/features/workspace/client/workspace-tab-context";
 import type { HonoClient } from "~/integrations/hono-client/create-client";
 import { useI18n } from "~/integrations/i18n";
@@ -274,6 +276,35 @@ export const createTrailRouteData = (map: Accessor<MapLibreMap | undefined>) => 
     (state) => {
       if (state.map) {
         setRouteData(state.map, state.collection);
+      }
+    },
+  );
+};
+
+/** Mirrors the elevation-chart hover position onto the draft route as a map marker. */
+export const createTrailRouteHover = (map: Accessor<MapLibreMap | undefined>) => {
+  const workspace = useRouteWorkspace();
+  const { tab } = useWorkspaceTab();
+  const locate = createMemo(() => {
+    const geometry = workspace.draft.geometry;
+
+    return geometry
+      ? createRoutePositionLocator(geometry.coordinates, geometry.distanceMeters)
+      : null;
+  });
+
+  createEffect(
+    () => {
+      const loaded = map();
+      const distance = tab() === "planner" ? workspace.profileHover() : null;
+      const position = distance === null ? null : (locate()?.(distance) ?? null);
+      const coordinates: [number, number] | null = position ? [position[0], position[1]] : null;
+
+      return { map: loaded, coordinates };
+    },
+    (state) => {
+      if (state.map) {
+        setRouteHover(state.map, state.coordinates);
       }
     },
   );

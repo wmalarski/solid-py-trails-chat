@@ -106,6 +106,126 @@ export const elevationProfile = (
   return profile;
 };
 
+/** Interpolates the profile elevation at a distance, clamping to its ends. */
+export const elevationAtDistance = (
+  profile: readonly RouteProfilePoint[],
+  distanceMeters: number,
+): number | null => {
+  const first = profile[0];
+
+  if (!first || !Number.isFinite(distanceMeters)) {
+    return null;
+  }
+
+  const last = profile.at(-1) ?? first;
+
+  if (distanceMeters <= first.distanceMeters) {
+    return first.elevationMeters;
+  }
+
+  if (distanceMeters >= last.distanceMeters) {
+    return last.elevationMeters;
+  }
+
+  let low = 1;
+  let high = profile.length - 1;
+
+  while (low < high) {
+    const middle = Math.floor((low + high) / 2);
+
+    if ((profile[middle]?.distanceMeters ?? 0) < distanceMeters) {
+      low = middle + 1;
+    } else {
+      high = middle;
+    }
+  }
+
+  const end = profile[low] ?? last;
+  const start = profile[low - 1] ?? first;
+  const span = end.distanceMeters - start.distanceMeters;
+  const progress = span > 0 ? (distanceMeters - start.distanceMeters) / span : 0;
+
+  return start.elevationMeters + (end.elevationMeters - start.elevationMeters) * progress;
+};
+
+/** Finds the position at a horizontal distance along a routed line. */
+export type RoutePositionLocator = (distanceMeters: number) => RoutePosition | null;
+
+/**
+ * Builds a reusable lookup for the coordinate at a distance along the line.
+ * Cumulative distances are computed once, so pointer moves over the elevation
+ * chart do not walk the whole route on every event. Distances use the same
+ * router-total scaling as {@link elevationProfile}, and values outside the
+ * route clamp to its start or end.
+ */
+export const createRoutePositionLocator = (
+  positions: readonly RoutePosition[],
+  totalDistanceMeters?: number,
+): RoutePositionLocator => {
+  const first = positions[0];
+
+  if (!first) {
+    return () => null;
+  }
+
+  const distances = cumulativeDistances(positions);
+  const lineDistance = distances.at(-1) ?? 0;
+  const scale =
+    totalDistanceMeters !== undefined && totalDistanceMeters > 0 && lineDistance > 0
+      ? totalDistanceMeters / lineDistance
+      : 1;
+  const maxDistance =
+    totalDistanceMeters !== undefined && totalDistanceMeters > 0
+      ? totalDistanceMeters
+      : lineDistance * scale;
+
+  return (distanceMeters) => {
+    if (!Number.isFinite(distanceMeters)) {
+      return null;
+    }
+
+    if (positions.length === 1 || lineDistance <= 0) {
+      return [...first];
+    }
+
+    const targetDistance = Math.min(Math.max(distanceMeters, 0), maxDistance);
+    const targetLineDistance = targetDistance / scale;
+    let low = 1;
+    let high = distances.length - 1;
+
+    while (low < high) {
+      const middle = Math.floor((low + high) / 2);
+
+      if ((distances[middle] ?? 0) < targetLineDistance) {
+        low = middle + 1;
+      } else {
+        high = middle;
+      }
+    }
+
+    const upperIndex = low;
+    const startIndex = upperIndex - 1;
+    const start = positions[startIndex] ?? first;
+    const end = positions[upperIndex] ?? start;
+    const startDistance = distances[startIndex] ?? 0;
+    const endDistance = distances[upperIndex] ?? startDistance;
+    const span = endDistance - startDistance;
+    const progress = span > 0 ? (targetLineDistance - startDistance) / span : 0;
+    const startElevation = start[2];
+    const endElevation = end[2];
+    const elevation =
+      startElevation === null || endElevation === null
+        ? (startElevation ?? endElevation)
+        : startElevation + (endElevation - startElevation) * progress;
+
+    return [
+      start[0] + (end[0] - start[0]) * progress,
+      start[1] + (end[1] - start[1]) * progress,
+      elevation,
+    ];
+  };
+};
+
 /**
  * Fallback elevation totals from the geometry itself. The router's own
  * smoothed ascent is preferred when available; this keeps a short reversal

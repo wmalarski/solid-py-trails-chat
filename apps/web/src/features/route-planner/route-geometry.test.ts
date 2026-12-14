@@ -2,7 +2,9 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   coordinateDistanceMeters,
+  createRoutePositionLocator,
   cumulativeDistances,
+  elevationAtDistance,
   elevationProfile,
   elevationStats,
   lineDistanceMeters,
@@ -50,6 +52,67 @@ describe("elevationProfile", () => {
     );
 
     expect(profile.at(-1)?.distanceMeters).toBeCloseTo(10_000, 5);
+  });
+});
+
+describe("elevationAtDistance", () => {
+  const profile = [
+    { distanceMeters: 0, elevationMeters: 900 },
+    { distanceMeters: 1000, elevationMeters: 1000 },
+    { distanceMeters: 2000, elevationMeters: 950 },
+  ];
+
+  it("interpolates between profile points", () => {
+    expect(elevationAtDistance(profile, 500)).toBe(950);
+    expect(elevationAtDistance(profile, 1500)).toBe(975);
+  });
+
+  it("clamps to the profile ends and handles empty or invalid input", () => {
+    expect(elevationAtDistance(profile, -100)).toBe(900);
+    expect(elevationAtDistance(profile, 3000)).toBe(950);
+    expect(elevationAtDistance([], 500)).toBeNull();
+    expect(elevationAtDistance(profile, Number.NaN)).toBeNull();
+  });
+});
+
+describe("createRoutePositionLocator", () => {
+  const line: [number, number, number][] = [
+    [19.9, 49.2, 900],
+    [19.95, 49.2, 1000],
+    [20, 49.2, 1100],
+  ];
+
+  it("interpolates coordinates and elevation along the line", () => {
+    const locate = createRoutePositionLocator(line);
+    const midpoint = locate(lineDistanceMeters(line) / 2);
+
+    expect(midpoint?.[0]).toBeCloseTo(19.95, 5);
+    expect(midpoint?.[1]).toBeCloseTo(49.2, 5);
+    expect(midpoint?.[2]).toBeCloseTo(1000, 5);
+  });
+
+  it("clamps to the ends and follows the router's total distance scale", () => {
+    const locate = createRoutePositionLocator(line, 10_000);
+
+    expect(locate(-50)?.[0]).toBeCloseTo(19.9, 5);
+    expect(locate(20_000)?.[0]).toBeCloseTo(20, 5);
+    expect(locate(5000)?.[0]).toBeCloseTo(19.95, 5);
+  });
+
+  it("handles empty lines, single points, and missing elevations", () => {
+    expect(createRoutePositionLocator([])(100)).toBeNull();
+    expect(createRoutePositionLocator([[19.9, 49.2, null]])(100)).toStrictEqual([19.9, 49.2, null]);
+
+    const locate = createRoutePositionLocator(
+      [
+        [19.9, 49.2, null],
+        [20, 49.2, 1000],
+      ],
+      1000,
+    );
+
+    expect(locate(Number.NaN)).toBeNull();
+    expect(locate(500)?.[2]).toBe(1000);
   });
 });
 

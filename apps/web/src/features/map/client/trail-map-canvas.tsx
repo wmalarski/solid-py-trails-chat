@@ -8,6 +8,7 @@ import {
   createTrailMapLayers,
   createTrailMapUrl,
   createTrailRouteData,
+  createTrailRouteHover,
   createTrailViewport,
 } from "./maplibre/trail-map-primitives";
 import { TrailMapLegend, TrailMapStatus, TrailMapTrailStatus } from "./trail-map-ui";
@@ -30,6 +31,7 @@ export default function TrailMapCanvas() {
   createTrailMapLayers(map);
   createTrailMapInteractions({ map, maplibre });
   createTrailRouteData(map);
+  createTrailRouteHover(map);
   createTrailMapUrl(map);
 
   const { trailStatus, routeCount } = createTrailViewport({ map, client: honoClient });

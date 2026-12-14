@@ -80,6 +80,31 @@ export const routeFeatureCollection = (
   return { type: "FeatureCollection", features };
 };
 
+type RouteHoverFeatureCollection = {
+  type: "FeatureCollection";
+  features: {
+    type: "Feature";
+    properties: { kind: "hover" };
+    geometry: { type: "Point"; coordinates: [number, number] };
+  }[];
+};
+
+/** One point marker for the elevation-chart hover position, or an empty collection. */
+export const routeHoverFeatureCollection = (
+  coordinates: readonly [number, number] | null,
+): RouteHoverFeatureCollection => ({
+  type: "FeatureCollection",
+  features: coordinates
+    ? [
+        {
+          type: "Feature",
+          properties: { kind: "hover" },
+          geometry: { type: "Point", coordinates: [coordinates[0], coordinates[1]] },
+        },
+      ]
+    : [],
+});
+
 /**
  * Builds line and numbered stop features for routes shown as context: the
  * chat's selected routes and the library's visible routes. Each route numbers

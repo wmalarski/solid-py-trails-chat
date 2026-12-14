@@ -152,6 +152,12 @@ const OrderProbe = () => {
   );
 };
 
+const ProfileHoverProbe = () => {
+  const workspace = useRouteWorkspace();
+
+  return <output data-testid="profile-hover">{workspace.profileHover()?.toFixed(0) ?? ""}</output>;
+};
+
 /** The planner needs a live map to frame a route; a spy stands in for MapLibre. */
 const fitBounds = vi.fn<(bounds: [[number, number], [number, number]]) => void>();
 const map = { fitBounds } as unknown as MapLibreMap;
@@ -272,6 +278,37 @@ describe("Route planner save flow", () => {
     await expect.element(page.getByText("Ascent", { exact: true })).toBeVisible();
     await expect.element(page.getByText("Descent", { exact: true })).toBeVisible();
     await expect.element(page.getByRole("img", { name: ELEVATION_PROFILE })).toBeVisible();
+  });
+
+  it("marks the hovered elevation point with a guide and clears it on leave", async () => {
+    const created: CreateRouteInput[] = [];
+    mountPanel(
+      () => (
+        <>
+          <NewRoutePanel />
+          <ProfileHoverProbe />
+        </>
+      ),
+      createClient(created),
+    );
+
+    const chart = page.getByRole("img", { name: ELEVATION_PROFILE });
+    const probe = page.getByTestId("profile-hover");
+    await expect.element(chart).toBeVisible();
+
+    await chart.hover();
+    await expect
+      .poll(() => chart.element().querySelector("line[data-elevation-hover]"))
+      .not.toBeNull();
+    await expect.poll(() => probe.element().textContent).not.toBe("");
+    await expect.element(page.getByText("Distance from start")).toBeVisible();
+    await expect.element(page.getByText("Altitude")).toBeVisible();
+
+    await chart.unhover();
+    await expect.poll(() => chart.element().querySelector("line[data-elevation-hover]")).toBeNull();
+    await expect.poll(() => probe.element().textContent).toBe("");
+    await expect.element(page.getByText("Distance from start")).not.toBeInTheDocument();
+    await expect.element(page.getByText("Altitude")).not.toBeInTheDocument();
   });
 
   it("retries trail routing after a failure", async () => {

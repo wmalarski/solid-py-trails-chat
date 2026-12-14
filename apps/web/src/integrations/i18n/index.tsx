@@ -121,6 +121,10 @@ const enDict = {
       title: "Elevation profile",
       range: "{{low}}–{{high}} m",
       label: "Elevation profile from {{low}} m to {{high}} m over {{distance}}.",
+      hover: {
+        distance: "Distance from start",
+        altitude: "Altitude",
+      },
       attribution: "Routing by BRouter · OpenStreetMap contributors",
     },
     pointsLabel: "Route points",

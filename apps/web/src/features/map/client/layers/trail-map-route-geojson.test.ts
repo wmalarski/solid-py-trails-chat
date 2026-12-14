@@ -2,7 +2,11 @@ import { describe, expect, it } from "vite-plus/test";
 
 import type { RoutePoint } from "~/features/route-planner/client/workspace/route-planner-model";
 
-import { routeFeatureCollection, routesFeatureCollection } from "./trail-map-route-geojson";
+import {
+  routeFeatureCollection,
+  routeHoverFeatureCollection,
+  routesFeatureCollection,
+} from "./trail-map-route-geojson";
 
 const point = (id: string, key = id, coordinates: [number, number] = [19, 49]): RoutePoint => ({
   id,
@@ -38,6 +42,25 @@ describe("routeFeatureCollection", () => {
       { kind: "point", order: 2, name: "b" },
       { kind: "point", order: 3, name: "c" },
     ]);
+  });
+});
+
+describe("routeHoverFeatureCollection", () => {
+  it("renders one point feature at the hovered position", () => {
+    expect(routeHoverFeatureCollection([19.95, 49.22])).toStrictEqual({
+      type: "FeatureCollection",
+      features: [
+        {
+          type: "Feature",
+          properties: { kind: "hover" },
+          geometry: { type: "Point", coordinates: [19.95, 49.22] },
+        },
+      ],
+    });
+  });
+
+  it("clears the marker when there is no hover position", () => {
+    expect(routeHoverFeatureCollection(null).features).toStrictEqual([]);
   });
 });
 

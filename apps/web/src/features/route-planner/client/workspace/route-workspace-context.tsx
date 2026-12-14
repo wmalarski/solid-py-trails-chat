@@ -62,6 +62,9 @@ export type RouteWorkspace = {
   routes: () => RoutePlan[];
   folders: () => RouteFolder[];
   draft: RouteDraft;
+  /** Distance along the draft's profile under the chart pointer, or `null`. */
+  profileHover: () => number | null;
+  setProfileHover: (distanceMeters: number | null) => void;
   saving: () => boolean;
   error: () => RouteWorkspaceFailure | null;
   clearError: () => void;
@@ -152,6 +155,7 @@ export const RouteWorkspaceProvider: Component<ParentProps<{ client?: RoutePlann
   const library = createMemo(() => planner().list());
   const [saving, setSaving] = createOptimistic(false);
   const [error, setError] = createSignal<RouteWorkspaceFailure | null>(null);
+  const [profileHover, setProfileHover] = createSignal<number | null>(null);
   const [draft, setDraft] = createStore<RouteDraft>(emptyDraft());
 
   let nextPointId = 0;
@@ -162,6 +166,7 @@ export const RouteWorkspaceProvider: Component<ParentProps<{ client?: RoutePlann
     nextPointId = 0;
     geometryKey = null;
     routeRequestId += 1;
+    setProfileHover(null);
     setDraft((current) => {
       current.id = null;
       current.name = "";
@@ -182,6 +187,7 @@ export const RouteWorkspaceProvider: Component<ParentProps<{ client?: RoutePlann
     geometryKey =
       route.geometry === null ? null : waypointsKey(route.points.map((point) => point.coordinates));
     routeRequestId += 1;
+    setProfileHover(null);
     setDraft((current) => {
       current.id = route.id;
       current.name = route.name;
@@ -266,6 +272,7 @@ export const RouteWorkspaceProvider: Component<ParentProps<{ client?: RoutePlann
   /** A point change invalidates the cached line, then asks for a new one. */
   const refreshDraftRoute = (points: readonly RoutePoint[]) => {
     geometryKey = null;
+    setProfileHover(null);
     void requestDraftRoute(toWaypoints(points));
   };
 
@@ -444,6 +451,8 @@ export const RouteWorkspaceProvider: Component<ParentProps<{ client?: RoutePlann
     routes: () => library().routes,
     folders: () => library().folders,
     draft,
+    profileHover,
+    setProfileHover,
     saving,
     error,
     clearError: () => setError(null),
