@@ -43,7 +43,11 @@ type FolderSectionData = {
 
 const routeCount = (routes: readonly RoutePlan[]) => routes.length;
 
-const RouteRow = (props: { route: RoutePlan; folders: RouteFolder[] }) => {
+/**
+ * The row's top-right actions and the delete confirmation they open. Keeping
+ * the toolbar and its dialog together means the row only lays them out.
+ */
+const RouteRowActions = (props: { route: RoutePlan; folders: RouteFolder[] }) => {
   const { t } = useI18n();
   const workspace = useRouteWorkspace();
   const chatRoutes = useChatRouteSelection();
@@ -68,82 +72,97 @@ const RouteRow = (props: { route: RoutePlan; folders: RouteFolder[] }) => {
   };
 
   return (
+    <>
+      <div class="flex shrink-0 items-center gap-1">
+        <ShowOnMapButton name={props.route.name} points={props.route.points} />
+        <Button
+          type="button"
+          size="xs"
+          variant="outline"
+          aria-label={t("library.edit", { name: props.route.name })}
+          onClick={openInPlanner}
+        >
+          {t("library.editLabel")}
+        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={(triggerProps) => (
+              <Button
+                {...triggerProps}
+                size="icon-xs"
+                variant="outline"
+                aria-label={t("library.moreActions", { name: props.route.name })}
+              />
+            )}
+          >
+            <EllipsisVertical aria-hidden="true" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <Show when={!isInChatContext()}>
+              <DropdownMenuItem value="use-in-chat" onSelect={useInChat}>
+                {t("library.useInChatLabel")}
+              </DropdownMenuItem>
+            </Show>
+            <DropdownMenuItem
+              value="toggle-visibility"
+              onSelect={() =>
+                void workspace.setRouteVisibility(props.route.id, !props.route.visible)
+              }
+            >
+              {props.route.visible ? t("library.hideLabel") : t("library.showLabel")}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              value="toggle-done"
+              onSelect={() => void workspace.setRouteDone(props.route.id, !props.route.done)}
+            >
+              {props.route.done ? t("library.markNotDoneLabel") : t("library.markDoneLabel")}
+            </DropdownMenuItem>
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger>{t("library.changeFolder")}</DropdownMenuSubTrigger>
+              <DropdownMenuSubContent>
+                <DropdownMenuRadioGroup value={folderValue()} onValueChange={changeFolder}>
+                  <DropdownMenuRadioItem value={NO_FOLDER}>
+                    {t("route.noFolder")}
+                  </DropdownMenuRadioItem>
+                  <For each={props.folders} keyed={(folder) => folder.id}>
+                    {(folder) => (
+                      <DropdownMenuRadioItem value={folder().id}>
+                        {folder().name}
+                      </DropdownMenuRadioItem>
+                    )}
+                  </For>
+                </DropdownMenuRadioGroup>
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              value="delete"
+              variant="destructive"
+              onSelect={() => setConfirmingDelete(true)}
+            >
+              {t(DELETE_LABEL)}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+
+      <RouteDeleteDialog
+        route={props.route}
+        open={confirmingDelete()}
+        onOpenChange={setConfirmingDelete}
+      />
+    </>
+  );
+};
+
+const RouteRow = (props: { route: RoutePlan; folders: RouteFolder[] }) => {
+  const { t } = useI18n();
+
+  return (
     <li class="flex flex-col gap-2 rounded-lg border bg-muted/30 p-2.5">
       <div class="flex min-w-0 items-center justify-between gap-2">
         <span class="min-w-0 truncate text-sm font-medium">{props.route.name}</span>
-
-        <div class="flex shrink-0 items-center gap-1">
-          <ShowOnMapButton name={props.route.name} points={props.route.points} />
-          <Button
-            type="button"
-            size="xs"
-            variant="outline"
-            aria-label={t("library.edit", { name: props.route.name })}
-            onClick={openInPlanner}
-          >
-            {t("library.editLabel")}
-          </Button>
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={(triggerProps) => (
-                <Button
-                  {...triggerProps}
-                  size="icon-xs"
-                  variant="outline"
-                  aria-label={t("library.moreActions", { name: props.route.name })}
-                />
-              )}
-            >
-              <EllipsisVertical aria-hidden="true" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <Show when={!isInChatContext()}>
-                <DropdownMenuItem value="use-in-chat" onSelect={useInChat}>
-                  {t("library.useInChatLabel")}
-                </DropdownMenuItem>
-              </Show>
-              <DropdownMenuItem
-                value="toggle-visibility"
-                onSelect={() =>
-                  void workspace.setRouteVisibility(props.route.id, !props.route.visible)
-                }
-              >
-                {props.route.visible ? t("library.hideLabel") : t("library.showLabel")}
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                value="toggle-done"
-                onSelect={() => void workspace.setRouteDone(props.route.id, !props.route.done)}
-              >
-                {props.route.done ? t("library.markNotDoneLabel") : t("library.markDoneLabel")}
-              </DropdownMenuItem>
-              <DropdownMenuSub>
-                <DropdownMenuSubTrigger>{t("library.changeFolder")}</DropdownMenuSubTrigger>
-                <DropdownMenuSubContent>
-                  <DropdownMenuRadioGroup value={folderValue()} onValueChange={changeFolder}>
-                    <DropdownMenuRadioItem value={NO_FOLDER}>
-                      {t("route.noFolder")}
-                    </DropdownMenuRadioItem>
-                    <For each={props.folders} keyed={(folder) => folder.id}>
-                      {(folder) => (
-                        <DropdownMenuRadioItem value={folder().id}>
-                          {folder().name}
-                        </DropdownMenuRadioItem>
-                      )}
-                    </For>
-                  </DropdownMenuRadioGroup>
-                </DropdownMenuSubContent>
-              </DropdownMenuSub>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                value="delete"
-                variant="destructive"
-                onSelect={() => setConfirmingDelete(true)}
-              >
-                {t(DELETE_LABEL)}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
+        <RouteRowActions route={props.route} folders={props.folders} />
       </div>
 
       <div class="flex flex-col gap-1">
@@ -157,12 +176,6 @@ const RouteRow = (props: { route: RoutePlan; folders: RouteFolder[] }) => {
         </div>
         <RoutePointList points={props.route.points} />
       </div>
-
-      <RouteDeleteDialog
-        route={props.route}
-        open={confirmingDelete()}
-        onOpenChange={setConfirmingDelete}
-      />
     </li>
   );
 };
