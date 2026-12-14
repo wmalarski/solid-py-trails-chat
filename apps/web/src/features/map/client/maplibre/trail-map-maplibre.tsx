@@ -191,6 +191,7 @@ const TrailEndpointPopup = (props: {
   point: NewRoutePoint;
   route: RoutePointTarget;
   addLabel: string;
+  addStartLabel: string;
   addedLabel: string;
 }) => (
   <Card size="sm" class="w-56 gap-1 rounded-none bg-transparent py-0 ring-0">
@@ -209,10 +210,11 @@ const TrailEndpointPopup = (props: {
       {(marking) => <CardDescription class="text-xs">{marking()}</CardDescription>}
     </Show>
     <AddToRouteButton
-      added={props.route.hasPoint(props.point.key)}
+      point={props.point}
+      route={props.route}
       label={props.addLabel}
+      startLabel={props.addStartLabel}
       addedLabel={props.addedLabel}
-      onAdd={() => props.route.addPoint(props.point)}
     />
   </Card>
 );
@@ -280,6 +282,7 @@ export const bindTrailEndpointInteractions = (
           point={point}
           route={route}
           addLabel={t("route.add")}
+          addStartLabel={t("route.addStart")}
           addedLabel={t("route.added")}
         />
       ),

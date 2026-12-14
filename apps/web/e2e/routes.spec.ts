@@ -7,6 +7,11 @@ const ROUTE_ACTIONS = `More actions for ${ALTA_VIA}`;
 const SHOW_ON_MAP = `Show on map: ${ALTA_VIA}`;
 const ZAKOPANE_LATITUDE = /lat=49\./u;
 const ZAKOPANE_LONGITUDE = /lng=19\./u;
+const EMPTY_MAP_URL = "/?lat=0&lng=0&zoom=4";
+const LEGEND_HEADING = "Route marking";
+const SELECTED_ATTRIBUTE = "data-selected";
+const ADD_TO_ROUTE = "Add to route";
+const ADD_TO_START = "Add to start";
 
 /**
  * Opens the planner on an empty stretch of ocean and adds one custom point
@@ -14,21 +19,45 @@ const ZAKOPANE_LONGITUDE = /lng=19\./u;
  * so the save flow needs at least one point.
  */
 const addMapPoint = async (page: Page) => {
-  await page.goto("/?lat=0&lng=0&zoom=4");
+  await page.goto(EMPTY_MAP_URL);
   await page.getByRole("tab", { name: "Planner" }).click();
 
   const canvas = page.locator(".maplibregl-canvas");
   await expect(canvas).toBeVisible({ timeout: 15_000 });
 
   // The legend only mounts once MapLibre has loaded and bound its interactions.
-  await expect(page.getByText("Route marking")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(LEGEND_HEADING)).toBeVisible({ timeout: 15_000 });
 
   const box = await canvas.boundingBox();
   await canvas.click({ position: { x: box!.width / 2, y: box!.height / 2 } });
-  await page.getByRole("button", { name: "Add to route" }).click();
+  await page.getByRole("button", { name: ADD_TO_ROUTE }).click();
 
   await expect(page.getByText("Route points: 1")).toBeVisible();
 };
+
+test("shows map point actions only in the planner", async ({ page }) => {
+  await page.goto(EMPTY_MAP_URL);
+  await expect(page.getByRole("tab", { name: "Chat" })).toHaveAttribute(SELECTED_ATTRIBUTE, "");
+
+  const canvas = page.locator(".maplibregl-canvas");
+  await expect(canvas).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(LEGEND_HEADING)).toBeVisible({ timeout: 15_000 });
+
+  const box = await canvas.boundingBox();
+  await canvas.click({ position: { x: box!.width / 2, y: box!.height / 2 } });
+  await expect(page.getByRole("button", { name: ADD_TO_ROUTE })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: ADD_TO_START })).toHaveCount(0);
+
+  await page.getByRole("tab", { name: "Routes" }).click();
+  await expect(page.getByRole("button", { name: ADD_TO_ROUTE })).toHaveCount(0);
+
+  await page.getByRole("tab", { name: "Planner" }).click();
+  await expect(page.getByRole("button", { name: ADD_TO_ROUTE })).toBeVisible();
+  await expect(page.getByRole("button", { name: ADD_TO_START })).toBeVisible();
+
+  await page.getByRole("button", { name: ADD_TO_START }).click();
+  await expect(page.getByText("Route points: 1")).toBeVisible();
+});
 
 test("saves a new route into the library", async ({ page }) => {
   await addMapPoint(page);
@@ -57,7 +86,7 @@ test("opens a saved route in the planner and removes it from the library", async
   await expect(page.getByText(ALTA_VIA)).toBeVisible();
 
   await page.getByRole("button", { name: "Edit Alta Via 1" }).click();
-  await expect(page.getByRole("tab", { name: "Planner" })).toHaveAttribute("data-selected", "");
+  await expect(page.getByRole("tab", { name: "Planner" })).toHaveAttribute(SELECTED_ATTRIBUTE, "");
   await expect(page.getByRole("tabpanel", { name: "Planner" }).getByText(ALTA_VIA)).toBeVisible();
 
   await page.getByRole("tab", { name: "Routes" }).click();
@@ -77,7 +106,7 @@ test("adds a saved route to the chat context", async ({ page }) => {
   await page.getByRole("button", { name: ROUTE_ACTIONS }).click();
   await page.getByRole("menuitem", { name: "Use in chat" }).click();
 
-  await expect(page.getByRole("tab", { name: "Chat" })).toHaveAttribute("data-selected", "");
+  await expect(page.getByRole("tab", { name: "Chat" })).toHaveAttribute(SELECTED_ATTRIBUTE, "");
   await expect(page.getByRole("button", { name: "Remove Alta Via 1" })).toBeVisible();
 
   await page.getByRole("tab", { name: "Routes" }).click();
@@ -110,11 +139,11 @@ test("toggles route visibility, done state, and a whole folder", async ({ page }
  * opened with. A route's own points span 49.23–49.25 N and 19.89–19.94 E.
  */
 test("moves the map to a saved route from the library", async ({ page }) => {
-  await page.goto("/?lat=0&lng=0&zoom=4");
+  await page.goto(EMPTY_MAP_URL);
   await page.getByRole("tab", { name: "Routes" }).click();
 
   // The legend mounts only after MapLibre's style loads, and a fit needs a map.
-  await expect(page.getByText("Route marking")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(LEGEND_HEADING)).toBeVisible({ timeout: 15_000 });
 
   await expect(page.getByText(ALTA_VIA)).toBeVisible();
   await page.getByRole("button", { name: SHOW_ON_MAP }).click();

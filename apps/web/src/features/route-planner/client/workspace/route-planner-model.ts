@@ -20,15 +20,28 @@ export type NewRoutePoint = {
 /** A point in the planner list. `id` is unique even if a point is re-added. */
 export type RoutePoint = NewRoutePoint & { id: string };
 
+/** Where a new point joins the visiting order. */
+export type RoutePointPlacement = "start" | "end";
+
 /** The slice of the planner a map popup needs to add and inspect points. */
 export type RoutePointTarget = {
-  addPoint: (point: NewRoutePoint) => void;
+  addPoint: (point: NewRoutePoint, placement?: RoutePointPlacement) => void;
   hasPoint: (key: string) => boolean;
+  canAdd: () => boolean;
 };
 
-/** Appends a point unless the same underlying place is already in the route. */
-export const addRoutePoint = (points: readonly RoutePoint[], point: RoutePoint): RoutePoint[] =>
-  points.some((existing) => existing.key === point.key) ? [...points] : [...points, point];
+/** Adds a point at the chosen end unless the same place is already in the route. */
+export const addRoutePoint = (
+  points: readonly RoutePoint[],
+  point: RoutePoint,
+  placement: RoutePointPlacement = "end",
+): RoutePoint[] => {
+  if (points.some((existing) => existing.key === point.key)) {
+    return [...points];
+  }
+
+  return placement === "start" ? [point, ...points] : [...points, point];
+};
 
 /** Removes the point with the given instance id. */
 export const removeRoutePoint = (points: readonly RoutePoint[], id: string): RoutePoint[] =>

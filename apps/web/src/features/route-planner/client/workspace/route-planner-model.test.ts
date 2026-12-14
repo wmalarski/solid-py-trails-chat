@@ -28,10 +28,19 @@ describe("addRoutePoint", () => {
     expect(points.map((entry) => entry.id)).toStrictEqual(["a", "b"]);
   });
 
-  it("does not add the same underlying point twice", () => {
+  it("prepends new points when asked for the start", () => {
+    const points = addRoutePoint([point("a")], point("b"), "start");
+
+    expect(points.map((entry) => entry.id)).toStrictEqual(["b", "a"]);
+  });
+
+  it("does not add the same underlying point twice at either end", () => {
     const points = addRoutePoint([point("a", "shared")], point("b", "shared"));
 
     expect(points.map((entry) => entry.id)).toStrictEqual(["a"]);
+    expect(
+      addRoutePoint([point("a", "shared")], point("b", "shared"), "start").map((entry) => entry.id),
+    ).toStrictEqual(["a"]);
   });
 });
 

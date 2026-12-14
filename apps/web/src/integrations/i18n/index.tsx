@@ -125,6 +125,7 @@ const enDict = {
     },
     pointsLabel: "Route points",
     add: "Add to route",
+    addStart: "Add to start",
     added: "Added to route",
     reverse: "Reverse order",
     clear: "Clear route",

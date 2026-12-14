@@ -218,6 +218,7 @@ const PlacePopup = (props: {
   routePoint: NewRoutePoint;
   route: RoutePointTarget;
   addLabel: string;
+  addStartLabel: string;
   addedLabel: string;
 }) => (
   <Card size="sm" class="w-56 gap-1 rounded-none bg-transparent py-0 ring-0">
@@ -233,10 +234,11 @@ const PlacePopup = (props: {
       {(elevation) => <CardDescription class="text-xs">{elevation()}</CardDescription>}
     </Show>
     <AddToRouteButton
-      added={props.route.hasPoint(props.routePoint.key)}
+      point={props.routePoint}
+      route={props.route}
       label={props.addLabel}
+      startLabel={props.addStartLabel}
       addedLabel={props.addedLabel}
-      onAdd={() => props.route.addPoint(props.routePoint)}
     />
   </Card>
 );
@@ -333,6 +335,7 @@ export const bindPlaceInteractions = (
           routePoint={routePoint}
           route={route}
           addLabel={t("route.add")}
+          addStartLabel={t("route.addStart")}
           addedLabel={t("route.added")}
         />
       ),

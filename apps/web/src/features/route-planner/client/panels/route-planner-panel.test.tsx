@@ -113,6 +113,27 @@ const NewRoutePanel = () => {
   return <RoutePlannerPanel />;
 };
 
+const PrependedRoutePanel = () => {
+  const workspace = useRouteWorkspace();
+
+  onSettled(() => {
+    const first = points[0];
+    const second = points[1];
+
+    if (first && second) {
+      workspace.addPoint(first);
+      workspace.addPoint(second, "start");
+    }
+  });
+
+  return (
+    <>
+      <RoutePlannerPanel />
+      <OrderProbe />
+    </>
+  );
+};
+
 const SavedRoutePanel = () => {
   const workspace = useRouteWorkspace();
 
@@ -212,6 +233,13 @@ describe("Route planner save flow", () => {
       done: false,
       visible: true,
     });
+  });
+
+  it("adds a point to the start of the route", async () => {
+    const created: CreateRouteInput[] = [];
+    mountPanel(() => <PrependedRoutePanel />, createClient(created));
+
+    await expect.element(page.getByTestId("order")).toHaveTextContent("Point on map|Giewont");
   });
 
   it("reorders the route points by keyboard from the sortable handle", async () => {

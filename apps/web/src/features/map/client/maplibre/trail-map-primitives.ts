@@ -217,7 +217,19 @@ export const createTrailMapInteractions = (options: {
   maplibre: Accessor<MaplibreModule | undefined>;
 }) => {
   const { t } = useI18n();
-  const route = useRouteWorkspace();
+  const workspace = useRouteWorkspace();
+  const { tab, setTab } = useWorkspaceTab();
+  const route = {
+    addPoint: (
+      point: Parameters<typeof workspace.addPoint>[0],
+      placement?: Parameters<typeof workspace.addPoint>[1],
+    ) => {
+      workspace.addPoint(point, placement);
+      setTab("planner");
+    },
+    hasPoint: (key: string) => workspace.hasPoint(key),
+    canAdd: () => tab() === "planner",
+  };
 
   createEffect(
     () => ({ map: options.map(), maplibre: options.maplibre() }),

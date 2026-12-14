@@ -22,8 +22,13 @@ import { useHonoClientContext } from "~/integrations/hono-client/hono-client-con
 
 import type { RoutePlannerClient, RoutePlannerErrorCode } from "./route-planner-client";
 import { createRoutePlannerClient, RoutePlannerApiError } from "./route-planner-client";
-import type { NewRoutePoint, RoutePoint } from "./route-planner-model";
-import { moveRoutePoint, removeRoutePoint, reverseRoutePoints } from "./route-planner-model";
+import type { NewRoutePoint, RoutePoint, RoutePointPlacement } from "./route-planner-model";
+import {
+  addRoutePoint,
+  moveRoutePoint,
+  removeRoutePoint,
+  reverseRoutePoints,
+} from "./route-planner-model";
 
 /** The editable copy of a route shown by the planner and mirrored on the map. */
 type RouteDraft = {
@@ -61,7 +66,7 @@ export type RouteWorkspace = {
   error: () => RouteWorkspaceFailure | null;
   clearError: () => void;
   refresh: () => Promise<RoutePlansResponse>;
-  addPoint: (point: NewRoutePoint) => void;
+  addPoint: (point: NewRoutePoint, placement?: RoutePointPlacement) => void;
   hasPoint: (key: string) => boolean;
   retryRoute: () => Promise<RouteGeometry | null>;
   removePoint: (id: string) => void;
@@ -444,7 +449,7 @@ export const RouteWorkspaceProvider: Component<ParentProps<{ client?: RoutePlann
     clearError: () => setError(null),
     refresh: async () => refreshSource(library),
 
-    addPoint: (point) => {
+    addPoint: (point, placement = "end") => {
       nextPointId += 1;
       const next: RoutePoint = { ...point, id: `route-point-${nextPointId}` };
       let nextPoints: RoutePoint[] = [];
@@ -455,7 +460,7 @@ export const RouteWorkspaceProvider: Component<ParentProps<{ client?: RoutePlann
           return;
         }
 
-        current.points.push(next);
+        current.points = addRoutePoint(current.points, next, placement);
         nextPoints = [...current.points];
         current.dirty = true;
       });
