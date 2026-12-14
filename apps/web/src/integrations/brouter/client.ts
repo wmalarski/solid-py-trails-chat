@@ -5,7 +5,10 @@
  *
  * The GeoJSON answer carries one LineString whose positions are
  * `[longitude, latitude, elevation]`, while `track-length` and
- * `filtered ascend` live in the feature properties as metre strings.
+ * `filtered ascend` live in the feature properties as metre strings. Its
+ * `messages` table also carries one row per OSM way segment with the segment's
+ * length and raw OSM `WayTags`, which is how the route surface line knows which
+ * parts of the line are asphalt, paved, or natural terrain.
  */
 
 const DEFAULT_ROUTING_ENDPOINT = "https://brouter.de/brouter";
@@ -15,6 +18,14 @@ const ROUTING_TIMEOUT_MS = 20_000;
 /** A stop to connect, in `[longitude, latitude]` degree order. */
 type RouteWaypoint = [number, number];
 
+/** One OSM way segment from BRouter's `messages` table. */
+type BrouterWaySegment = {
+  /** The segment's length in metres; message distances sum to `track-length`. */
+  lengthMeters: number;
+  /** Raw OSM tags, e.g. `highway=path surface=fine_gravel`. */
+  wayTags: string;
+};
+
 /** One routed line and the router's own measurements. */
 export type BrouterRoute = {
   coordinates: [number, number, number | null][];
@@ -22,6 +33,8 @@ export type BrouterRoute = {
   distanceMeters: number | null;
   /** `filtered ascend`, in metres, when the router reported it. */
   ascentMeters: number | null;
+  /** Way segments in travel order, when the answer includes its messages table. */
+  segments?: BrouterWaySegment[];
 };
 
 export type BrouterRouteOptions = {
@@ -68,6 +81,60 @@ const readPosition = (value: unknown): [number, number, number | null] | null =>
   ];
 };
 
+const readMessageDistance = (value: unknown): number | null => {
+  if (typeof value !== "number" && typeof value !== "string") {
+    return null;
+  }
+
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+};
+
+/**
+ * Reads BRouter's `messages` table into ordered way segments. The first row is
+ * a header naming the columns; column positions are looked up by name so a
+ * router version that adds a column still parses.
+ */
+const readWaySegments = (properties: Record<string, unknown>): BrouterWaySegment[] => {
+  const messages = properties.messages;
+
+  if (!Array.isArray(messages) || messages.length < 2) {
+    return [];
+  }
+
+  const header: unknown = messages[0];
+
+  if (!Array.isArray(header)) {
+    return [];
+  }
+
+  const distanceIndex = header.indexOf("Distance");
+  const wayTagsIndex = header.indexOf("WayTags");
+
+  if (distanceIndex === -1 || wayTagsIndex === -1) {
+    return [];
+  }
+
+  const segments: BrouterWaySegment[] = [];
+
+  for (const rawRow of messages.slice(1)) {
+    if (!Array.isArray(rawRow)) {
+      continue;
+    }
+
+    const lengthMeters = readMessageDistance(rawRow[distanceIndex]);
+    const wayTags: unknown = rawRow[wayTagsIndex];
+
+    if (lengthMeters === null || lengthMeters === 0 || typeof wayTags !== "string") {
+      continue;
+    }
+
+    segments.push({ lengthMeters, wayTags });
+  }
+
+  return segments;
+};
+
 /** Reads the single LineString feature BRouter returns, rejecting anything else. */
 export const readBrouterRoute = (payload: unknown): BrouterRoute | null => {
   if (!isRecord(payload) || !Array.isArray(payload.features)) {
@@ -102,11 +169,13 @@ export const readBrouterRoute = (payload: unknown): BrouterRoute | null => {
   }
 
   const properties = isRecord(feature.properties) ? feature.properties : {};
+  const segments = readWaySegments(properties);
 
   return {
     coordinates,
     distanceMeters: readMeterProperty(properties, "track-length"),
     ascentMeters: readMeterProperty(properties, "filtered ascend"),
+    ...(segments.length > 0 ? { segments } : {}),
   };
 };
 

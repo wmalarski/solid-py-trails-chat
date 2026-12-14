@@ -54,6 +54,33 @@ describe("toRouteGeometry", () => {
     });
   });
 
+  it("adds surface sections from the router's way tags", () => {
+    const geometry = toRouteGeometry({
+      coordinates: line,
+      distanceMeters: 1200,
+      ascentMeters: 300,
+      segments: [
+        { lengthMeters: 400, wayTags: "highway=road surface=asphalt" },
+        { lengthMeters: 800, wayTags: "highway=path surface=gravel" },
+      ],
+    });
+
+    expect(geometry?.surfaces).toStrictEqual([
+      { type: "asphalt", startMeters: 0, endMeters: 400 },
+      { type: "natural", startMeters: 400, endMeters: 1200 },
+    ]);
+  });
+
+  it("leaves surfaces empty when the router reports no way segments", () => {
+    const geometry = toRouteGeometry({
+      coordinates: line,
+      distanceMeters: 1200,
+      ascentMeters: 300,
+    });
+
+    expect(geometry?.surfaces).toStrictEqual([]);
+  });
+
   it("rejects a line with fewer than two positions", () => {
     expect(
       toRouteGeometry({

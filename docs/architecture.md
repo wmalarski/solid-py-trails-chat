@@ -178,6 +178,14 @@ opening one in the planner asks for a line, and the map falls back to straight
 lines until an answer arrives. The summary panel shows distance, ascent, and
 descent, and charts the elevation profile from the returned positions.
 
+BRouter's GeoJSON answer also includes a `messages` table with one row per OSM
+way segment and its raw `WayTags`. The gateway folds those segments into broad
+terrain sections (asphalt, other paved surfaces, natural terrain, unknown) and
+stores them on the geometry as distance ranges. The summary panel draws them as
+a coloured line under the elevation chart, with a share legend and a hover
+tooltip naming the terrain at the chart pointer. Routes saved before terrain
+sections existed parse with an empty list and show the elevation chart alone.
+
 The public BRouter instance is a community service with no uptime guarantee;
 point `ROUTING_API_URL` at a self-hosted instance for production. Routing
 failures degrade to the straight-line preview with a visible note instead of

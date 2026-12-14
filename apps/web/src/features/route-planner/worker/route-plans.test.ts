@@ -47,6 +47,11 @@ const routeGeometry: RouteGeometry = {
   distanceMeters: 12_400,
   ascentMeters: 640,
   descentMeters: 440,
+  surfaces: [
+    { type: "asphalt", startMeters: 0, endMeters: 3000 },
+    { type: "paved", startMeters: 3000, endMeters: 5500 },
+    { type: "natural", startMeters: 5500, endMeters: 12_400 },
+  ],
 };
 
 describe("/api/route-plans", () => {
@@ -443,6 +448,20 @@ describe("/api/route-plans", () => {
 
       expect(response.status).toBe(400);
       await expect(response.json()).resolves.toStrictEqual({ error: "unknown_folder" });
+    });
+
+    it("rejects an invalid terrain section in a routed line", async () => {
+      const response = await sendJson("/api/route-plans", "POST", {
+        name: "Bad terrain",
+        points: [],
+        geometry: {
+          ...routeGeometry,
+          surfaces: [{ type: "asphalt", startMeters: 500, endMeters: 500 }],
+        },
+      });
+
+      expect(response.status).toBe(400);
+      await expect(response.json()).resolves.toStrictEqual({ error: "invalid_route" });
     });
 
     it("rejects the request once the route limit is reached", async () => {

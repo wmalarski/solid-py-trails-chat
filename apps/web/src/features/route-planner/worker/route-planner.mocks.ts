@@ -9,6 +9,7 @@ import type {
   RouteGeometry,
   RoutePlan,
   RoutePlanPoint,
+  RouteSurfaceSection,
   RouteWaypoint,
 } from "./contract";
 import {
@@ -98,6 +99,22 @@ const seedRoutes: RoutePlan[] = [
 
 const MOCK_SEGMENTS_PER_LEG = 6;
 
+/** Deterministic terrain split so the chart's surface line always has all three land types. */
+const createMockRouteSurfaces = (distanceMeters: number): RouteSurfaceSection[] => {
+  if (distanceMeters <= 0) {
+    return [];
+  }
+
+  const asphaltEnd = distanceMeters * 0.25;
+  const pavedEnd = distanceMeters * 0.55;
+
+  return [
+    { type: "asphalt", startMeters: 0, endMeters: asphaltEnd },
+    { type: "paved", startMeters: asphaltEnd, endMeters: pavedEnd },
+    { type: "natural", startMeters: pavedEnd, endMeters: distanceMeters },
+  ];
+};
+
 /**
  * Deterministic routed line for previews and tests. It rises over each leg and
  * returns to the start height, so ascent and descent are both non-zero and the
@@ -131,12 +148,14 @@ export const createMockRouteGeometry = (waypoints: readonly RouteWaypoint[]): Ro
   }
 
   const stats = elevationStats(coordinates);
+  const distanceMeters = lineDistanceMeters(coordinates);
 
   return {
     coordinates,
-    distanceMeters: lineDistanceMeters(coordinates),
+    distanceMeters,
     ascentMeters: stats?.ascentMeters ?? null,
     descentMeters: stats?.descentMeters ?? null,
+    surfaces: createMockRouteSurfaces(distanceMeters),
   };
 };
 

@@ -12,6 +12,7 @@ import {
   lineDistanceMeters,
   simplifyRoutePositions,
 } from "~/features/route-planner/route-geometry";
+import { buildRouteSurfaces } from "~/features/route-planner/route-surface";
 import type { BrouterRoute } from "~/integrations/brouter/client";
 import { fetchBrouterRoute } from "~/integrations/brouter/client";
 
@@ -60,6 +61,7 @@ export const toRouteGeometry = (route: BrouterRoute): RouteGeometry | null => {
     distanceMeters,
     ascentMeters,
     descentMeters,
+    surfaces: buildRouteSurfaces(route.segments ?? [], distanceMeters),
   };
 };
 

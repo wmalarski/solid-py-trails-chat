@@ -67,6 +67,7 @@ describe("routeOverlayCollection", () => {
         distanceMeters: 1000,
         ascentMeters: 20,
         descentMeters: 10,
+        surfaces: [],
       }),
     });
 

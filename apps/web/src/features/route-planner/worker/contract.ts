@@ -30,6 +30,15 @@ const MAX_ROUTE_WAYPOINTS = MAX_ROUTE_POINTS;
 /** Most positions a routed line may store after simplification. */
 export const MAX_ROUTE_GEOMETRY_POINTS = 10_000;
 
+/** Most surface sections a routed line may store after merging neighbours. */
+const MAX_ROUTE_SURFACE_SECTIONS = 10_000;
+
+/** Broad terrain categories used to colour the route surface line. */
+export const ROUTE_TERRAIN_TYPES = ["asphalt", "paved", "natural", "unknown"] as const;
+
+/** One terrain category on the route surface line. */
+export type RouteTerrainType = (typeof ROUTE_TERRAIN_TYPES)[number];
+
 /**
  * Hard cap on a route or folder request body, enforced before buffering.
  *
@@ -86,6 +95,26 @@ const routePositionSchema = v.tuple([
   v.nullable(routeElevationSchema),
 ]);
 
+const routeTerrainTypeSchema = v.picklist(ROUTE_TERRAIN_TYPES);
+
+/** A distance range along the route with one terrain type. */
+const routeSurfaceSectionSchema = v.pipe(
+  v.object({
+    type: routeTerrainTypeSchema,
+    startMeters: v.pipe(v.number(), v.finite(), v.minValue(0)),
+    endMeters: v.pipe(v.number(), v.finite(), v.minValue(0)),
+  }),
+  v.check((section) => section.endMeters > section.startMeters),
+);
+
+const routeSurfacesSchema = v.pipe(
+  v.array(routeSurfaceSectionSchema),
+  v.maxLength(MAX_ROUTE_SURFACE_SECTIONS),
+);
+
+/** One distance range on the route surface line. */
+export type RouteSurfaceSection = v.InferOutput<typeof routeSurfaceSectionSchema>;
+
 /** A routed line and the walking statistics the router measured for it. */
 const routeGeometrySchema = v.object({
   coordinates: v.pipe(
@@ -96,6 +125,8 @@ const routeGeometrySchema = v.object({
   distanceMeters: v.pipe(v.number(), v.finite(), v.minValue(0)),
   ascentMeters: v.nullable(v.pipe(v.number(), v.finite(), v.minValue(0))),
   descentMeters: v.nullable(v.pipe(v.number(), v.finite(), v.minValue(0))),
+  // Routes saved before terrain data existed parse with no sections.
+  surfaces: v.optional(routeSurfacesSchema, []),
 });
 
 /** A routed line as the map and the elevation profile read it. */

@@ -127,6 +127,16 @@ const enDict = {
       },
       attribution: "Routing by BRouter · OpenStreetMap contributors",
     },
+    surface: {
+      title: "Route terrain",
+      label: "Route terrain: {{breakdown}}.",
+      types: {
+        asphalt: "Asphalt",
+        paved: "Paved",
+        natural: "Natural terrain",
+        unknown: "Unknown terrain",
+      },
+    },
     pointsLabel: "Route points",
     add: "Add to route",
     addStart: "Add to start",

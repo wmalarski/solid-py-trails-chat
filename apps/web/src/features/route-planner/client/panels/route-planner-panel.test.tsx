@@ -25,6 +25,7 @@ import { RoutePlannerPanel } from "./route-planner-panel";
 const timestamp = "2026-01-01T08:00:00.000Z";
 const pointOnMapText = /Point on map/u;
 const ELEVATION_PROFILE = /Elevation profile/u;
+const ROUTE_TERRAIN = /Route terrain:/u;
 const ROUTING_UNAVAILABLE = /Trail routing is unavailable/u;
 
 const points: NewRoutePoint[] = [
@@ -278,6 +279,31 @@ describe("Route planner save flow", () => {
     await expect.element(page.getByText("Ascent", { exact: true })).toBeVisible();
     await expect.element(page.getByText("Descent", { exact: true })).toBeVisible();
     await expect.element(page.getByRole("img", { name: ELEVATION_PROFILE })).toBeVisible();
+  });
+
+  it("shows the terrain breakdown and a type tooltip on hover", async () => {
+    const created: CreateRouteInput[] = [];
+    mountPanel(() => <NewRoutePanel />, createClient(created));
+
+    const chart = page.getByRole("img", { name: ELEVATION_PROFILE });
+    const terrain = page.getByRole("img", { name: ROUTE_TERRAIN });
+
+    await expect.element(chart).toBeVisible();
+    await expect.element(terrain).toBeVisible();
+    expect(terrain.element().getBoundingClientRect().width).toBeCloseTo(
+      chart.element().getBoundingClientRect().width,
+      0,
+    );
+    await expect.element(page.getByText("Asphalt", { exact: true })).toBeVisible();
+    await expect.element(page.getByText("Paved", { exact: true })).toBeVisible();
+    await expect.element(page.getByText("Natural terrain", { exact: true })).toBeVisible();
+    await expect.element(page.getByText("25%", { exact: true })).toBeVisible();
+
+    await terrain.hover();
+    await expect.element(page.getByRole("tooltip")).toHaveTextContent("Paved");
+
+    await terrain.unhover();
+    await expect.element(page.getByRole("tooltip")).not.toBeInTheDocument();
   });
 
   it("marks the hovered elevation point with a guide and clears it on leave", async () => {

@@ -41,6 +41,36 @@ describe("readBrouterRoute", () => {
     expect(readBrouterRoute(payload)?.coordinates[0]).toStrictEqual([19.8955, 49.2517, null]);
   });
 
+  it("reads the way segments and their OSM tags from the messages table", () => {
+    const payload = structuredClone(featureCollection);
+    Object.assign(payload.features[0].properties, {
+      messages: [
+        ["Longitude", "Latitude", "Distance", "WayTags"],
+        ["198955", "492517", "43", "highway=path surface=gravel"],
+        ["198956", "492518", "452", "highway=track surface=asphalt"],
+      ],
+    });
+
+    expect(readBrouterRoute(payload)?.segments).toStrictEqual([
+      { lengthMeters: 43, wayTags: "highway=path surface=gravel" },
+      { lengthMeters: 452, wayTags: "highway=track surface=asphalt" },
+    ]);
+  });
+
+  it("omits segments when the messages table is absent or malformed", () => {
+    const payload = structuredClone(featureCollection);
+    Object.assign(payload.features[0].properties, {
+      messages: [
+        ["Longitude", "WayTags"],
+        ["198955", "highway=path"],
+      ],
+    });
+
+    const route = readBrouterRoute(payload);
+
+    expect(route?.segments).toBeUndefined();
+  });
+
   it("rejects an answer without a LineString", () => {
     expect(
       readBrouterRoute({
