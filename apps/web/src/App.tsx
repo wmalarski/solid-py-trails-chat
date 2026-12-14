@@ -55,8 +55,8 @@ function AppShell() {
                 and the current route draft. `hidden` wins over the panel's layout
                 and `data-[selected]:block` shows only the active panel, so the
                 outgoing panel never paints beside the incoming one while the
-                tabs primitive plays its exit step. The selected panel is the
-                scroll container, which keeps the tab strip fixed above it. */}
+                tabs primitive plays its exit step. The panel owns the remaining
+                height so the tab strip stays fixed above its scrollable content. */}
             <TabsContent
               value="chat"
               keepMounted
@@ -76,7 +76,7 @@ function AppShell() {
             <TabsContent
               value="routes"
               keepMounted
-              class="hidden min-h-0 flex-1 overflow-y-auto overscroll-contain data-[selected]:block"
+              class="hidden min-h-0 flex-1 flex-col overflow-hidden data-[selected]:flex"
             >
               <RouteLibraryPanel />
             </TabsContent>

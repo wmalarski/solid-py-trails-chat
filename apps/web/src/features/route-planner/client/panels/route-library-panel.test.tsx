@@ -279,6 +279,43 @@ describe("Route library item actions", () => {
     expect(remove).not.toHaveBeenCalled();
   });
 
+  it("collapses and expands a folder from its header", async () => {
+    const folder = {
+      id: "folder-alpine",
+      name: "Alpine",
+      createdAt: timestamp,
+      updatedAt: timestamp,
+    };
+    const folderedRoute = {
+      ...route,
+      id: "route-alpine",
+      name: "Alpine loop",
+      folderId: folder.id,
+    };
+    mountLibrary({
+      client: {
+        ...client,
+        list: () => Promise.resolve({ routes: [folderedRoute], folders: [folder] }),
+      },
+    });
+
+    const toggle = page.getByRole("button", { name: "Alpine 1 routes" });
+
+    await expect.element(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect.element(page.getByText("Alpine loop")).toBeVisible();
+
+    await toggle.click();
+
+    await expect.element(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect.element(page.getByText("Alpine loop")).not.toBeInTheDocument();
+    await expect.element(page.getByRole("button", { name: "Rename folder Alpine" })).toBeVisible();
+
+    await toggle.click();
+
+    await expect.element(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect.element(page.getByText("Alpine loop")).toBeVisible();
+  });
+
   it("waits for confirmation in an alert dialog before deleting a folder", async () => {
     const folder = {
       id: "folder-alpine",

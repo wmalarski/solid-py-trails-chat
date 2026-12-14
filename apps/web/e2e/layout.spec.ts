@@ -20,20 +20,39 @@ const expectNoWindowScroll = async (page: Page) => {
 test.describe("desktop workspace", () => {
   test.use({ viewport: { width: 1024, height: 600 } });
 
-  test("scrolls an overflowing tab panel instead of the window", async ({ page }) => {
+  test("scrolls an overflowing routes panel in a scroll area instead of the window", async ({
+    page,
+  }) => {
     await page.goto("/");
     await page.getByRole("tab", { name: "Routes" }).click();
 
     const panel = page.getByRole("tabpanel", { name: "Routes" });
     await expect(panel.getByText(ALTA_VIA)).toBeVisible();
-
-    expect(await panel.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(
+    expect(await panel.evaluate((element) => element.scrollHeight <= element.clientHeight)).toBe(
       true,
     );
 
-    await panel.evaluate((element) => element.scrollTo(0, element.scrollHeight));
+    // The library scroll area comes before the per-route point lists in the DOM
+    // and stays inside the card that owns the panel.
+    const card = panel.locator('[data-slot="card"]');
+    const viewport = panel.locator('[data-slot="scroll-area-viewport"]').first();
+    const cardBox = await card.boundingBox();
+    const viewportBox = await viewport.boundingBox();
+    expect(cardBox).not.toBeNull();
+    expect(viewportBox).not.toBeNull();
+    expect(viewportBox!.x).toBeGreaterThanOrEqual(cardBox!.x);
+    expect(viewportBox!.x + viewportBox!.width).toBeLessThanOrEqual(cardBox!.x + cardBox!.width);
 
-    // The header, subtitle, and tab strip stay put while only the panel scrolls.
+    expect(
+      await viewport.evaluate((element) => ({
+        overflowY: getComputedStyle(element).overflowY,
+        scrollable: element.scrollHeight > element.clientHeight,
+      })),
+    ).toStrictEqual({ overflowY: "auto", scrollable: true });
+
+    await viewport.evaluate((element) => element.scrollTo(0, element.scrollHeight));
+
+    // The header, subtitle, and tab strip stay put while only the routes list scrolls.
     await expect(page.getByRole("heading", { name: "Trails Chat" })).toBeInViewport();
     await expect(page.getByRole("tab", { name: "Routes" })).toBeInViewport();
     await expectNoWindowScroll(page);

@@ -130,6 +130,34 @@ describe("Route library panel", () => {
     );
   });
 
+  it("has no WCAG violations with a folder collapsed", async () => {
+    await expectNoA11yViolations(
+      () => (
+        <I18nContextProvider>
+          <WorkspaceTabProvider initialTab="routes">
+            <RouteWorkspaceProvider client={seededClient}>
+              <ChatRouteSelectionProvider>
+                <MapViewProvider>
+                  <div class="w-[32rem] max-w-full">
+                    <RouteLibraryPanel />
+                  </div>
+                </MapViewProvider>
+              </ChatRouteSelectionProvider>
+            </RouteWorkspaceProvider>
+          </WorkspaceTabProvider>
+        </I18nContextProvider>
+      ),
+      {
+        ready: async () => {
+          await page.getByRole("button", { name: "Alpine 1 routes" }).click();
+          await expect
+            .element(page.getByRole("button", { name: "Alpine 1 routes" }))
+            .toHaveAttribute("aria-expanded", "false");
+        },
+      },
+    );
+  });
+
   it("has no WCAG violations with the route actions menu open", async () => {
     await expectNoA11yViolations(
       () => (

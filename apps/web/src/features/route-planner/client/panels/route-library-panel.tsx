@@ -2,6 +2,7 @@ import { Alert, AlertDescription, AlertTitle } from "@app/ui/alert";
 import { Badge } from "@app/ui/badge";
 import { Button } from "@app/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@app/ui/card";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@app/ui/collapsible";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -14,9 +15,10 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@app/ui/dropdown-menu";
-import { EllipsisVertical } from "@app/ui/icons";
+import { ChevronDown, EllipsisVertical } from "@app/ui/icons";
 import { Input } from "@app/ui/input";
 import { Label } from "@app/ui/label";
+import { ScrollArea } from "@app/ui/scroll-area";
 import { createMemo, createSignal, Errored, For, Loading, Show } from "solid-js";
 
 import { useChatRouteSelection } from "~/features/chat/client/chat-route-selection";
@@ -202,101 +204,120 @@ const FolderSection = (props: { section: FolderSectionData; folders: RouteFolder
 
   return (
     <section class="flex flex-col gap-2" aria-label={props.section.name}>
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex min-w-0 items-center gap-2">
-          <h3 class="truncate text-sm font-semibold">{props.section.name}</h3>
-          <Badge variant="outline">
-            {t("library.routeCount", { count: routeCount(props.section.routes) })}
-          </Badge>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-1">
-          <Show when={folder()}>
-            {(current) => (
-              <>
+      <Collapsible defaultOpen class="gap-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="flex min-w-0 items-center">
+            <CollapsibleTrigger
+              render={(triggerProps) => (
                 <Button
-                  type="button"
-                  size="xs"
+                  {...triggerProps}
                   variant="ghost"
-                  disabled={props.section.routes.length === 0}
-                  onClick={() => void workspace.setFolderVisibility(current().id, !allVisible())}
-                >
-                  {allVisible() ? t("library.hideAll") : t("library.showAll")}
-                </Button>
-                <Button
-                  type="button"
                   size="xs"
-                  variant="ghost"
-                  aria-label={t("library.renameFolder", { name: current().name })}
-                  onClick={beginRename}
-                >
-                  ✎
-                </Button>
-                <Button
-                  type="button"
-                  size="xs"
-                  variant="outline"
-                  aria-label={t("library.deleteFolder", { name: current().name })}
-                  onClick={() => setConfirmingDelete(true)}
-                >
-                  ×
-                </Button>
-              </>
-            )}
-          </Show>
-        </div>
-      </div>
-
-      <Show when={renaming() && folder()}>
-        {(current) => (
-          <form
-            class="flex flex-wrap items-end gap-2 rounded-lg border bg-muted/30 p-2"
-            onSubmit={(event) => {
-              event.preventDefault();
-              const nextName = name().trim();
-
-              if (nextName.length > 0) {
-                void workspace.renameFolder(current().id, nextName);
-              }
-
-              setRenaming(false);
-            }}
-          >
-            <div class="flex min-w-40 flex-1 flex-col gap-1">
-              <Label for={`folder-rename-${current().id}`}>{t("library.folderName")}</Label>
-              <Input
-                id={`folder-rename-${current().id}`}
-                value={name()}
-                onValueChange={setName}
-                autofocus
+                  class="group/trigger min-w-0 gap-1.5 px-2"
+                />
+              )}
+            >
+              <ChevronDown
+                aria-hidden="true"
+                class="transition-transform group-aria-expanded/trigger:rotate-180"
               />
-            </div>
-            <Button type="submit" size="sm">
-              {t("route.save")}
-            </Button>
-            <Button type="button" size="sm" variant="ghost" onClick={() => setRenaming(false)}>
-              {t(CANCEL_LABEL)}
-            </Button>
-          </form>
-        )}
-      </Show>
+              <span class="truncate text-sm font-semibold">{props.section.name}</span>
+              <Badge variant="outline">
+                {t("library.routeCount", { count: routeCount(props.section.routes) })}
+              </Badge>
+            </CollapsibleTrigger>
+          </h3>
 
-      <FolderDeleteDialog
-        folder={folder()}
-        open={confirmingDelete()}
-        onOpenChange={setConfirmingDelete}
-      />
+          <div class="flex flex-wrap items-center gap-1">
+            <Show when={folder()}>
+              {(current) => (
+                <>
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="ghost"
+                    disabled={props.section.routes.length === 0}
+                    onClick={() => void workspace.setFolderVisibility(current().id, !allVisible())}
+                  >
+                    {allVisible() ? t("library.hideAll") : t("library.showAll")}
+                  </Button>
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="ghost"
+                    aria-label={t("library.renameFolder", { name: current().name })}
+                    onClick={beginRename}
+                  >
+                    ✎
+                  </Button>
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="outline"
+                    aria-label={t("library.deleteFolder", { name: current().name })}
+                    onClick={() => setConfirmingDelete(true)}
+                  >
+                    ×
+                  </Button>
+                </>
+              )}
+            </Show>
+          </div>
+        </div>
 
-      <Show
-        when={props.section.routes.length > 0}
-        fallback={<p class="text-sm text-muted-foreground">{t("library.emptyFolder")}</p>}
-      >
-        <ul class="flex flex-col gap-2">
-          <For each={props.section.routes} keyed={(route) => route.id}>
-            {(route) => <RouteRow route={route()} folders={props.folders} />}
-          </For>
-        </ul>
-      </Show>
+        <Show when={renaming() && folder()}>
+          {(current) => (
+            <form
+              class="flex flex-wrap items-end gap-2 rounded-lg border bg-muted/30 p-2"
+              onSubmit={(event) => {
+                event.preventDefault();
+                const nextName = name().trim();
+
+                if (nextName.length > 0) {
+                  void workspace.renameFolder(current().id, nextName);
+                }
+
+                setRenaming(false);
+              }}
+            >
+              <div class="flex min-w-40 flex-1 flex-col gap-1">
+                <Label for={`folder-rename-${current().id}`}>{t("library.folderName")}</Label>
+                <Input
+                  id={`folder-rename-${current().id}`}
+                  value={name()}
+                  onValueChange={setName}
+                  autofocus
+                />
+              </div>
+              <Button type="submit" size="sm">
+                {t("route.save")}
+              </Button>
+              <Button type="button" size="sm" variant="ghost" onClick={() => setRenaming(false)}>
+                {t(CANCEL_LABEL)}
+              </Button>
+            </form>
+          )}
+        </Show>
+
+        <FolderDeleteDialog
+          folder={folder()}
+          open={confirmingDelete()}
+          onOpenChange={setConfirmingDelete}
+        />
+
+        <CollapsibleContent class="flex flex-col gap-2">
+          <Show
+            when={props.section.routes.length > 0}
+            fallback={<p class="text-sm text-muted-foreground">{t("library.emptyFolder")}</p>}
+          >
+            <ul class="flex flex-col gap-2">
+              <For each={props.section.routes} keyed={(route) => route.id}>
+                {(route) => <RouteRow route={route()} folders={props.folders} />}
+              </For>
+            </ul>
+          </Show>
+        </CollapsibleContent>
+      </Collapsible>
     </section>
   );
 };
@@ -405,7 +426,7 @@ const RouteLibraryBody = () => {
   const totalFolders = createMemo(() => workspace.folders().length);
 
   return (
-    <div class="flex flex-col gap-4">
+    <div class="flex flex-col gap-4 pe-3">
       <Show when={workspace.error()}>
         {(failure) => (
           <Alert variant="destructive">
@@ -465,43 +486,45 @@ export const RouteLibraryPanel = () => {
   const { t } = useI18n();
 
   return (
-    <Card class="w-full">
+    <Card class="min-h-0 w-full flex-1">
       <CardHeader>
         <CardTitle>{t("library.title")}</CardTitle>
         <CardDescription>{t("library.description")}</CardDescription>
       </CardHeader>
 
-      <CardContent>
-        <Errored
-          fallback={(error, reset) => (
-            <Alert variant="destructive">
-              <AlertTitle>{t("library.error.title")}</AlertTitle>
-              <AlertDescription>
-                <p>{t("library.error.fallback")}</p>
-                <p class="text-xs">{String(error())}</p>
-                <Button
-                  type="button"
-                  size="xs"
-                  variant="outline"
-                  class="mt-2"
-                  onClick={() => reset()}
-                >
-                  {t("library.error.retry")}
-                </Button>
-              </AlertDescription>
-            </Alert>
-          )}
-        >
-          <Loading
-            fallback={
-              <p role="status" class="text-sm text-muted-foreground">
-                {t("library.loading")}
-              </p>
-            }
+      <CardContent class="flex min-h-0 flex-1 flex-col">
+        <ScrollArea type="auto" class="min-h-0 flex-1">
+          <Errored
+            fallback={(error, reset) => (
+              <Alert variant="destructive">
+                <AlertTitle>{t("library.error.title")}</AlertTitle>
+                <AlertDescription>
+                  <p>{t("library.error.fallback")}</p>
+                  <p class="text-xs">{String(error())}</p>
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="outline"
+                    class="mt-2"
+                    onClick={() => reset()}
+                  >
+                    {t("library.error.retry")}
+                  </Button>
+                </AlertDescription>
+              </Alert>
+            )}
           >
-            <RouteLibraryBody />
-          </Loading>
-        </Errored>
+            <Loading
+              fallback={
+                <p role="status" class="text-sm text-muted-foreground">
+                  {t("library.loading")}
+                </p>
+              }
+            >
+              <RouteLibraryBody />
+            </Loading>
+          </Errored>
+        </ScrollArea>
       </CardContent>
     </Card>
   );
