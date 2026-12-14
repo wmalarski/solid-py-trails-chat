@@ -299,6 +299,14 @@ export const bindPlaceInteractions = (
     dispose?.();
   };
 
+  const popupRoute: RoutePointTarget = {
+    ...route,
+    addPoint: (point, placement) => {
+      route.addPoint(point, placement);
+      closePopup();
+    },
+  };
+
   const openPopup = (event: MapLayerMouseEvent, feature: MapGeoJSONFeature) => {
     const sourceLayer = sourceLayerOf(feature);
 
@@ -333,7 +341,7 @@ export const bindPlaceInteractions = (
           kind={kindLabel}
           elevation={elevationLabel}
           routePoint={routePoint}
-          route={route}
+          route={popupRoute}
           addLabel={t("route.add")}
           addStartLabel={t("route.addStart")}
           addedLabel={t("route.added")}

@@ -4,8 +4,8 @@ import { createContext, createMemo, createSignal, useContext } from "solid-js";
 
 const enDict = {
   app: {
-    title: "Trails Chat",
-    tagline: "Solid 2 on the edge, Python behind a service binding.",
+    title: "Trail Planner",
+    tagline: "Explore hiking trails, plan routes, and get advice from the trail assistant.",
   },
   tabs: {
     label: "Workspace view",

@@ -53,7 +53,7 @@ test.describe("desktop workspace", () => {
     await viewport.evaluate((element) => element.scrollTo(0, element.scrollHeight));
 
     // The header, subtitle, and tab strip stay put while only the routes list scrolls.
-    await expect(page.getByRole("heading", { name: "Trails Chat" })).toBeInViewport();
+    await expect(page.getByRole("heading", { name: "Trail Planner" })).toBeInViewport();
     await expect(page.getByRole("tab", { name: "Routes" })).toBeInViewport();
     await expectNoWindowScroll(page);
   });
@@ -94,7 +94,7 @@ test.describe("narrow workspace", () => {
     await expect(
       page.getByRole("tabpanel", { name: "Routes" }).getByText("Alta Via 1"),
     ).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Trails Chat" })).toBeInViewport();
+    await expect(page.getByRole("heading", { name: "Trail Planner" })).toBeInViewport();
     await expect(page.getByRole("tab", { name: "Routes" })).toBeInViewport();
     await expect(page.getByRole("region", { name: "Trail map" })).toBeInViewport();
 

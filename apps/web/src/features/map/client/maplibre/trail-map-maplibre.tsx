@@ -253,6 +253,14 @@ export const bindTrailEndpointInteractions = (
     dispose?.();
   };
 
+  const popupRoute: RoutePointTarget = {
+    ...route,
+    addPoint: (point, placement) => {
+      route.addPoint(point, placement);
+      closePopup();
+    },
+  };
+
   const openPopup = (event: MapLayerMouseEvent, feature: MapGeoJSONFeature) => {
     const coordinates = featureCoordinate(feature, [event.lngLat.lng, event.lngLat.lat]);
     const name =
@@ -280,7 +288,7 @@ export const bindTrailEndpointInteractions = (
               : null
           }
           point={point}
-          route={route}
+          route={popupRoute}
           addLabel={t("route.add")}
           addStartLabel={t("route.addStart")}
           addedLabel={t("route.added")}

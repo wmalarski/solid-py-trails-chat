@@ -70,6 +70,14 @@ export const bindRoutePointPicker = (
     dispose?.();
   };
 
+  const popupRoute: RoutePointTarget = {
+    ...route,
+    addPoint: (point, placement) => {
+      route.addPoint(point, placement);
+      closePopup();
+    },
+  };
+
   const openPopup = (event: MapMouseEvent) => {
     const coordinates: [number, number] = [event.lngLat.lng, event.lngLat.lat];
     const point: NewRoutePoint = {
@@ -85,7 +93,7 @@ export const bindRoutePointPicker = (
         <MapPointPopup
           point={point}
           coordinateLabel={point.detail ?? ""}
-          route={route}
+          route={popupRoute}
           addLabel={t("route.add")}
           addStartLabel={t("route.addStart")}
           addedLabel={t("route.added")}

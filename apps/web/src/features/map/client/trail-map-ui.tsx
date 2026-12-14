@@ -1,7 +1,10 @@
 import { Alert, AlertDescription, AlertTitle } from "@app/ui/alert";
 import { Badge } from "@app/ui/badge";
+import { Button } from "@app/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@app/ui/card";
 import { cn } from "@app/ui/cn";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@app/ui/collapsible";
+import { ChevronDown } from "@app/ui/icons";
 import { Separator } from "@app/ui/separator";
 import { Spinner } from "@app/ui/spinner";
 import { For, Show } from "solid-js";
@@ -124,49 +127,64 @@ export const TrailMapLegend = (props: { routeCount: number }) => {
   return (
     <Card
       size="sm"
-      class="pointer-events-none absolute bottom-3 left-3 gap-1 bg-card/85 py-1.5 shadow-sm ring-border/60 backdrop-blur sm:py-2"
+      class="pointer-events-auto absolute bottom-3 left-3 gap-1 bg-card/85 py-1.5 shadow-sm ring-border/60 backdrop-blur sm:py-2"
     >
-      <CardContent class="flex flex-col gap-1 px-2 sm:px-3">
-        <p class="hidden text-[0.65rem] font-medium tracking-wider text-muted-foreground uppercase sm:block">
-          {t("map.legend.title")}
-        </p>
-        <ul class="flex flex-wrap items-center gap-1 sm:gap-1.5">
-          <For each={ROUTE_COLOURS}>
-            {(colour) => {
-              const label = () => legendLabel(t, colour);
-
-              return (
-                <LegendBadge
-                  label={label()}
-                  swatch={cn("h-0 w-4 border-t-2 border-dashed", LEGEND_SWATCHES[colour])}
-                />
-              );
-            }}
-          </For>
-          <LegendBadge
-            label={unmarked()}
-            swatch="h-0 w-4 border-t-2 border-dashed border-[#c084fc]"
+      <Collapsible defaultOpen class="gap-1">
+        <CollapsibleTrigger
+          render={(triggerProps) => (
+            <Button
+              {...triggerProps}
+              variant="ghost"
+              size="xs"
+              class="group/trigger mx-1.5 justify-between text-[0.65rem] font-medium tracking-wider text-muted-foreground uppercase"
+            />
+          )}
+        >
+          <span>{t("map.legend.title")}</span>
+          <ChevronDown
+            aria-hidden="true"
+            class="transition-transform group-aria-expanded/trigger:rotate-180"
           />
-        </ul>
-        <Separator />
-        <p class="hidden text-[0.65rem] font-medium tracking-wider text-muted-foreground uppercase sm:block">
-          {t("map.legend.markers")}
-        </p>
-        <ul class="flex flex-wrap items-center gap-1 sm:gap-1.5">
-          <For each={MARKER_LEGEND}>
-            {(marker) => (
-              <LegendBadge
-                label={t(marker.label)}
-                swatch={cn("size-2.5 rounded-full", marker.swatch)}
-              />
-            )}
-          </For>
-        </ul>
-        <Separator />
-        <p class="text-[0.65rem] text-muted-foreground">
-          {t("map.routes", { count: props.routeCount })}
-        </p>
-      </CardContent>
+        </CollapsibleTrigger>
+        <CollapsibleContent class="flex flex-col gap-1 px-2 sm:px-3">
+          <ul class="flex flex-wrap items-center gap-1 sm:gap-1.5">
+            <For each={ROUTE_COLOURS}>
+              {(colour) => {
+                const label = () => legendLabel(t, colour);
+
+                return (
+                  <LegendBadge
+                    label={label()}
+                    swatch={cn("h-0 w-4 border-t-2 border-dashed", LEGEND_SWATCHES[colour])}
+                  />
+                );
+              }}
+            </For>
+            <LegendBadge
+              label={unmarked()}
+              swatch="h-0 w-4 border-t-2 border-dashed border-[#c084fc]"
+            />
+          </ul>
+          <Separator />
+          <p class="hidden text-[0.65rem] font-medium tracking-wider text-muted-foreground uppercase sm:block">
+            {t("map.legend.markers")}
+          </p>
+          <ul class="flex flex-wrap items-center gap-1 sm:gap-1.5">
+            <For each={MARKER_LEGEND}>
+              {(marker) => (
+                <LegendBadge
+                  label={t(marker.label)}
+                  swatch={cn("size-2.5 rounded-full", marker.swatch)}
+                />
+              )}
+            </For>
+          </ul>
+          <Separator />
+          <p class="text-[0.65rem] text-muted-foreground">
+            {t("map.routes", { count: props.routeCount })}
+          </p>
+        </CollapsibleContent>
+      </Collapsible>
     </Card>
   );
 };

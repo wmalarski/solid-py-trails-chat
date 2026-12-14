@@ -31,6 +31,7 @@ const addMapPoint = async (page: Page) => {
   const box = await canvas.boundingBox();
   await canvas.click({ position: { x: box!.width / 2, y: box!.height / 2 } });
   await page.getByRole("button", { name: ADD_TO_ROUTE }).click();
+  await expect(page.getByRole("button", { name: ADD_TO_ROUTE })).toHaveCount(0);
 
   await expect(page.getByText("Route points: 1")).toBeVisible();
 };
@@ -56,6 +57,7 @@ test("shows map point actions only in the planner", async ({ page }) => {
   await expect(page.getByRole("button", { name: ADD_TO_START })).toBeVisible();
 
   await page.getByRole("button", { name: ADD_TO_START }).click();
+  await expect(page.getByRole("button", { name: ADD_TO_ROUTE })).toHaveCount(0);
   await expect(page.getByText("Route points: 1")).toBeVisible();
 });
 

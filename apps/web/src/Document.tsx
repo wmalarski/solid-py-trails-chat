@@ -17,7 +17,7 @@ export default function Document(props: ParentProps) {
       <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <title>Trails Chat</title>
+        <title>Trail Planner</title>
         <HydrationScript />
       </head>
       <body>{props.children}</body>

@@ -102,6 +102,28 @@ describe("Trail map UI", () => {
     );
   });
 
+  it("collapses and expands the legend", async () => {
+    await expectNoA11yViolations(
+      () => (
+        <MapPane>
+          <TrailMapLegend routeCount={3} />
+        </MapPane>
+      ),
+      {
+        ready: async () => {
+          const trigger = page.getByRole("button", { name: "Route marking" });
+          await expect.element(page.getByText("Marked routes: 3")).toBeVisible();
+          await trigger.click();
+          await expect.element(page.getByText("Marked routes: 3")).not.toBeInTheDocument();
+          await expect.element(trigger).toHaveAttribute("aria-expanded", "false");
+          await trigger.click();
+          await expect.element(page.getByText("Marked routes: 3")).toBeVisible();
+          await expect.element(trigger).toHaveAttribute("aria-expanded", "true");
+        },
+      },
+    );
+  });
+
   it("has no WCAG violations in the attribution footer", async () => {
     await expectNoA11yViolations(() => (
       <MapPane>
